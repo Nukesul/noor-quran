@@ -6,13 +6,13 @@ import { useTranslation } from '../../locales';
 import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
 import { textProgressId, type MemoText } from '../../services/memo/texts';
 import { spacing, useColors } from '../../theme';
-import type { ChainItem } from './chainItem';
 import { ItemStatus } from './ItemStatus';
 
 interface TextListProps {
   progress: HifzProgressMap;
   today: number;
-  onOpen: (item: ChainItem) => void;
+  /** Opens the study screen for this text's progress id. */
+  onOpen: (id: string) => void;
   onAdd: () => void;
   onEdit: (text: MemoText) => void;
 }
@@ -47,15 +47,7 @@ export function TextList({ progress, today, onOpen, onAdd, onEdit }: TextListPro
         return (
           <View key={text.id} style={[styles.row, { borderColor: colors.divider }]}>
             <Pressable
-              onPress={() =>
-                onOpen({
-                  id,
-                  title: text.title,
-                  subtitle: text.source,
-                  text: text.text,
-                  translation: text.translation,
-                })
-              }
+              onPress={() => onOpen(id)}
               accessibilityRole="button"
               style={({ pressed }) => [styles.rowMain, pressed && { opacity: 0.6 }]}
             >

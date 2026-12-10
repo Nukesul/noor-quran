@@ -148,7 +148,7 @@ export function HifzScreen({
           <DuaList
             progress={progress}
             today={today}
-            onOpen={(item) => onStudy({ kind: 'item', id: item.id })}
+            onOpen={(id) => onStudy({ kind: 'item', id })}
           />
         )}
 
@@ -156,7 +156,7 @@ export function HifzScreen({
           <TextList
             progress={progress}
             today={today}
-            onOpen={(item) => onStudy({ kind: 'item', id: item.id })}
+            onOpen={(id) => onStudy({ kind: 'item', id })}
             onAdd={onAddText}
             onEdit={onEditText}
           />
