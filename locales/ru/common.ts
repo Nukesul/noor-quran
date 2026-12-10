@@ -101,6 +101,8 @@ export const ru: LanguagePack = {
     'hifz.masteredKeep': 'Уже выучен — это проверка, что он держится',
     'hifz.backToReading': 'Вернуться к чтению',
     'hifz.moreNew': 'Ещё новых аятов: {n}',
+    'hifz.nextPart': 'Дальше: часть {n} из {total}',
+    'hifz.recallParts': 'Вспоминаем по частям: 1–{n} из {total}',
     'hadith.title': 'Хадисы',
     'hadith.intro':
       'Сборники с переводом. Текст загружается по одной книге и сохраняется для чтения без интернета.',

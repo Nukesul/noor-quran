@@ -19,6 +19,7 @@ import {
 import { screenPadding, spacing, useColors } from '../../theme';
 import type { Verse } from '../../types/quran';
 import { ActionButton } from './ActionButton';
+import { splitIntoParts } from '../../services/memo/parts';
 import { AyahCard } from './AyahCard';
 import { useAyahAudio } from './useAyahAudio';
 import { useReduceMotion } from './useReduceMotion';
@@ -81,6 +82,8 @@ export function HifzSessionScreen({
   const [step, setStep] = useState<Step>(isReview ? 'recall' : 'listen');
   const [repeats, setRepeats] = useState(0);
   const [revealed, setRevealed] = useState(false);
+  // Which cumulative part of a long new ayah is being recalled.
+  const [recallPart, setRecallPart] = useState(0);
 
   const audio = useAyahAudio(surahNumber, verse?.numberInSurah ?? 1);
 
@@ -155,6 +158,7 @@ export function HifzSessionScreen({
         setStep(queue[next] && before[queue[next].id] !== undefined ? 'recall' : 'listen');
         setRepeats(0);
         setRevealed(false);
+        setRecallPart(0);
       };
 
       if (reduceMotion) {
@@ -198,6 +202,16 @@ export function HifzSessionScreen({
       />
     );
   }
+
+  // A long new ayah is recalled part by growing part — the first part, then
+  // the first two, then the whole — instead of all at once.
+  const recallParts = !isReview && verse ? splitIntoParts(verse.arabic) : [];
+  const partEnds = recallParts.reduce<number[]>(
+    (ends, part) => [...ends, (ends[ends.length - 1] ?? 0) + part.length],
+    [],
+  );
+  const byParts = partEnds.length > 1;
+  const isLastPart = !byParts || recallPart >= partEnds.length - 1;
 
   const steps: Step[] = isReview ? ['recall'] : ['listen', 'repeat', 'recall'];
 
@@ -258,6 +272,11 @@ export function HifzSessionScreen({
           </Text>
           <Rungs stage={stageBefore ? stageBefore.stage : -1} />
         </View>
+        {step === 'recall' && byParts && (
+          <Text style={[styles.partLabel, { color: colors.accent }]}>
+            {t('hifz.recallParts', { n: recallPart + 1, total: partEnds.length })}
+          </Text>
+        )}
         <Text style={[styles.toGo, { color: colors.textSecondary }]}>
           {stageBefore
             ? stageBefore.stage < MASTERED_STAGE
@@ -273,6 +292,7 @@ export function HifzSessionScreen({
           verse={verse}
           hideWords={step === 'recall'}
           revealed={revealed}
+          visibleCount={step === 'recall' && byParts ? partEnds[recallPart] : undefined}
           isPlaying={audio.isPlaying}
           reduceMotion={reduceMotion}
           hiddenWordLabel={t('hifz.hiddenWord')}
@@ -345,7 +365,22 @@ export function HifzSessionScreen({
           />
         )}
 
-        {step === 'recall' && revealed && (
+        {step === 'recall' && revealed && !isLastPart && (
+          <View style={styles.ratings}>
+            <ActionButton flex label={t('memo.again')} onPress={() => setRevealed(false)} />
+            <ActionButton
+              flex
+              variant="primary"
+              label={t('hifz.nextPart', { n: recallPart + 2, total: partEnds.length })}
+              onPress={() => {
+                setRecallPart((part) => part + 1);
+                setRevealed(false);
+              }}
+            />
+          </View>
+        )}
+
+        {step === 'recall' && revealed && isLastPart && (
           <>
             <Text style={[styles.question, { color: colors.textSecondary }]}>
               {t('hifz.rateQuestion')}
@@ -686,6 +721,12 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
+  },
+  partLabel: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '600',
+    marginTop: 2,
   },
   toGo: {
     fontSize: 13,

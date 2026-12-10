@@ -14,7 +14,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
-import { HADITH_COLLECTIONS, type HadithCollection } from '../../constants/hadithCollections';
+import { HADITH_BOOK_TITLES_RU } from '../../constants/hadithBookTitlesRu';
+import {
+  HADITH_COLLECTIONS,
+  type HadithBook,
+  type HadithCollection,
+} from '../../constants/hadithCollections';
 import { useTranslation } from '../../locales';
 import { hadithMatn, loadHadithBook, type Hadith } from '../../services/hadith/hadithService';
 import type { MemoTextDraft } from '../../services/memo/texts';
@@ -45,6 +50,16 @@ function useCollectionName() {
   const { language } = useTranslation();
   return (collection: HadithCollection) =>
     language === 'en' ? collection.nameEn : collection.nameRu;
+}
+
+/** A book's title in the interface language; the dataset's English otherwise. */
+function useBookTitle() {
+  const { language } = useTranslation();
+  return (collection: HadithCollection, book: HadithBook | undefined) => {
+    if (!book) return '';
+    if (language === 'en') return book.title;
+    return HADITH_BOOK_TITLES_RU[collection.id]?.[book.number] ?? book.title;
+  };
 }
 
 function CollectionsView({ onOpenCollection, onBack }: HadithScreenProps) {
@@ -109,6 +124,7 @@ function CollectionView({
   const { t } = useTranslation();
   const colors = useColors();
   const nameOf = useCollectionName();
+  const titleOf = useBookTitle();
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -138,7 +154,9 @@ function CollectionView({
           >
             <Text style={[styles.bookNumber, { color: colors.accent }]}>{item.number}</Text>
             <View style={styles.bookText}>
-              <Text style={[styles.bookTitle, { color: colors.textPrimary }]}>{item.title}</Text>
+              <Text style={[styles.bookTitle, { color: colors.textPrimary }]}>
+                {titleOf(collection, item)}
+              </Text>
               <Text style={[styles.meta, { color: colors.textSecondary }]}>
                 {t('hadith.range', { first: item.first, last: item.last })}
               </Text>
@@ -161,6 +179,7 @@ function BookView({
   const colors = useColors();
   const nameOf = useCollectionName();
   const meta = collection.books.find((item) => item.number === book);
+  const titleOf = useBookTitle();
 
   const [hadiths, setHadiths] = useState<Hadith[] | null>(null);
   const [error, setError] = useState(false);
@@ -207,7 +226,9 @@ function BookView({
               <Text style={[styles.label, { color: colors.textSecondary }]}>
                 {nameOf(collection)} · {t('hadith.book', { n: book })}
               </Text>
-              <Text style={[styles.heading, { color: colors.textPrimary }]}>{meta?.title}</Text>
+              <Text style={[styles.heading, { color: colors.textPrimary }]}>
+                {titleOf(collection, meta)}
+              </Text>
             </View>
           }
         />

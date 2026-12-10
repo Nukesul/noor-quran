@@ -95,6 +95,8 @@ export const en: LanguagePack = {
     'hifz.masteredKeep': 'Already learned — this checks it holds',
     'hifz.backToReading': 'Back to reading',
     'hifz.moreNew': '{n} more new ayahs',
+    'hifz.nextPart': 'Next: part {n} of {total}',
+    'hifz.recallParts': 'Recalling in parts: 1–{n} of {total}',
     'hadith.title': 'Hadith',
     'hadith.intro':
       'Collections with translation. Each book loads once and stays available offline.',

@@ -125,6 +125,8 @@ export interface AppStrings {
   'hifz.masteredKeep': string;
   'hifz.backToReading': string;
   'hifz.moreNew': string;
+  'hifz.nextPart': string;
+  'hifz.recallParts': string;
   'hadith.title': string;
   'hadith.intro': string;
   'hadith.collectionMeta': string;

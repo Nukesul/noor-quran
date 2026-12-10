@@ -15,6 +15,11 @@ interface AyahCardProps {
   hideWords: boolean;
   /** Recall after "Check": the hidden words come back. */
   revealed: boolean;
+  /**
+   * Long ayahs are recalled in growing parts: only the first `visibleCount`
+   * words are drawn, and all but the first of them are hidden.
+   */
+  visibleCount?: number;
   /** The recitation is playing: the card shows a quiet outline. */
   isPlaying: boolean;
   reduceMotion: boolean;
@@ -33,6 +38,7 @@ export function AyahCard({
   verse,
   hideWords,
   revealed,
+  visibleCount,
   isPlaying,
   reduceMotion,
   hiddenWordLabel,
@@ -40,9 +46,17 @@ export function AyahCard({
   const colors = useColors();
 
   const words = useMemo(() => splitWords(verse.arabic), [verse.arabic]);
+  const shownWords = visibleCount ? words.slice(0, visibleCount) : words;
   const hidden = useMemo(
-    () => new Set(hideWords ? wordsToHide(words.length) : []),
-    [hideWords, words.length],
+    () =>
+      new Set(
+        !hideWords
+          ? []
+          : visibleCount
+            ? Array.from({ length: Math.max(0, visibleCount - 1) }, (_, i) => i + 1)
+            : wordsToHide(words.length),
+      ),
+    [hideWords, visibleCount, words.length],
   );
 
   // Outline while the recitation plays. Opacity only, so it runs natively.
@@ -72,7 +86,7 @@ export function AyahCard({
       >
         {/* row-reverse: the first word sits at the right edge, as Arabic is read. */}
         <View style={styles.words}>
-          {words.map((word, index) => (
+          {shownWords.map((word, index) => (
             <Word
               key={index}
               word={word}

@@ -102,6 +102,8 @@ export const ky: LanguagePack = {
     'hifz.masteredKeep': 'Жатталган — бул текшерүү',
     'hifz.backToReading': 'Окууга кайтуу',
     'hifz.moreNew': 'Дагы жаңы аяттар: {n}',
+    'hifz.nextPart': 'Андан ары: {total} бөлүктүн {n}-си',
+    'hifz.recallParts': 'Бөлүктөп эстейбиз: 1–{n}/{total}',
     'hadith.title': 'Хадистер',
     'hadith.intro':
       'Котормосу бар жыйнактар. Текст бир китептен жүктөлүп, интернетсиз окуу үчүн сакталат.',
