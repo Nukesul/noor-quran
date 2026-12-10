@@ -36,6 +36,8 @@ interface AdhkarScreenProps {
   onOpenHadith: (collection: HadithCollection['id'], book: number, number: number) => void;
   /** Absent at the root of a tab. */
   onBack?: () => void;
+  /** Inside the Dhikr tab, under its own switch: no title, no safe-area of its own. */
+  embedded?: boolean;
 }
 
 const CATEGORY_LABEL: Record<AdhkarCategoryId, keyof AppStrings> = {
@@ -58,10 +60,12 @@ export function AdhkarScreen({
   onCategoryChange,
   onOpenHadith,
   onBack,
+  embedded,
 }: AdhkarScreenProps) {
   const { t } = useTranslation();
   const colors = useColors();
   const edges = useScreenEdges();
+  const Container = embedded ? View : SafeAreaView;
   const today = dayNumber(new Date());
   const [category, setCategory] = useState<AdhkarCategoryId>(
     () => initialCategory ?? categoryForHour(new Date().getHours()),
@@ -113,12 +117,17 @@ export function AdhkarScreen({
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={edges}>
+    <Container
+      style={[styles.container, { backgroundColor: colors.background }]}
+      {...(embedded ? {} : { edges })}
+    >
       {onBack && <BackButton onPress={onBack} accessibilityLabel={t('common.back')} />}
 
       <ScrollView ref={scroll} contentContainerStyle={styles.content}>
         <View style={styles.column}>
-          <Text style={[styles.title, { color: colors.textPrimary }]}>{t('adhkar.title')}</Text>
+          {!embedded && (
+            <Text style={[styles.title, { color: colors.textPrimary }]}>{t('adhkar.title')}</Text>
+          )}
 
           <ScrollView
             horizontal
@@ -191,7 +200,7 @@ export function AdhkarScreen({
           <Text style={[styles.footnote, { color: colors.textSecondary }]}>{t('adhkar.note')}</Text>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </Container>
   );
 }
 

@@ -8,8 +8,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { TabBar, TabRootContext } from './components/TabBar';
 import type { HadithCollection } from './constants/hadithCollections';
-import { AdhkarScreen } from './features/adhkar/AdhkarScreen';
 import { BookmarksScreen } from './features/bookmarks/BookmarksScreen';
+import { DhikrScreen } from './features/dhikr/DhikrScreen';
 import { HadithScreen } from './features/hadith/HadithScreen';
 import { HifzScreen } from './features/hifz/HifzScreen';
 import { HomeScreen } from './features/home/HomeScreen';
@@ -64,7 +64,7 @@ function AppContent() {
   const [tab, setTab] = useState<Tab>('quran');
   const [visited, setVisited] = useState<ReadonlySet<Tab>>(new Set(['quran']));
   const [dhikrRequest, setDhikrRequest] = useState<DhikrRequest & { nonce: number }>({
-    mode: 'adhkar',
+    mode: 'tasbih',
     nonce: 0,
   });
 
@@ -186,9 +186,8 @@ function AppContent() {
       />
     ),
     dhikr: () => (
-      <AdhkarScreen
-        key={dhikrRequest.nonce}
-        initialCategory={dhikrRequest.category}
+      <DhikrScreen
+        request={dhikrRequest}
         onOpenHadith={(collection, book, number) =>
           openHadithAt(tabScreen, collection, book, number)
         }

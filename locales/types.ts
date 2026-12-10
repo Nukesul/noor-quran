@@ -30,6 +30,20 @@ export interface AppStrings {
   'tabs.dhikr': string;
   'tabs.hadith': string;
   'tabs.hifz': string;
+  'dhikr.tasbih': string;
+  'dhikr.adhkar': string;
+  'dhikr.choose': string;
+  'dhikr.hint': string;
+  'dhikr.of': string;
+  'dhikr.reached': string;
+  'dhikr.round': string;
+  'dhikr.total': string;
+  'dhikr.resetDone': string;
+  'dhikr.undo': string;
+  'dhikr.listTitle': string;
+  'dhikr.prophets': string;
+  'dhikr.prophetDua': string;
+  'dhikr.counterA11y': string;
 
   'home.continueReading': string;
   /** "{name}, сура {surah}, аят {ayah}" */
