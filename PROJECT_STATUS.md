@@ -35,6 +35,12 @@ Foundation → Reader
       adhkar as a one-card pager; swipe-to-rate memorization with undo;
       local reminders (expo-notifications); hadith of the day.
       Unit tests: `npm test` (node:test). Spec and plan in docs/superpowers/.
+- [x] One study screen (Dec 2026): ayahs, Quran duas, own texts, short hadiths
+      (≤40 Arabic words) and adhkar (Learn button) share one flow — layers
+      all → no translation → Arabic → hidden with peek; Listen for ayahs only;
+      Remember / Again (swipe or buttons) with undo; "Again" keeps the item for
+      today; long items learned in parts inside the same card. Ayah
+      transliteration: Tanzil Latin (ara-quran-la), cached, "AA" shown as "ʿ".
 - [x] app.json — userInterfaceStyle set to "automatic" for native dark mode
 
 ---

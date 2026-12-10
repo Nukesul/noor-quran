@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { HADITH_COLLECTIONS } from '../../constants/hadithCollections';
+import { QURAN_DUAS } from '../../constants/quranDuas';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useMemoTexts } from '../../hooks/MemoTextsProvider';
 import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
@@ -68,7 +69,12 @@ export function useStudyItem(ref: StudyRef | null): { state: StudyItemState; ret
         const summary = SURAH_INDEX[ref.surah - 1];
         const range = `${ref.surah}:${ref.from}${ref.to > ref.from ? `–${ref.to}` : ''}`;
         return {
-          kind: ref.id.startsWith('dua:') ? 'dua' : 'ayah',
+          // A supplication only when it is one of the listed ones; an adhkar surah is ayahs.
+          kind: QURAN_DUAS.some(
+            (dua) => dua.surah === ref.surah && dua.from === ref.from && dua.to === ref.to,
+          )
+            ? 'dua'
+            : 'ayah',
           segments,
           source: `${summary ? surahName(summary) : ''} · ${range}`,
           audio: { surah: ref.surah, ayahs: segments.map((segment) => segment.ayah ?? 0) },
