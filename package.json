@@ -36,7 +36,8 @@
     "web": "expo start --web",
     "lint": "tsc --noEmit",
     "format": "prettier --write \"**/*.{ts,tsx,json,md}\"",
-    "format:check": "prettier --check \"**/*.{ts,tsx,json,md}\""
+    "format:check": "prettier --check \"**/*.{ts,tsx,json,md}\"",
+    "test": "node --test --experimental-strip-types tests/*.test.ts"
   },
   "private": true
 }

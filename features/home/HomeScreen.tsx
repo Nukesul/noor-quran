@@ -2,6 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useScreenEdges } from '../../components/TabBar';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { AdhkarCard, DailyHadithCard } from './HomeExtras';
 import { useTranslation } from '../../locales';
@@ -57,6 +58,7 @@ export function HomeScreen({
 }: HomeScreenProps) {
   const { t, surahName } = useTranslation();
   const colors = useColors();
+  const edges = useScreenEdges();
 
   // SURAH_INDEX is ordered 1..114 and bundled, so this is a direct hit.
   const surah = SURAH_INDEX[position.surahNumber - 1] ?? SURAH_INDEX[0];
@@ -64,10 +66,7 @@ export function HomeScreen({
   const progress = Math.min(1, Math.max(0, (position.ayahNumber - 1) / surah.versesCount));
 
   return (
-    <SafeAreaView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      edges={['top', 'bottom']}
-    >
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={edges}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={[styles.title, { color: colors.textPrimary }]}>Noor Quran</Text>
 

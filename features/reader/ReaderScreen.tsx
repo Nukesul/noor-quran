@@ -521,7 +521,7 @@ export function ReaderScreen({
     >
       {/* The only persistent chrome in the Reader. */}
       <View style={styles.topBar}>
-        <BackButton onPress={onBack} accessibilityLabel={t('reader.backToList')} />
+        <BackButton onPress={onBack} accessibilityLabel={t('common.back')} />
 
         {/* The surah's name, once its own header has scrolled out of view. */}
         <View style={styles.topBarSpacer}>

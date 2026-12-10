@@ -9,5 +9,5 @@
     "jsx": "react-jsx"
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["node_modules", "android", ".expo"]
+  "exclude": ["node_modules", "android", ".expo", "tests"]
 }

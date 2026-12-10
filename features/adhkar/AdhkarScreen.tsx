@@ -4,6 +4,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useScreenEdges } from '../../components/TabBar';
 import { AnnotatedText } from '../../components/AnnotatedText';
 import { BackButton } from '../../components/BackButton';
 import {
@@ -33,7 +34,8 @@ interface AdhkarScreenProps {
   initialCategory?: AdhkarCategoryId;
   onCategoryChange?: (category: AdhkarCategoryId) => void;
   onOpenHadith: (collection: HadithCollection['id'], book: number, number: number) => void;
-  onBack: () => void;
+  /** Absent at the root of a tab. */
+  onBack?: () => void;
 }
 
 const CATEGORY_LABEL: Record<AdhkarCategoryId, keyof AppStrings> = {
@@ -59,6 +61,7 @@ export function AdhkarScreen({
 }: AdhkarScreenProps) {
   const { t } = useTranslation();
   const colors = useColors();
+  const edges = useScreenEdges();
   const today = dayNumber(new Date());
   const [category, setCategory] = useState<AdhkarCategoryId>(
     () => initialCategory ?? categoryForHour(new Date().getHours()),
@@ -110,11 +113,8 @@ export function AdhkarScreen({
   };
 
   return (
-    <SafeAreaView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      edges={['top', 'bottom']}
-    >
-      <BackButton onPress={onBack} accessibilityLabel={t('common.back')} />
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={edges}>
+      {onBack && <BackButton onPress={onBack} accessibilityLabel={t('common.back')} />}
 
       <ScrollView ref={scroll} contentContainerStyle={styles.content}>
         <View style={styles.column}>

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useScreenEdges } from '../../components/TabBar';
 import { BackButton } from '../../components/BackButton';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
@@ -46,7 +47,8 @@ interface HifzScreenProps {
   initialTab?: HifzTab;
   onAddText: () => void;
   onEditText: (text: MemoText) => void;
-  onBack: () => void;
+  /** Absent at the root of a tab. */
+  onBack?: () => void;
 }
 
 export type HifzTab = 'quran' | 'duas' | 'texts';
@@ -80,6 +82,7 @@ export function HifzScreen({
   const [chainItem, setChainItem] = useState<ChainItem | null>(null);
   const { t, surahName } = useTranslation();
   const colors = useColors();
+  const edges = useScreenEdges();
   const { editions } = useQuranTranslation();
 
   const [surahNumber, setSurahNumber] = useState(initialSurahNumber ?? surahNumbers[0]);
@@ -176,7 +179,7 @@ export function HifzScreen({
         closeLabel={autoStart ? t('hifz.backToReading') : undefined}
         // Opened from an ayah, the session is the whole trip: leaving it goes
         // straight back to the text.
-        onClose={autoStart ? onBack : () => setSession(null)}
+        onClose={autoStart && onBack ? onBack : () => setSession(null)}
       />
     );
   }
@@ -185,11 +188,8 @@ export function HifzScreen({
   const hasWork = stats.review > 0 || stats.fresh > 0;
 
   return (
-    <SafeAreaView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      edges={['top', 'bottom']}
-    >
-      <BackButton onPress={onBack} accessibilityLabel={t('hifz.back')} />
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={edges}>
+      {onBack && <BackButton onPress={onBack} accessibilityLabel={t('hifz.back')} />}
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.titleRow}>

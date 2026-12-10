@@ -9,6 +9,10 @@ import type { LanguagePack } from '../types';
 export const ru: LanguagePack = {
   strings: {
     'common.back': 'Назад',
+    'tabs.quran': 'Коран',
+    'tabs.dhikr': 'Зикр',
+    'tabs.hadith': 'Хадисы',
+    'tabs.hifz': 'Заучивание',
 
     'home.continueReading': 'Продолжить чтение',
     'home.continueReadingA11y': 'Продолжить чтение: {name}, сура {surah}, аят {ayah}',

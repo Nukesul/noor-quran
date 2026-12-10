@@ -26,6 +26,10 @@ export const DEFAULT_LANGUAGE: AppLanguage = 'ru';
  */
 export interface AppStrings {
   'common.back': string;
+  'tabs.quran': string;
+  'tabs.dhikr': string;
+  'tabs.hadith': string;
+  'tabs.hifz': string;
 
   'home.continueReading': string;
   /** "{name}, сура {surah}, аят {ayah}" */

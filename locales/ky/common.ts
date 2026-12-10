@@ -10,6 +10,10 @@ import type { LanguagePack } from '../types';
 export const ky: LanguagePack = {
   strings: {
     'common.back': 'Артка',
+    'tabs.quran': 'Куран',
+    'tabs.dhikr': 'Зикир',
+    'tabs.hadith': 'Хадистер',
+    'tabs.hifz': 'Жаттоо',
 
     'home.continueReading': 'Окууну улантуу',
     'home.continueReadingA11y': 'Окууну улантуу: {name}, {surah}-сүрө, {ayah}-аят',

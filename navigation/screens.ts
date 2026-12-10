@@ -1,0 +1,76 @@
+import type { AdhkarCategoryId } from '../constants/adhkar';
+import type { HadithCollection } from '../constants/hadithCollections';
+import type { SearchState } from '../features/search/SearchScreen';
+import type { HifzTab } from '../features/hifz/HifzScreen';
+import type { MemoText, MemoTextDraft } from '../services/memo/texts';
+
+/**
+ * Where the app is.
+ *
+ * Four tabs are the roots. Everything else is pushed on top of one and
+ * carries the screen to return to, so back always lands where the person came
+ * from — including Reader → memorize this ayah → back to the same place.
+ */
+export type Tab = 'quran' | 'dhikr' | 'hadith' | 'hifz';
+
+export const TABS: readonly Tab[] = ['quran', 'dhikr', 'hadith', 'hifz'];
+
+export type DhikrMode = 'tasbih' | 'adhkar';
+
+export type Screen =
+  | { name: 'tab'; tab: Tab }
+  | { name: 'surahList'; back: Screen }
+  | { name: 'settings'; back: Screen }
+  | { name: 'bookmarks'; back: Screen }
+  | {
+      name: 'hadith';
+      collectionId?: HadithCollection['id'];
+      book?: number;
+      /** Hadith to scroll to and mark, when opened from search, Home or adhkar. */
+      focus?: number;
+      /** Opened straight at a book from elsewhere: back returns there, not up a level. */
+      direct?: boolean;
+      back: Screen;
+    }
+  | { name: 'search'; state?: SearchState; back: Screen }
+  | { name: 'addText'; draft?: MemoTextDraft; editing?: MemoText; back: Screen }
+  | {
+      name: 'hifz';
+      /** Surah to open on; the first of the list when absent. */
+      surahNumber?: number;
+      /** New ayahs start here, when opened from an ayah in the Reader. */
+      fromAyah?: number;
+      /** Go straight into the cards for `fromAyah`. */
+      autoStart?: boolean;
+      /** Which list opens: Quran, duas or own texts. */
+      tab?: HifzTab;
+      back: Screen;
+    }
+  | {
+      name: 'reader';
+      surahNumber: number;
+      /** Where to open. 1 unless a saved position is being restored. */
+      initialAyahNumber: number;
+      back: Screen;
+    };
+
+export const QURAN_TAB: Screen = { name: 'tab', tab: 'quran' };
+
+/** Requested state of the Dhikr tab when something opens it (Home's "Today", a reminder). */
+export interface DhikrRequest {
+  mode: DhikrMode;
+  category?: AdhkarCategoryId;
+}
+
+/**
+ * The screen Android's back leads to, or null to leave the app.
+ * Inside a hadith collection back goes up one level: book → collection → tab.
+ */
+export function backFrom(screen: Screen): Screen | null {
+  if (screen.name === 'tab') return screen.tab === 'quran' ? null : QURAN_TAB;
+  // The collection list is the Hadith tab itself, so a collection goes back to it.
+  if (screen.name === 'hadith' && !screen.direct && screen.book !== undefined) {
+    return { ...screen, book: undefined };
+  }
+  return screen.back;
+}

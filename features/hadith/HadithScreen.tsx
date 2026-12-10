@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AnnotatedText } from '../../components/AnnotatedText';
 import { BackButton } from '../../components/BackButton';
+import { useScreenEdges } from '../../components/TabBar';
 import { HADITH_BOOK_TITLES_RU } from '../../constants/hadithBookTitlesRu';
 import {
   HADITH_COLLECTIONS,
@@ -35,7 +36,8 @@ interface HadithScreenProps {
   onOpenCollection: (id: HadithCollection['id']) => void;
   onOpenBook: (book: number) => void;
   onMemorize: (draft: MemoTextDraft) => void;
-  onBack: () => void;
+  /** Absent at the root of the Hadith tab. */
+  onBack?: () => void;
 }
 
 /** Collections → books → hadiths, one screen with three depths. */
@@ -69,11 +71,12 @@ function useBookTitle() {
 function CollectionsView({ onOpenCollection, onBack }: HadithScreenProps) {
   const { t } = useTranslation();
   const colors = useColors();
+  const edges = useScreenEdges();
   const nameOf = useCollectionName();
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <BackButton onPress={onBack} accessibilityLabel={t('common.back')} />
+    <SafeAreaView edges={edges} style={[styles.container, { backgroundColor: colors.background }]}>
+      {onBack && <BackButton onPress={onBack} accessibilityLabel={t('common.back')} />}
       <FlatList
         data={HADITH_COLLECTIONS}
         keyExtractor={(item) => item.id}
@@ -127,12 +130,13 @@ function CollectionView({
 }: HadithScreenProps & { collection: HadithCollection }) {
   const { t } = useTranslation();
   const colors = useColors();
+  const edges = useScreenEdges();
   const nameOf = useCollectionName();
   const titleOf = useBookTitle();
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <BackButton onPress={onBack} accessibilityLabel={t('common.back')} />
+    <SafeAreaView edges={edges} style={[styles.container, { backgroundColor: colors.background }]}>
+      {onBack && <BackButton onPress={onBack} accessibilityLabel={t('common.back')} />}
       <FlatList
         data={collection.books}
         keyExtractor={(item) => String(item.number)}
@@ -177,6 +181,7 @@ function BookView(props: HadithScreenProps & { collection: HadithCollection; boo
   const { collection, book, focus, onMemorize, onBack } = props;
   const { t, language } = useTranslation();
   const colors = useColors();
+  const edges = useScreenEdges();
   const nameOf = useCollectionName();
   const meta = collection.books.find((item) => item.number === book);
   const titleOf = useBookTitle();
@@ -233,8 +238,8 @@ function BookView(props: HadithScreenProps & { collection: HadithCollection; boo
   );
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <BackButton onPress={onBack} accessibilityLabel={t('common.back')} />
+    <SafeAreaView edges={edges} style={[styles.container, { backgroundColor: colors.background }]}>
+      {onBack && <BackButton onPress={onBack} accessibilityLabel={t('common.back')} />}
       {hadiths ? (
         <FlatList
           ref={listRef}

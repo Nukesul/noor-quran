@@ -3,6 +3,10 @@ import type { LanguagePack } from '../types';
 export const en: LanguagePack = {
   strings: {
     'common.back': 'Back',
+    'tabs.quran': 'Quran',
+    'tabs.dhikr': 'Dhikr',
+    'tabs.hadith': 'Hadith',
+    'tabs.hifz': 'Memorize',
 
     'home.continueReading': 'Continue reading',
     'home.continueReadingA11y': 'Continue reading: {name}, surah {surah}, ayah {ayah}',
