@@ -1,3 +1,4 @@
+import Feather from '@expo/vector-icons/Feather';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -16,6 +17,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
+import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
 import { useReaderSettings } from '../../hooks/ReaderSettingsProvider';
 import { useSurah } from '../../hooks/useSurah';
@@ -30,11 +32,13 @@ import {
   useColors,
 } from '../../theme';
 import type { Verse } from '../../types/quran';
+import { AudioPanel } from './components/AudioPanel';
 import { Bismillah } from './components/Bismillah';
 import { BookChunk } from './components/BookChunk';
 import { ReadingControls } from './components/ReadingControls';
 import { SurahHeader } from './components/SurahHeader';
 import { VerseItem } from './components/VerseItem';
+import { useRecitation } from './useRecitation';
 
 interface ReaderScreenProps {
   surahNumber: number;
@@ -43,6 +47,8 @@ interface ReaderScreenProps {
   initialAyahNumber?: number;
   /** Fired when the reader moves to a different ayah, for saving progress. */
   onAyahChange?: (ayahNumber: number) => void;
+  /** Opens memorization at an ayah of this surah. */
+  onMemorize?: (ayahNumber: number) => void;
 }
 
 /** How far two fingers must travel before the text steps a size. */
@@ -61,6 +67,7 @@ export function ReaderScreen({
   onBack,
   initialAyahNumber = 1,
   onAyahChange,
+  onMemorize,
 }: ReaderScreenProps) {
   const { t } = useTranslation();
   const colors = useColors();
@@ -111,6 +118,15 @@ export function ReaderScreen({
 
   const [selectedVerseId, setSelectedVerseId] = useState<string | null>(null);
   const [isControlsOpen, setIsControlsOpen] = useState(false);
+
+  // Bundled, so the count is known before the text has loaded.
+  const versesCount = SURAH_INDEX[surahNumber - 1]?.versesCount ?? 1;
+  const recitation = useRecitation(surahNumber, versesCount);
+  const [isPanelCollapsed, setIsPanelCollapsed] = useState(false);
+
+  // When the reader last dragged the page. Following the recitation would
+  // fight them while they are scrolling, so it waits until they have stopped.
+  const lastDragAt = useRef(0);
 
   /** One list, two shapes: an ayah per row in Verse mode, a chunk in Book mode. */
   type ReaderRow = Verse | Verse[];
@@ -181,6 +197,9 @@ export function ReaderScreen({
 
   const handleScrollBeginDrag = useCallback(() => {
     canSavePositionRef.current = true;
+    lastDragAt.current = Date.now();
+    // Scrolling means reading: the audio controls step back to a pill.
+    setIsPanelCollapsed(true);
   }, []);
 
   // Leaving the Reader flushes a pending save, so closing within the debounce
@@ -214,6 +233,40 @@ export function ReaderScreen({
       mode === 'book' ? Math.floor((ayahNumber - 1) / BOOK_CHUNK_SIZE) : ayahNumber - 1,
     [mode],
   );
+
+  // Keep the recited ayah in view, unless the reader has just scrolled away.
+  useEffect(() => {
+    if (recitation.ayah === null) return;
+    if (Date.now() - lastDragAt.current < 4000) return;
+    listRef.current?.scrollToIndex({
+      index: indexForAyah(recitation.ayah),
+      animated: true,
+      viewPosition: 0.15,
+    });
+  }, [recitation.ayah, indexForAyah]);
+
+  // The recitation object changes several times a second while playing. Read
+  // through a ref so these callbacks keep their identity and the memoized verse
+  // rows do not all re-render on every audio tick.
+  const recitationRef = useRef(recitation);
+  recitationRef.current = recitation;
+  const onMemorizeRef = useRef(onMemorize);
+  onMemorizeRef.current = onMemorize;
+
+  const playFrom = useCallback((ayahNumber: number) => {
+    setSelectedVerseId(null);
+    setIsPanelCollapsed(false);
+    lastDragAt.current = 0;
+    canSavePositionRef.current = true;
+    recitationRef.current.playFrom(ayahNumber);
+  }, []);
+
+  const handleMemorize = useCallback((ayahNumber: number) => {
+    recitationRef.current.stop();
+    onMemorizeRef.current?.(ayahNumber);
+  }, []);
+
+  const recitingVerseId = recitation.ayah === null ? null : `${surahNumber}:${recitation.ayah}`;
 
   /** How many rows the list holds in the current mode. */
   const rowCount = useMemo(() => {
@@ -389,12 +442,23 @@ export function ReaderScreen({
       <VerseItem
         verse={item}
         isSelected={item.id === selectedVerseId}
+        isReciting={item.id === recitingVerseId}
         onSelect={handleSelect}
+        onPlay={playFrom}
+        onMemorize={handleMemorize}
         arabicStep={arabicStep}
         translationStep={translationStep}
       />
     ),
-    [selectedVerseId, handleSelect, arabicStep, translationStep],
+    [
+      selectedVerseId,
+      recitingVerseId,
+      handleSelect,
+      playFrom,
+      handleMemorize,
+      arabicStep,
+      translationStep,
+    ],
   );
 
   const renderChunk: ListRenderItem<Verse[]> = useCallback(
@@ -402,12 +466,23 @@ export function ReaderScreen({
       <BookChunk
         verses={item}
         selectedVerseId={selectedVerseId}
+        recitingVerseId={recitingVerseId}
         onSelect={handleSelect}
+        onPlay={playFrom}
+        onMemorize={handleMemorize}
         arabicStep={arabicStep}
         translationStep={translationStep}
       />
     ),
-    [selectedVerseId, handleSelect, arabicStep, translationStep],
+    [
+      selectedVerseId,
+      recitingVerseId,
+      handleSelect,
+      playFrom,
+      handleMemorize,
+      arabicStep,
+      translationStep,
+    ],
   );
 
   return (
@@ -420,6 +495,22 @@ export function ReaderScreen({
         <BackButton onPress={onBack} accessibilityLabel={t('reader.backToList')} />
 
         <View style={styles.topBarSpacer} />
+
+        <Pressable
+          onPress={() => {
+            if (recitation.ayah === null) playFrom(anchorAyahRef.current);
+            else setIsPanelCollapsed((collapsed) => !collapsed);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={t('reader.audio.listen')}
+          style={({ pressed }) => [styles.listenButton, pressed && styles.pressed]}
+        >
+          <Feather
+            name="headphones"
+            size={20}
+            color={recitation.ayah === null ? colors.textSecondary : colors.accent}
+          />
+        </Pressable>
 
         <Pressable
           onPress={() => setIsControlsOpen((open) => !open)}
@@ -471,14 +562,18 @@ export function ReaderScreen({
             // FlatList bails out of re-rendering memoized rows unless told what
             // else changed. Typography belongs here for the same reason
             // selection does: it changes how every row draws.
-            extraData={`${selectedVerseId}|${mode}|${arabicStep}|${translationStep}`}
+            extraData={`${selectedVerseId}|${recitingVerseId}|${mode}|${arabicStep}|${translationStep}`}
             ListHeaderComponent={
               <View>
                 <SurahHeader surah={surah} />
                 {surah.showsBismillahHeader && <Bismillah />}
               </View>
             }
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[
+              styles.content,
+              // Room for the audio panel, so the last ayah is never under it.
+              recitation.ayah !== null && styles.contentWithAudio,
+            ]}
             showsVerticalScrollIndicator={false}
           />
         </View>
@@ -507,6 +602,15 @@ export function ReaderScreen({
         </View>
       )}
 
+      {recitation.ayah !== null && (
+        <AudioPanel
+          recitation={recitation}
+          versesCount={versesCount}
+          collapsed={isPanelCollapsed}
+          onExpand={() => setIsPanelCollapsed(false)}
+        />
+      )}
+
       {isControlsOpen && <ReadingControls onClose={() => setIsControlsOpen(false)} />}
     </SafeAreaView>
   );
@@ -522,6 +626,12 @@ const styles = StyleSheet.create({
   },
   topBarSpacer: {
     flex: 1,
+  },
+  listenButton: {
+    width: touchTarget,
+    height: touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   controlsButton: {
     width: touchTarget,
@@ -544,6 +654,9 @@ const styles = StyleSheet.create({
     // Generous tail space so the last verse can settle above the thumb rather
     // than ending flush against the screen edge.
     paddingBottom: spacing.xxl * 2,
+  },
+  contentWithAudio: {
+    paddingBottom: 200,
   },
   centered: {
     flex: 1,

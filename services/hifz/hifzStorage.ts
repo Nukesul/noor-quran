@@ -50,3 +50,29 @@ export async function saveHifzProgress(progress: HifzProgressMap): Promise<void>
     // Intentionally ignored.
   }
 }
+
+const DAYS_KEY = 'noorquran.hifz.days.v1';
+
+/** Enough history for any streak worth showing, without growing forever. */
+const MAX_DAYS = 400;
+
+/** Day numbers on which something was rated, oldest first. Never rejects. */
+export async function loadActiveDays(): Promise<number[]> {
+  try {
+    const raw = await AsyncStorage.getItem(DAYS_KEY);
+    if (raw === null) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((day): day is number => Number.isInteger(day));
+  } catch {
+    return [];
+  }
+}
+
+export async function saveActiveDays(days: readonly number[]): Promise<void> {
+  try {
+    await AsyncStorage.setItem(DAYS_KEY, JSON.stringify(days.slice(-MAX_DAYS)));
+  } catch {
+    // Intentionally ignored: a lost streak day is not worth a crash.
+  }
+}

@@ -52,9 +52,15 @@ export function buildQueue(
   versesCount: number,
   today: number,
   newCount: number = DEFAULT_NEW_PER_SESSION,
+  /** New ayahs start here; earlier unlearned ones wait. Reviews are unaffected. */
+  fromAyah = 1,
 ): string[] {
+  const fresh = newIds(progress, surahNumber, versesCount);
+  const fromHere = fresh.filter((id) => Number(id.split(':')[1]) >= fromAyah);
+
   return [
     ...dueIds(progress, surahNumber, versesCount, today),
-    ...newIds(progress, surahNumber, versesCount).slice(0, newCount),
+    // Everything from that ayah on is learned already: fall back to the start.
+    ...(fromHere.length > 0 ? fromHere : fresh).slice(0, newCount),
   ];
 }

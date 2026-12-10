@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
+  loadActiveDays,
   loadHifzProgress,
+  saveActiveDays,
   saveHifzProgress,
   type HifzProgressMap,
 } from '../services/hifz/hifzStorage';
@@ -9,6 +11,8 @@ import { dayNumber, nextProgress, type Rating } from '../services/hifz/schedule'
 
 export interface UseHifzProgressResult {
   progress: HifzProgressMap;
+  /** Day numbers with at least one rating, for the streak. */
+  activeDays: number[];
   /** False until saved progress has been read. */
   isReady: boolean;
   /** Records a rating for an ayah and schedules its next review. */
@@ -18,6 +22,8 @@ export interface UseHifzProgressResult {
 export function useHifzProgress(): UseHifzProgressResult {
   const [progress, setProgress] = useState<HifzProgressMap>({});
   const [isReady, setIsReady] = useState(false);
+  const [activeDays, setActiveDays] = useState<number[]>([]);
+  const latestDays = useRef<number[]>([]);
 
   // The latest map, readable from `rate` without making it change identity on
   // every rating.
@@ -26,11 +32,13 @@ export function useHifzProgress(): UseHifzProgressResult {
   useEffect(() => {
     let cancelled = false;
 
-    loadHifzProgress()
-      .then((stored) => {
+    Promise.all([loadHifzProgress(), loadActiveDays()])
+      .then(([stored, days]) => {
         if (cancelled) return;
         latest.current = stored;
+        latestDays.current = days;
         setProgress(stored);
+        setActiveDays(days);
       })
       .finally(() => {
         if (!cancelled) setIsReady(true);
@@ -51,7 +59,14 @@ export function useHifzProgress(): UseHifzProgressResult {
     latest.current = next;
     setProgress(next);
     void saveHifzProgress(next);
+
+    if (!latestDays.current.includes(today)) {
+      const days = [...latestDays.current, today];
+      latestDays.current = days;
+      setActiveDays(days);
+      void saveActiveDays(days);
+    }
   }, []);
 
-  return { progress, isReady, rate };
+  return { progress, activeDays, isReady, rate };
 }

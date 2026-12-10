@@ -1,25 +1,7 @@
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-/**
- * Where a recitation comes from, tried in order.
- *
- * PROTOTYPE: reciter (Mishary Alafasy) and hosts are a working choice, not a
- * cleared one. Rights vary by reciter and by host, so both need confirming
- * before this ships to anyone outside testing. The second host is a fallback in
- * case the first does not answer.
- */
-const AUDIO_URLS: ReadonlyArray<(surah: number, ayah: number) => string> = [
-  (surah, ayah) => `https://verses.quran.com/Alafasy/mp3/${pad(surah)}${pad(ayah)}.mp3`,
-  (surah, ayah) => `https://everyayah.com/data/Alafasy_128kbps/${pad(surah)}${pad(ayah)}.mp3`,
-];
-
-/** How long a source gets to start before the next one is tried. */
-const LOAD_TIMEOUT_MS = 8000;
-
-function pad(n: number): string {
-  return String(n).padStart(3, '0');
-}
+import { LOAD_TIMEOUT_MS, RECITATION_URLS as AUDIO_URLS } from '../../services/audio/recitation';
 
 export interface AyahAudio {
   isPlaying: boolean;

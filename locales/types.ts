@@ -86,6 +86,24 @@ export interface AppStrings {
   'reader.toolbar.audio': string;
   'reader.toolbar.translation': string;
   'reader.toolbar.more': string;
+  'reader.audio.listen': string;
+  'reader.audio.play': string;
+  'reader.audio.pause': string;
+  'reader.audio.next': string;
+  'reader.audio.previous': string;
+  'reader.audio.speed': string;
+  'reader.audio.repeat': string;
+  'reader.audio.close': string;
+  'reader.audio.expand': string;
+  'reader.audio.ayahOf': string;
+  'reader.audio.ayahShort': string;
+  'reader.audio.loading': string;
+  'reader.audio.failed': string;
+  'reader.toolbar.play': string;
+  'reader.toolbar.memorize': string;
+  'reader.toolbar.copy': string;
+  'reader.toolbar.share': string;
+  'reader.copied': string;
 
   /** "Сура {number}" */
   'surah.numberLabel': string;
@@ -129,6 +147,24 @@ export interface AppStrings {
   'surahList.filterMedinan': string;
   'hifz.newPerSession': string;
   'hifz.heard': string;
+  'hifz.streak': string;
+  'hifz.streakShort': string;
+  'hifz.surahProgress': string;
+  'hifz.legend': string;
+  'hifz.fromAyah': string;
+  'hifz.readSurah': string;
+  'hifz.stageNew': string;
+  'hifz.stage': string;
+  'hifz.toMastered': string;
+  'hifz.feedback.up': string;
+  'hifz.feedback.same': string;
+  'hifz.feedback.reset': string;
+  'hifz.feedback.mastered': string;
+  'hifz.when.tomorrow': string;
+  'hifz.when.days': string;
+  'hifz.doneNewMastered': string;
+  'hifz.doneStepsUp': string;
+  'hifz.doneTomorrow': string;
 }
 
 export type TranslationKey = keyof AppStrings;

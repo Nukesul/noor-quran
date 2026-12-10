@@ -14,6 +14,9 @@
 /** Days until the next review, by rung. */
 export const LADDER_DAYS = [1, 3, 7, 14, 30] as const;
 
+/** The top rung. An ayah that reaches it counts as learned. */
+export const MASTERED_STAGE = LADDER_DAYS.length - 1;
+
 export type Rating = 'forgot' | 'unsure' | 'know';
 
 export interface AyahProgress {
@@ -57,4 +60,24 @@ export function nextProgress(
 /** Due for review today, and not already rated today. */
 export function isDue(progress: AyahProgress, today: number): boolean {
   return progress.dueDay <= today && progress.lastRatedDay !== today;
+}
+
+/** Days until the review a progress entry schedules. */
+export function intervalDays(progress: AyahProgress): number {
+  return LADDER_DAYS[progress.stage] ?? 1;
+}
+
+/**
+ * Consecutive days with at least one rating, ending today — or yesterday, so a
+ * streak is not shown as broken before today's session has happened.
+ */
+export function streakDays(activeDays: readonly number[], today: number): number {
+  const days = new Set(activeDays);
+  let day = days.has(today) ? today : today - 1;
+  let count = 0;
+  while (days.has(day)) {
+    count += 1;
+    day -= 1;
+  }
+  return count;
 }

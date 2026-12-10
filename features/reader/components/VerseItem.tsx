@@ -14,11 +14,13 @@ import {
 import type { Verse } from '../../../types/quran';
 import { toArabicNumber } from '../../../utils/toArabicNumber';
 import { VerseFootnotes } from './VerseFootnotes';
-import { VerseToolbar } from './VerseToolbar';
+import { VerseToolbar, type VerseActions } from './VerseToolbar';
 
-interface VerseItemProps {
+interface VerseItemProps extends VerseActions {
   verse: Verse;
   isSelected: boolean;
+  /** Being recited right now. */
+  isReciting: boolean;
   onSelect: (verseId: string) => void;
   arabicStep: number;
   translationStep: number;
@@ -35,7 +37,10 @@ interface VerseItemProps {
 function VerseItemComponent({
   verse,
   isSelected,
+  isReciting,
   onSelect,
+  onPlay,
+  onMemorize,
   arabicStep,
   translationStep,
 }: VerseItemProps) {
@@ -50,7 +55,13 @@ function VerseItemComponent({
   const translation = translationSize(translationStep);
 
   return (
-    <View style={[styles.verse, isSelected && { backgroundColor: colors.verseSelected }]}>
+    <View
+      style={[
+        styles.verse,
+        isReciting && { backgroundColor: colors.accentSoft },
+        isSelected && { backgroundColor: colors.verseSelected },
+      ]}
+    >
       {/*
         The tint stays full-bleed while the text sits in a column. Constraining
         the whole row instead would turn a selected verse into an inset card
@@ -85,14 +96,14 @@ function VerseItemComponent({
             style={[
               styles.numberBadge,
               { backgroundColor: colors.accentSoft },
-              isSelected && { backgroundColor: colors.accent },
+              (isSelected || isReciting) && { backgroundColor: colors.accent },
             ]}
           >
             <Text
               style={[
                 styles.numberText,
                 { color: colors.accent },
-                isSelected && { color: colors.background },
+                (isSelected || isReciting) && { color: colors.background },
               ]}
               maxFontSizeMultiplier={1.2}
             >
@@ -121,7 +132,7 @@ function VerseItemComponent({
         */}
         {verse.footnotes && <VerseFootnotes footnotes={verse.footnotes} textSize={translation} />}
 
-        {isSelected && <VerseToolbar />}
+        {isSelected && <VerseToolbar verse={verse} onPlay={onPlay} onMemorize={onMemorize} />}
       </View>
     </View>
   );

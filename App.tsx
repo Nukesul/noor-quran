@@ -14,9 +14,7 @@ import { ReaderSettingsProvider } from './hooks/ReaderSettingsProvider';
 import { useHifzProgress } from './hooks/useHifzProgress';
 import { useReadingProgress } from './hooks/useReadingProgress';
 import { LanguageProvider } from './locales';
-import { SURAH_INDEX } from './constants/surahIndex';
-import { dueIds } from './services/hifz/queue';
-import { dayNumber } from './services/hifz/schedule';
+import { dayNumber, isDue } from './services/hifz/schedule';
 import { ThemeProvider, useTheme } from './theme';
 
 /**
@@ -27,22 +25,28 @@ import { ThemeProvider, useTheme } from './theme';
  * explains. If deep links or a fourth screen arrive, this is the seam to
  * replace with expo-router — every screen already takes plain props.
  *
- * The Reader records where it was opened from so that going back returns there
- * rather than always landing on the list.
+ * The Reader and memorization carry the screen to return to, so going back
+ * lands where the person came from — including Reader → memorize this ayah →
+ * back to the same place in the Reader.
  */
-type ReaderOrigin = 'home' | 'surahList';
-
 type Screen =
   | { name: 'home' }
   | { name: 'surahList' }
   | { name: 'settings' }
-  | { name: 'hifz' }
+  | {
+      name: 'hifz';
+      /** Surah to open on; the first of the list when absent. */
+      surahNumber?: number;
+      /** New ayahs start here, when opened from an ayah in the Reader. */
+      fromAyah?: number;
+      back: Screen;
+    }
   | {
       name: 'reader';
       surahNumber: number;
-      from: ReaderOrigin;
       /** Where to open. 1 unless a saved position is being restored. */
       initialAyahNumber: number;
+      back: Screen;
     };
 
 /**
@@ -55,15 +59,7 @@ const HIFZ_SURAHS: readonly number[] = [1, 114, 113, 112, 111, 110, 109, 108, 10
 /** Opening a surah fresh always starts at its first ayah. */
 const FIRST_AYAH = 1;
 
-/**
- * Builds the screen a Reader origin refers to.
- *
- * `{ name: someOrigin }` cannot be assigned to the union directly — a
- * discriminant has to be a literal, so the two cases are spelled out.
- */
-function screenForOrigin(origin: ReaderOrigin): Screen {
-  return origin === 'home' ? { name: 'home' } : { name: 'surahList' };
-}
+const HOME: Screen = { name: 'home' };
 
 /**
  * The app's content, separated so it can read the theme for the status bar.
@@ -83,11 +79,8 @@ function AppContent() {
   const hifz = useHifzProgress();
   const today = dayNumber(new Date());
   const hifzCounts = {
-    due: HIFZ_SURAHS.reduce(
-      (sum, number) =>
-        sum + dueIds(hifz.progress, number, SURAH_INDEX[number - 1].versesCount, today).length,
-      0,
-    ),
+    // Every surah, not only the offered list: any ayah can be memorized from the Reader.
+    due: Object.values(hifz.progress).filter((entry) => isDue(entry, today)).length,
     learned: Object.keys(hifz.progress).length,
   };
 
@@ -96,7 +89,7 @@ function AppContent() {
     setScreen({
       name: 'reader',
       surahNumber: position.surahNumber,
-      from: 'home',
+      back: HOME,
       initialAyahNumber: position.ayahNumber,
     });
   }, [position]);
@@ -109,7 +102,7 @@ function AppContent() {
     setScreen({
       name: 'reader',
       surahNumber,
-      from: 'surahList',
+      back: { name: 'surahList' },
       initialAyahNumber: FIRST_AYAH,
     });
   }, []);
@@ -134,19 +127,57 @@ function AppContent() {
   }, []);
 
   const openHifz = useCallback(() => {
-    setScreen({ name: 'hifz' });
+    setScreen({ name: 'hifz', back: HOME });
   }, []);
+
+  /**
+   * Reader → memorization at one ayah, and back again.
+   *
+   * Going between the two for the same surah steps back rather than stacking a
+   * new screen each time, so back always leads out, never round in circles.
+   */
+  const memorizeFromReader = useCallback(
+    (surahNumber: number, ayahNumber: number) => {
+      if (screen.name !== 'reader') return;
+      const here: Screen = { ...screen, initialAyahNumber: ayahNumber };
+
+      if (screen.back.name === 'hifz' && screen.back.surahNumber === surahNumber) {
+        setScreen({ ...screen.back, fromAyah: ayahNumber });
+        return;
+      }
+      setScreen({ name: 'hifz', surahNumber, fromAyah: ayahNumber, back: here });
+    },
+    [screen],
+  );
+
+  const readFromHifz = useCallback(
+    (surahNumber: number, ayahNumber: number) => {
+      if (screen.name !== 'hifz') return;
+
+      if (screen.back.name === 'reader' && screen.back.surahNumber === surahNumber) {
+        setScreen({ ...screen.back, initialAyahNumber: ayahNumber });
+        return;
+      }
+      setScreen({
+        name: 'reader',
+        surahNumber,
+        initialAyahNumber: ayahNumber,
+        back: { ...screen, surahNumber, fromAyah: undefined },
+      });
+    },
+    [screen],
+  );
 
   // Android's hardware back button, one level at a time: Reader returns to
   // wherever it was opened from, the list returns Home, and Home falls through
   // to the system so back still closes the app from the top of the stack.
   const goBack = useCallback(() => {
-    if (screen.name === 'reader') {
-      setScreen(screenForOrigin(screen.from));
+    if (screen.name === 'reader' || screen.name === 'hifz') {
+      setScreen(screen.back);
       return true;
     }
 
-    if (screen.name === 'surahList' || screen.name === 'settings' || screen.name === 'hifz') {
+    if (screen.name === 'surahList' || screen.name === 'settings') {
       openHome();
       return true;
     }
@@ -206,10 +237,20 @@ function AppContent() {
 
                 {screen.name === 'hifz' && hifz.isReady && (
                   <HifzScreen
-                    surahNumbers={HIFZ_SURAHS}
+                    // A new start point (from the Reader) starts a fresh screen.
+                    key={`${screen.surahNumber ?? ''}:${screen.fromAyah ?? ''}`}
+                    surahNumbers={
+                      screen.surahNumber && !HIFZ_SURAHS.includes(screen.surahNumber)
+                        ? [screen.surahNumber, ...HIFZ_SURAHS]
+                        : HIFZ_SURAHS
+                    }
+                    initialSurahNumber={screen.surahNumber}
+                    fromAyah={screen.fromAyah}
                     progress={hifz.progress}
+                    activeDays={hifz.activeDays}
                     onRate={hifz.rate}
-                    onBack={openHome}
+                    onOpenReader={readFromHifz}
+                    onBack={() => setScreen(screen.back)}
                   />
                 )}
 
@@ -221,7 +262,8 @@ function AppContent() {
                     surahNumber={screen.surahNumber}
                     initialAyahNumber={screen.initialAyahNumber}
                     onAyahChange={(ayahNumber) => handleAyahChange(screen.surahNumber, ayahNumber)}
-                    onBack={() => setScreen(screenForOrigin(screen.from))}
+                    onMemorize={(ayahNumber) => memorizeFromReader(screen.surahNumber, ayahNumber)}
+                    onBack={() => setScreen(screen.back)}
                   />
                 )}
               </>

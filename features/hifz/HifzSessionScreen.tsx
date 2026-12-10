@@ -1,11 +1,21 @@
 import Feather from '@expo/vector-icons/Feather';
+import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
 import { useTranslation } from '../../locales';
-import type { Rating } from '../../services/hifz/schedule';
+import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
+import {
+  dayNumber,
+  intervalDays,
+  LADDER_DAYS,
+  MASTERED_STAGE,
+  nextProgress,
+  type AyahProgress,
+  type Rating,
+} from '../../services/hifz/schedule';
 import { screenPadding, spacing, useColors } from '../../theme';
 import type { Verse } from '../../types/quran';
 import { ActionButton } from './ActionButton';
@@ -22,8 +32,10 @@ interface HifzSessionScreenProps {
   surahNumber: number;
   /** Ayahs in the order they are shown. */
   queue: readonly Verse[];
-  /** Ids of ayahs already learned. They skip straight to Recall. */
-  reviewIds: ReadonlySet<string>;
+  /** Progress as it was when the session started. Learned ayahs skip to Recall. */
+  before: HifzProgressMap;
+  /** Days in a row, counting today. */
+  streak: number;
   onRate: (verseId: string, rating: Rating) => void;
   /** Leaves the session. Anything not yet rated simply stays as it was. */
   onClose: () => void;
@@ -40,7 +52,8 @@ interface HifzSessionScreenProps {
 export function HifzSessionScreen({
   surahNumber,
   queue,
-  reviewIds,
+  before,
+  streak,
   onRate,
   onClose,
 }: HifzSessionScreenProps) {
@@ -49,11 +62,15 @@ export function HifzSessionScreen({
   const reduceMotion = useReduceMotion();
 
   const [index, setIndex] = useState(0);
-  const [rated, setRated] = useState(0);
+  const [tally, setTally] = useState<Tally>(EMPTY_TALLY);
+  const [feedback, setFeedback] = useState<{ id: number; text: string; good: boolean } | null>(
+    null,
+  );
 
   const verse = queue[index];
   const isFinished = index >= queue.length;
-  const isReview = verse ? reviewIds.has(verse.id) : false;
+  const isReview = verse ? before[verse.id] !== undefined : false;
+  const stageBefore = verse ? before[verse.id] : undefined;
 
   const [step, setStep] = useState<Step>(isReview ? 'recall' : 'listen');
   const [repeats, setRepeats] = useState(0);
@@ -106,11 +123,30 @@ export function HifzSessionScreen({
       audio.stop();
       onRate(verse.id, rating);
 
+      // Say what the answer did, so a rating is a step somewhere and not just
+      // "next".
+      const today = dayNumber(new Date());
+      const result = nextProgress(before[verse.id], rating, today);
+      setFeedback({ id: Date.now(), ...describe(before[verse.id], result, rating, t) });
+      setTally((current) => ({
+        ...addToTally(current, before[verse.id], result, today),
+        [rating]: current[rating] + 1,
+      }));
+
+      void (
+        rating === 'know'
+          ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+          : Haptics.impactAsync(
+              rating === 'forgot'
+                ? Haptics.ImpactFeedbackStyle.Medium
+                : Haptics.ImpactFeedbackStyle.Light,
+            )
+      ).catch(() => undefined);
+
       const advance = () => {
         const next = index + 1;
-        setRated((count) => count + 1);
         setIndex(next);
-        setStep(queue[next] && reviewIds.has(queue[next].id) ? 'recall' : 'listen');
+        setStep(queue[next] && before[queue[next].id] !== undefined ? 'recall' : 'listen');
         setRepeats(0);
         setRevealed(false);
       };
@@ -127,7 +163,7 @@ export function HifzSessionScreen({
         useNativeDriver: true,
       }).start(advance);
     },
-    [verse, audio, onRate, index, queue, reviewIds, reduceMotion, slide],
+    [verse, audio, onRate, index, queue, before, reduceMotion, slide, t],
   );
 
   const sayAloud = useCallback(() => {
@@ -143,7 +179,7 @@ export function HifzSessionScreen({
   }, [repeats, audio]);
 
   if (isFinished || !verse) {
-    return <Done count={rated} onClose={onClose} reduceMotion={reduceMotion} />;
+    return <Done tally={tally} streak={streak} onClose={onClose} reduceMotion={reduceMotion} />;
   }
 
   const steps: Step[] = isReview ? ['recall'] : ['listen', 'repeat', 'recall'];
@@ -195,9 +231,21 @@ export function HifzSessionScreen({
           ))}
         </View>
 
-        <Text style={[styles.ayahLabel, { color: colors.textSecondary }]}>
-          {t('hifz.ayahLabel', { n: verse.numberInSurah })}
-        </Text>
+        <View style={styles.ayahRow}>
+          <Text style={[styles.ayahLabel, { color: colors.textSecondary }]}>
+            {t('hifz.ayahLabel', { n: verse.numberInSurah })}
+            {' · '}
+            {stageBefore
+              ? t('hifz.stage', { n: stageBefore.stage + 1, total: LADDER_DAYS.length })
+              : t('hifz.stageNew')}
+          </Text>
+          <Rungs stage={stageBefore ? stageBefore.stage : -1} />
+        </View>
+        {stageBefore && stageBefore.stage < MASTERED_STAGE && (
+          <Text style={[styles.toGo, { color: colors.textSecondary }]}>
+            {t('hifz.toMastered', { n: MASTERED_STAGE - stageBefore.stage })}
+          </Text>
+        )}
       </View>
 
       <Animated.View style={[styles.cardWrap, cardStyle]}>
@@ -211,6 +259,8 @@ export function HifzSessionScreen({
           hiddenWordLabel={t('hifz.hiddenWord')}
         />
       </Animated.View>
+
+      {feedback && <Toast key={feedback.id} text={feedback.text} good={feedback.good} />}
 
       <View style={styles.controls}>
         {audio.failed && (
@@ -282,13 +332,137 @@ export function HifzSessionScreen({
   );
 }
 
+type Translate = ReturnType<typeof useTranslation>['t'];
+
+interface Tally {
+  know: number;
+  unsure: number;
+  forgot: number;
+  stepsUp: number;
+  mastered: number;
+  dueTomorrow: number;
+}
+
+const EMPTY_TALLY: Tally = {
+  know: 0,
+  unsure: 0,
+  forgot: 0,
+  stepsUp: 0,
+  mastered: 0,
+  dueTomorrow: 0,
+};
+
+function addToTally(
+  tally: Tally,
+  prev: AyahProgress | undefined,
+  next: AyahProgress,
+  today: number,
+): Tally {
+  return {
+    ...tally,
+    stepsUp: tally.stepsUp + (prev && next.stage > prev.stage ? 1 : 0),
+    mastered:
+      tally.mastered +
+      (next.stage >= MASTERED_STAGE && (!prev || prev.stage < MASTERED_STAGE) ? 1 : 0),
+    dueTomorrow: tally.dueTomorrow + (next.dueDay === today + 1 ? 1 : 0),
+  };
+}
+
+function when(days: number, t: Translate): string {
+  return days === 1 ? t('hifz.when.tomorrow') : t('hifz.when.days', { n: days });
+}
+
+/** One line on what a rating did to the ayah's place on the ladder. */
+function describe(
+  prev: AyahProgress | undefined,
+  next: AyahProgress,
+  rating: Rating,
+  t: Translate,
+): { text: string; good: boolean } {
+  const days = when(intervalDays(next), t);
+
+  if (prev && rating === 'forgot') return { text: t('hifz.feedback.reset'), good: false };
+  if (next.stage >= MASTERED_STAGE && (!prev || prev.stage < MASTERED_STAGE)) {
+    return { text: t('hifz.feedback.mastered', { when: days }), good: true };
+  }
+  if (prev && next.stage === prev.stage) {
+    return { text: t('hifz.feedback.same', { n: next.stage + 1, when: days }), good: false };
+  }
+  return {
+    text: t('hifz.feedback.up', { n: next.stage + 1, total: LADDER_DAYS.length, when: days }),
+    good: true,
+  };
+}
+
+/** Five dots, one per rung, filled up to the ayah's current one. */
+function Rungs({ stage }: { stage: number }) {
+  const colors = useColors();
+
+  return (
+    <View style={styles.rungs} accessibilityElementsHidden>
+      {LADDER_DAYS.map((_, index) => (
+        <View
+          key={index}
+          style={[
+            styles.rung,
+            { backgroundColor: index <= stage ? colors.accent : colors.divider },
+          ]}
+        />
+      ))}
+    </View>
+  );
+}
+
+/** A short note that rises over the next card and fades out on its own. */
+function Toast({ text, good }: { text: string; good: boolean }) {
+  const colors = useColors();
+  const life = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.sequence([
+      Animated.timing(life, { toValue: 1, duration: 180, useNativeDriver: true }),
+      Animated.delay(1500),
+      Animated.timing(life, { toValue: 2, duration: 260, useNativeDriver: true }),
+    ]).start();
+  }, [life]);
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      accessibilityLiveRegion="polite"
+      style={[
+        styles.toast,
+        {
+          backgroundColor: good ? colors.accentSoft : colors.verseSelected,
+          opacity: life.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 1, 0] }),
+          transform: [
+            {
+              translateY: life.interpolate({ inputRange: [0, 1, 2], outputRange: [10, 0, -6] }),
+            },
+          ],
+        },
+      ]}
+    >
+      <Feather
+        name={good ? 'trending-up' : 'rotate-ccw'}
+        size={16}
+        color={good ? colors.accent : colors.textSecondary}
+      />
+      <Text style={[styles.toastText, { color: good ? colors.accent : colors.textPrimary }]}>
+        {text}
+      </Text>
+    </Animated.View>
+  );
+}
+
 interface DoneProps {
-  count: number;
+  tally: Tally;
+  streak: number;
   onClose: () => void;
   reduceMotion: boolean;
 }
 
-function Done({ count, onClose, reduceMotion }: DoneProps) {
+function Done({ tally, streak, onClose, reduceMotion }: DoneProps) {
   const { t } = useTranslation();
   const colors = useColors();
 
@@ -303,6 +477,8 @@ function Done({ count, onClose, reduceMotion }: DoneProps) {
       useNativeDriver: true,
     }).start();
   }, [pop, reduceMotion]);
+
+  const total = tally.know + tally.unsure + tally.forgot;
 
   return (
     <SafeAreaView
@@ -320,8 +496,40 @@ function Done({ count, onClose, reduceMotion }: DoneProps) {
 
       <Text style={[styles.doneTitle, { color: colors.textPrimary }]}>{t('hifz.doneTitle')}</Text>
       <Text style={[styles.note, { color: colors.textSecondary }]}>
-        {t('hifz.doneSummary', { count })}
+        {t('hifz.doneSummary', { count: total })}
       </Text>
+
+      {streak > 0 && (
+        <View style={[styles.doneStreak, { backgroundColor: colors.accentSoft }]}>
+          <Feather name="zap" size={16} color={colors.accent} />
+          <Text style={[styles.doneStreakText, { color: colors.accent }]}>
+            {t('hifz.streak', { n: streak })}
+          </Text>
+        </View>
+      )}
+
+      <View style={[styles.doneCard, { backgroundColor: colors.verseSelected }]}>
+        <View style={styles.doneRatings}>
+          <DoneCount label={t('hifz.rate.know')} value={tally.know} />
+          <DoneCount label={t('hifz.rate.unsure')} value={tally.unsure} />
+          <DoneCount label={t('hifz.rate.forgot')} value={tally.forgot} />
+        </View>
+        {tally.stepsUp > 0 && (
+          <Text style={[styles.doneLine, { color: colors.textPrimary }]}>
+            {t('hifz.doneStepsUp', { n: tally.stepsUp })}
+          </Text>
+        )}
+        {tally.mastered > 0 && (
+          <Text style={[styles.doneLine, { color: colors.accent }]}>
+            {t('hifz.doneNewMastered', { n: tally.mastered })}
+          </Text>
+        )}
+        {tally.dueTomorrow > 0 && (
+          <Text style={[styles.doneLine, { color: colors.textSecondary }]}>
+            {t('hifz.doneTomorrow', { n: tally.dueTomorrow })}
+          </Text>
+        )}
+      </View>
 
       <View style={styles.doneButton}>
         <ActionButton variant="primary" label={t('hifz.close')} onPress={onClose} />
@@ -330,7 +538,96 @@ function Done({ count, onClose, reduceMotion }: DoneProps) {
   );
 }
 
+function DoneCount({ label, value }: { label: string; value: number }) {
+  const colors = useColors();
+  return (
+    <View style={styles.doneCount}>
+      <Text style={[styles.doneCountValue, { color: colors.textPrimary }]}>{value}</Text>
+      <Text style={[styles.doneCountLabel, { color: colors.textSecondary }]}>{label}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  ayahRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  rungs: {
+    flexDirection: 'row',
+    columnGap: 4,
+  },
+  rung: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  toGo: {
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 2,
+  },
+  toast: {
+    position: 'absolute',
+    alignSelf: 'center',
+    top: '42%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: spacing.sm,
+    borderRadius: 20,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+    maxWidth: '88%',
+  },
+  toastText: {
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: '600',
+    flexShrink: 1,
+  },
+  doneStreak: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: 6,
+    borderRadius: 16,
+    paddingHorizontal: spacing.md,
+    height: 32,
+    marginTop: spacing.md,
+  },
+  doneStreakText: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  doneCard: {
+    alignSelf: 'stretch',
+    borderRadius: 20,
+    padding: spacing.lg,
+    marginTop: spacing.xl,
+    rowGap: spacing.sm,
+  },
+  doneRatings: {
+    flexDirection: 'row',
+    marginBottom: spacing.xs,
+  },
+  doneCount: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  doneCountValue: {
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: '600',
+  },
+  doneCountLabel: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  doneLine: {
+    fontSize: 16,
+    lineHeight: 22,
+    textAlign: 'center',
+  },
   container: {
     flex: 1,
   },

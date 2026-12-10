@@ -1,41 +1,36 @@
 import Feather from '@expo/vector-icons/Feather';
-import { memo, useEffect, useRef, type ComponentProps } from 'react';
-import { Animated, Easing, Pressable, StyleSheet } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import * as Haptics from 'expo-haptics';
+import { memo, useEffect, useRef, useState, type ComponentProps } from 'react';
+import { Animated, Easing, Pressable, Share, StyleSheet, Text } from 'react-native';
 
+import { SURAH_INDEX } from '../../../constants/surahIndex';
 import { useTranslation } from '../../../locales';
-import type { TranslationKey } from '../../../locales';
 import { iconSize, pressedOpacity, spacing, touchTarget, useColors } from '../../../theme';
+import type { Verse } from '../../../types/quran';
 
 type FeatherIconName = ComponentProps<typeof Feather>['name'];
 
-interface ToolbarAction {
-  key: string;
-  icon: FeatherIconName;
-  labelKey: TranslationKey;
+export interface VerseActions {
+  /** Recite from this ayah onwards. */
+  onPlay: (ayah: number) => void;
+  /** Open memorization at this ayah. */
+  onMemorize: (ayah: number) => void;
+}
+
+interface VerseToolbarProps extends VerseActions {
+  verse: Verse;
 }
 
 /**
- * Placeholder actions.
- *
- * Intentionally inert in this prototype — no bookmarking, audio, translation
- * switching or overflow menu exists yet. They are here to prove the interaction
- * and spacing, and each will be wired up in its own task.
+ * What can be done with one ayah. Every button here does something: a button
+ * that looks live and does nothing teaches people not to trust the rest.
  */
-const ACTIONS: readonly ToolbarAction[] = [
-  { key: 'bookmark', icon: 'bookmark', labelKey: 'reader.toolbar.bookmark' },
-  { key: 'audio', icon: 'play', labelKey: 'reader.toolbar.audio' },
-  // `globe` rather than `type`: the "T" glyph reads as a text or font setting,
-  // while the globe carries the language metaphor translation UIs have taught.
-  { key: 'translation', icon: 'globe', labelKey: 'reader.toolbar.translation' },
-  { key: 'more', icon: 'more-horizontal', labelKey: 'reader.toolbar.more' },
-] as const;
-
-function VerseToolbarComponent() {
-  const { t } = useTranslation();
+function VerseToolbarComponent({ verse, onPlay, onMemorize }: VerseToolbarProps) {
+  const { t, surahName } = useTranslation();
   const colors = useColors();
+  const [copied, setCopied] = useState(false);
 
-  // Fade the toolbar in rather than letting it pop. It mounts only while a
-  // verse is selected, so animating on mount is enough.
   const progress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -47,28 +42,78 @@ function VerseToolbarComponent() {
     }).start();
   }, [progress]);
 
-  const translateY = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [4, 0],
-  });
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1400);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [4, 0] });
+
+  // Arabic and translation exactly as shown, with the reference people expect.
+  const shareText = () => {
+    const surah = SURAH_INDEX[verse.surahNumber - 1];
+    const name = surah ? surahName(surah) : '';
+    return `${verse.arabic}\n\n${verse.translation}\n\n— ${name} ${verse.surahNumber}:${verse.numberInSurah}`;
+  };
+
+  const actions: { key: string; icon: FeatherIconName; label: string; onPress: () => void }[] = [
+    {
+      key: 'play',
+      icon: 'play',
+      label: t('reader.toolbar.play'),
+      onPress: () => onPlay(verse.numberInSurah),
+    },
+    {
+      key: 'memorize',
+      icon: 'target',
+      label: t('reader.toolbar.memorize'),
+      onPress: () => onMemorize(verse.numberInSurah),
+    },
+    {
+      key: 'copy',
+      icon: copied ? 'check' : 'copy',
+      label: t('reader.toolbar.copy'),
+      onPress: () => {
+        void Clipboard.setStringAsync(shareText())
+          .then(() => setCopied(true))
+          .catch(() => undefined);
+      },
+    },
+    {
+      key: 'share',
+      icon: 'share-2',
+      label: t('reader.toolbar.share'),
+      onPress: () => {
+        void Share.share({ message: shareText() }).catch(() => undefined);
+      },
+    },
+  ];
 
   return (
     <Animated.View style={[styles.container, { opacity: progress, transform: [{ translateY }] }]}>
-      {ACTIONS.map((action) => (
+      {actions.map((action) => (
         <Pressable
           key={action.key}
           onPress={() => {
-            // Placeholder — wired up in a later task.
+            void Haptics.selectionAsync().catch(() => undefined);
+            action.onPress();
           }}
-          // No hitSlop: the target is already 44pt, and padding it further
-          // would make neighbouring icons' tap areas overlap.
           accessibilityRole="button"
-          accessibilityLabel={t(action.labelKey)}
+          accessibilityLabel={action.label}
           style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
         >
-          <Feather name={action.icon} size={iconSize.action} color={colors.textSecondary} />
+          <Feather
+            name={action.icon}
+            size={iconSize.action}
+            color={action.key === 'copy' && copied ? colors.accent : colors.textSecondary}
+          />
         </Pressable>
       ))}
+
+      {copied && (
+        <Text style={[styles.copied, { color: colors.accent }]}>{t('reader.copied')}</Text>
+      )}
     </Animated.View>
   );
 }
@@ -79,8 +124,6 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    // Small, because each 44pt target already carries ~12pt of its own optical
-    // padding above the icon — a larger margin here reads as a gap, not rhythm.
     marginTop: spacing.xs,
     gap: spacing.xs,
     // Pull the row back so the icons optically align with the translation text
@@ -95,5 +138,9 @@ const styles = StyleSheet.create({
   },
   actionPressed: {
     opacity: pressedOpacity,
+  },
+  copied: {
+    fontSize: 14,
+    marginLeft: spacing.xs,
   },
 });

@@ -12,11 +12,13 @@ import {
 import type { Verse } from '../../../types/quran';
 import { toArabicNumber } from '../../../utils/toArabicNumber';
 import { VerseFootnotes } from './VerseFootnotes';
-import { VerseToolbar } from './VerseToolbar';
+import { VerseToolbar, type VerseActions } from './VerseToolbar';
 
-interface BookChunkProps {
+interface BookChunkProps extends VerseActions {
   verses: Verse[];
   selectedVerseId: string | null;
+  /** The ayah being recited, if it is in this chunk. */
+  recitingVerseId: string | null;
   onSelect: (verseId: string) => void;
   arabicStep: number;
   translationStep: number;
@@ -58,6 +60,9 @@ function ayahMarker(numberInSurah: number): string {
 function BookChunkComponent({
   verses,
   selectedVerseId,
+  recitingVerseId,
+  onPlay,
+  onMemorize,
   onSelect,
   arabicStep,
   translationStep,
@@ -97,7 +102,9 @@ function BookChunkComponent({
               style={
                 isSelected
                   ? [styles.arabicSelected, { backgroundColor: colors.verseSelected }]
-                  : undefined
+                  : verse.id === recitingVerseId
+                    ? { backgroundColor: colors.accentSoft }
+                    : undefined
               }
               accessibilityRole="button"
             >
@@ -142,7 +149,7 @@ function BookChunkComponent({
                 bottom of the block: tapping ayah 3 of 8 and having the toolbar
                 appear seven translations further down reads as unrelated.
               */}
-              {isSelected && <VerseToolbar />}
+              {isSelected && <VerseToolbar verse={verse} onPlay={onPlay} onMemorize={onMemorize} />}
             </View>
           );
         })}
