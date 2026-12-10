@@ -15,6 +15,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AnnotatedText } from '../../components/AnnotatedText';
 import { BackButton } from '../../components/BackButton';
+import { SEARCH_TOPICS } from '../../constants/searchTopics';
+import { DailyHadithCard } from './DailyHadithCard';
 import { useScreenEdges } from '../../components/TabBar';
 import { HADITH_BOOK_TITLES_RU } from '../../constants/hadithBookTitlesRu';
 import {
@@ -26,7 +28,7 @@ import { useTranslation } from '../../locales';
 import { hadithMatn, loadHadithBook, type Hadith } from '../../services/hadith/hadithService';
 import type { MemoTextDraft } from '../../services/memo/texts';
 import { LONG_CHAIN, splitNarration } from '../../services/text/presentation';
-import { screenPadding, spacing, typography, useColors } from '../../theme';
+import { ARABIC_FONT, screenPadding, spacing, typography, useColors } from '../../theme';
 
 interface HadithScreenProps {
   collectionId?: HadithCollection['id'];
@@ -38,6 +40,10 @@ interface HadithScreenProps {
   onMemorize: (draft: MemoTextDraft) => void;
   /** Absent at the root of the Hadith tab. */
   onBack?: () => void;
+  /** The hadith of the day, opened in its book. Root of the tab only. */
+  onOpenHadithAt?: (collection: 'bukhari', book: number, number: number) => void;
+  /** A topic, opened as a search. Root of the tab only. */
+  onOpenTopic?: (topicId: string) => void;
 }
 
 /** Collections → books → hadiths, one screen with three depths. */
@@ -68,8 +74,13 @@ function useBookTitle() {
   };
 }
 
-function CollectionsView({ onOpenCollection, onBack }: HadithScreenProps) {
-  const { t } = useTranslation();
+function CollectionsView({
+  onOpenCollection,
+  onBack,
+  onOpenHadithAt,
+  onOpenTopic,
+}: HadithScreenProps) {
+  const { t, language } = useTranslation();
   const colors = useColors();
   const edges = useScreenEdges();
   const nameOf = useCollectionName();
@@ -80,43 +91,75 @@ function CollectionsView({ onOpenCollection, onBack }: HadithScreenProps) {
       <FlatList
         data={HADITH_COLLECTIONS}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, !onBack && styles.rootContent]}
         ListHeaderComponent={
           <>
             <Text style={[styles.heading, { color: colors.textPrimary }]}>{t('hadith.title')}</Text>
-            <Text style={[styles.intro, { color: colors.textSecondary }]}>{t('hadith.intro')}</Text>
+            {onOpenHadithAt && <DailyHadithCard onOpen={onOpenHadithAt} />}
+            <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
+              {t('hadith.collections')}
+            </Text>
           </>
         }
+        ItemSeparatorComponent={() => (
+          <View style={[styles.separator, { backgroundColor: colors.divider }]} />
+        )}
         renderItem={({ item }) => {
           const total = item.books[item.books.length - 1]?.last ?? 0;
           return (
             <Pressable
               onPress={() => onOpenCollection(item.id)}
               accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.collection,
-                { backgroundColor: colors.verseSelected },
-                pressed && styles.pressed,
-              ]}
+              style={({ pressed }) => [styles.collectionRow, pressed && styles.pressed]}
             >
-              <View style={styles.collectionHead}>
+              <View style={styles.collectionText}>
                 <Text style={[styles.collectionName, { color: colors.textPrimary }]}>
                   {nameOf(item)}
                 </Text>
-                <Text style={[styles.collectionArabic, { color: colors.textPrimary }]}>
-                  {item.nameAr}
+                <Text style={[styles.meta, { color: colors.textSecondary }]}>
+                  {t('hadith.collectionMeta', { books: item.books.length, hadiths: total })}
                 </Text>
               </View>
-              <Text style={[styles.meta, { color: colors.textSecondary }]}>
-                {t('hadith.collectionMeta', { books: item.books.length, hadiths: total })}
+              <Text style={[styles.collectionArabic, { color: colors.textPrimary }]}>
+                {item.nameAr}
               </Text>
             </Pressable>
           );
         }}
         ListFooterComponent={
-          <Text style={[styles.footnote, { color: colors.textSecondary }]}>
-            {t('hadith.sourceNote')}
-          </Text>
+          <>
+            {onOpenTopic && (
+              <>
+                <Text
+                  style={[styles.sectionLabel, styles.topicsLabel, { color: colors.textSecondary }]}
+                >
+                  {t('hadith.topics')}
+                </Text>
+                <View style={styles.topics}>
+                  {SEARCH_TOPICS.map((topic) => (
+                    <Pressable
+                      key={topic.id}
+                      onPress={() => onOpenTopic(topic.id)}
+                      accessibilityRole="button"
+                      style={({ pressed }) => [
+                        styles.topic,
+                        { backgroundColor: colors.surface },
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <Feather name={topic.icon} size={14} color={colors.accent} />
+                      <Text style={[styles.topicText, { color: colors.textPrimary }]}>
+                        {language === 'en' ? topic.titleEn : topic.titleRu}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </>
+            )}
+            <Text style={[styles.footnote, { color: colors.textSecondary }]}>
+              {t('hadith.sourceNote')}
+            </Text>
+          </>
         }
       />
     </SafeAreaView>
@@ -472,10 +515,36 @@ const styles = StyleSheet.create({
   label: { fontSize: 14, lineHeight: 20, marginBottom: spacing.xs },
   headerBlock: { marginBottom: spacing.lg },
   pressed: { opacity: 0.7 },
+  rootContent: { paddingTop: spacing.lg },
+  sectionLabel: {
+    fontSize: 13,
+    letterSpacing: 0.3,
+    marginTop: spacing.md,
+    marginBottom: spacing.xs,
+  },
+  topicsLabel: { marginTop: spacing.xl },
+  collectionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: spacing.md,
+    minHeight: 72,
+    paddingVertical: spacing.sm,
+  },
+  collectionText: { flex: 1, rowGap: 2 },
+  topics: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  topic: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: 6,
+    minHeight: 38,
+    paddingHorizontal: spacing.md,
+    borderRadius: 19,
+  },
+  topicText: { fontSize: 15 },
   collection: { borderRadius: 20, padding: spacing.lg, marginBottom: spacing.md, rowGap: 6 },
   collectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  collectionName: { fontSize: 20, lineHeight: 28, fontWeight: '600', flexShrink: 1 },
-  collectionArabic: { fontSize: 24, lineHeight: 40 },
+  collectionName: { fontSize: 18, lineHeight: 24, fontWeight: '600', flexShrink: 1 },
+  collectionArabic: { fontFamily: ARABIC_FONT, fontSize: 24, lineHeight: 46 },
   meta: { fontSize: 14, lineHeight: 19 },
   footnote: { fontSize: 13, lineHeight: 19, marginTop: spacing.md },
   separator: { height: StyleSheet.hairlineWidth },

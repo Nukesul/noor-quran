@@ -198,6 +198,12 @@ function AppContent() {
         onOpenCollection={(id) => go({ name: 'hadith', collectionId: id, back: tabScreen })}
         onOpenBook={() => undefined}
         onMemorize={(draft) => go({ name: 'addText', draft, back: tabScreen })}
+        onOpenHadithAt={(collection, book, number) =>
+          openHadithAt(tabScreen, collection, book, number)
+        }
+        onOpenTopic={(topicId) =>
+          go({ name: 'search', state: { query: '', topicId, scope: 'all' }, back: tabScreen })
+        }
       />
     ),
     hifz: () =>

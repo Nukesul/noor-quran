@@ -143,6 +143,8 @@ export const ru: LanguagePack = {
     'hifz.nextPart': 'Дальше: часть {n} из {total}',
     'hifz.recallParts': 'Вспоминаем по частям: 1–{n} из {total}',
     'hadith.title': 'Хадисы',
+    'hadith.collections': 'Сборники',
+    'hadith.topics': 'Темы',
     'hadith.intro':
       'Сборники с переводом. Текст загружается по одной книге и сохраняется для чтения без интернета.',
     'hadith.collectionMeta': 'Книг: {books} · хадисов: {hadiths}',

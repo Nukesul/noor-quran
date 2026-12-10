@@ -165,6 +165,8 @@ export interface AppStrings {
   'hifz.nextPart': string;
   'hifz.recallParts': string;
   'hadith.title': string;
+  'hadith.collections': string;
+  'hadith.topics': string;
   'hadith.intro': string;
   'hadith.collectionMeta': string;
   'hadith.sourceNote': string;

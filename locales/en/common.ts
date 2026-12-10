@@ -135,6 +135,8 @@ export const en: LanguagePack = {
     'hifz.nextPart': 'Next: part {n} of {total}',
     'hifz.recallParts': 'Recalling in parts: 1–{n} of {total}',
     'hadith.title': 'Hadith',
+    'hadith.collections': 'Collections',
+    'hadith.topics': 'Topics',
     'hadith.intro':
       'Collections with translation. Each book loads once and stays available offline.',
     'hadith.collectionMeta': '{books} books · {hadiths} hadith',
