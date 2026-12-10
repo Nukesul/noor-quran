@@ -1,12 +1,13 @@
 import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useScreenEdges } from '../../components/TabBar';
 import { AnnotatedText } from '../../components/AnnotatedText';
 import { BackButton } from '../../components/BackButton';
+import { SwipeCard } from '../../components/SwipeCard';
+import { useScreenEdges } from '../../components/TabBar';
 import {
   ADHKAR_CATEGORIES,
   categoryForHour,
@@ -15,18 +16,19 @@ import {
 } from '../../constants/adhkar';
 import { HADITH_COLLECTIONS, type HadithCollection } from '../../constants/hadithCollections';
 import { SURAH_INDEX } from '../../constants/surahIndex';
-import { useTranslation } from '../../locales';
-import type { AppStrings } from '../../locales/types';
+import { useTranslation, type TranslationKey } from '../../locales';
 import {
   countKey,
   loadAdhkarDay,
   saveAdhkarDay,
   type AdhkarDay,
 } from '../../services/adhkar/adhkarProgress';
+import { firstUnfinished } from '../../services/gestures/swipe';
 import { hadithMatn } from '../../services/hadith/hadithService';
 import { dayNumber } from '../../services/hifz/schedule';
 import { LONG_CHAIN, splitNarration } from '../../services/text/presentation';
-import { MAX_READING_WIDTH, screenPadding, spacing, typography, useColors } from '../../theme';
+import { ARABIC_FONT, screenPadding, spacing, typography, useColors } from '../../theme';
+import { useReduceMotion } from '../hifz/useReduceMotion';
 import { useDhikrContent } from './useDhikrContent';
 
 interface AdhkarScreenProps {
@@ -36,11 +38,11 @@ interface AdhkarScreenProps {
   onOpenHadith: (collection: HadithCollection['id'], book: number, number: number) => void;
   /** Absent at the root of a tab. */
   onBack?: () => void;
-  /** Inside the Dhikr tab, under its own switch: no title, no safe-area of its own. */
+  /** Inside the Dhikr tab, under its own switch: no title, no safe area of its own. */
   embedded?: boolean;
 }
 
-const CATEGORY_LABEL: Record<AdhkarCategoryId, keyof AppStrings> = {
+const CATEGORY_LABEL: Record<AdhkarCategoryId, TranslationKey> = {
   morning: 'adhkar.cat.morning',
   evening: 'adhkar.cat.evening',
   sleep: 'adhkar.cat.sleep',
@@ -49,11 +51,18 @@ const CATEGORY_LABEL: Record<AdhkarCategoryId, keyof AppStrings> = {
   day: 'adhkar.cat.day',
 };
 
+const MAIN: readonly AdhkarCategoryId[] = ['morning', 'evening', 'sleep'];
+const MORE: readonly AdhkarCategoryId[] = ['waking', 'prayer', 'day'];
+
+/** Pause on a finished card before the next one slides in, so the "done" is seen. */
+const ADVANCE_MS = 450;
+
 /**
- * Adhkar by time of day, each with a counter for today.
+ * Adhkar one card at a time.
  *
- * Opens on the list that fits the hour, so in the morning one tap from Home
- * lands on the morning adhkar. Counts are per day and per list.
+ * Tap the card for each repetition; when the count is reached the card marks
+ * itself done and the next one comes. Swipe sideways to move between cards.
+ * Long texts scroll inside the card. Counts are per day.
  */
 export function AdhkarScreen({
   initialCategory,
@@ -65,28 +74,57 @@ export function AdhkarScreen({
   const { t } = useTranslation();
   const colors = useColors();
   const edges = useScreenEdges();
-  const Container = embedded ? View : SafeAreaView;
+  const reduceMotion = useReduceMotion();
   const today = dayNumber(new Date());
   const [category, setCategory] = useState<AdhkarCategoryId>(
     () => initialCategory ?? categoryForHour(new Date().getHours()),
   );
   const [progress, setProgress] = useState<AdhkarDay>({ day: today, counts: {} });
-  const scroll = useRef<ScrollView>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [index, setIndex] = useState(0);
+  const [showMore, setShowMore] = useState(() => MORE.includes(category));
+  const advance = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // A reminder tapped while this screen is open switches the list.
-  useEffect(() => {
-    if (initialCategory) setCategory(initialCategory);
-  }, [initialCategory]);
+  const list = (ADHKAR_CATEGORIES.find((item) => item.id === category) ?? ADHKAR_CATEGORIES[0])
+    .items;
+  const doneFlags = useMemo(
+    () => list.map((item) => (progress.counts[countKey(category, item.id)] ?? 0) >= item.count),
+    [list, progress, category],
+  );
+  const allDone = doneFlags.every(Boolean);
 
   useEffect(() => {
     let alive = true;
     void loadAdhkarDay(today).then((day) => {
-      if (alive) setProgress(day);
+      if (!alive) return;
+      setProgress(day);
+      setLoaded(true);
     });
     return () => {
       alive = false;
     };
   }, [today]);
+
+  // Each list opens on its first unfinished card.
+  useEffect(() => {
+    if (!loaded) return;
+    // A finished list opens on its end state.
+    setIndex(doneFlags.every(Boolean) ? list.length - 1 : firstUnfinished(doneFlags));
+    // Only when the list changes or progress first arrives, not on every count.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [category, loaded]);
+
+  useEffect(
+    () => () => {
+      if (advance.current) clearTimeout(advance.current);
+    },
+    [],
+  );
+
+  const choose = (id: AdhkarCategoryId) => {
+    setCategory(id);
+    onCategoryChange?.(id);
+  };
 
   const setCount = useCallback(
     (key: string, value: number) => {
@@ -100,21 +138,25 @@ export function AdhkarScreen({
     [today],
   );
 
-  const current = ADHKAR_CATEGORIES.find((item) => item.id === category) ?? ADHKAR_CATEGORIES[0];
-  const doneIn = (id: AdhkarCategoryId) => {
-    const list = ADHKAR_CATEGORIES.find((item) => item.id === id);
-    if (!list) return 0;
-    return list.items.filter((item) => (progress.counts[countKey(id, item.id)] ?? 0) >= item.count)
-      .length;
-  };
-  const done = doneIn(category);
-  const total = current.items.length;
+  const dhikr = list[Math.min(index, list.length - 1)];
+  const key = countKey(category, dhikr.id);
+  const count = progress.counts[key] ?? 0;
 
-  const choose = (id: AdhkarCategoryId) => {
-    setCategory(id);
-    onCategoryChange?.(id);
-    scroll.current?.scrollTo({ y: 0, animated: false });
+  const tap = () => {
+    if (count >= dhikr.count) return;
+    const next = count + 1;
+    setCount(key, next);
+    if (next < dhikr.count) {
+      void Haptics.selectionAsync().catch(() => undefined);
+      return;
+    }
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    if (index < list.length - 1) {
+      advance.current = setTimeout(() => setIndex((value) => value + 1), ADVANCE_MS);
+    }
   };
+
+  const Container = embedded ? View : SafeAreaView;
 
   return (
     <Container
@@ -122,85 +164,126 @@ export function AdhkarScreen({
       {...(embedded ? {} : { edges })}
     >
       {onBack && <BackButton onPress={onBack} accessibilityLabel={t('common.back')} />}
+      {!embedded && (
+        <Text style={[styles.title, { color: colors.textPrimary }]}>{t('adhkar.title')}</Text>
+      )}
 
-      <ScrollView ref={scroll} contentContainerStyle={styles.content}>
-        <View style={styles.column}>
-          {!embedded && (
-            <Text style={[styles.title, { color: colors.textPrimary }]}>{t('adhkar.title')}</Text>
-          )}
+      <View style={styles.tabs} accessibilityRole="tablist">
+        {(showMore ? [...MAIN, ...MORE] : MAIN).map((id) => (
+          <Chip
+            key={id}
+            label={t(CATEGORY_LABEL[id])}
+            active={id === category}
+            onPress={() => choose(id)}
+          />
+        ))}
+        {!showMore && (
+          <Chip label={t('adhkar.more')} active={false} onPress={() => setShowMore(true)} quiet />
+        )}
+      </View>
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chips}
-            style={styles.chipsRow}
-          >
-            {ADHKAR_CATEGORIES.map((item) => {
-              const selected = item.id === category;
-              const complete = doneIn(item.id) === item.items.length;
-              return (
-                <Pressable
-                  key={item.id}
-                  onPress={() => choose(item.id)}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected }}
-                  style={({ pressed }) => [
-                    styles.chip,
-                    {
-                      backgroundColor: selected ? colors.accent : colors.accentSoft,
-                      opacity: pressed ? 0.7 : 1,
-                    },
-                  ]}
-                >
-                  <Feather
-                    name={complete ? 'check' : item.icon}
-                    size={15}
-                    color={selected ? colors.background : colors.accent}
-                  />
-                  <Text
-                    style={[
-                      styles.chipText,
-                      { color: selected ? colors.background : colors.accent },
-                    ]}
-                  >
-                    {t(CATEGORY_LABEL[item.id])}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+      <View style={styles.dots}>
+        {list.map((item, i) => (
+          <Pressable
+            key={item.id}
+            onPress={() => setIndex(i)}
+            hitSlop={6}
+            accessibilityLabel={`${i + 1}`}
+            style={[
+              styles.dot,
+              {
+                width: i === index ? 18 : 6,
+                backgroundColor: doneFlags[i]
+                  ? colors.accent
+                  : i === index
+                    ? colors.textSecondary
+                    : colors.divider,
+              },
+            ]}
+          />
+        ))}
+      </View>
 
-          <View style={styles.progressRow}>
-            <Text style={[styles.progressText, { color: colors.textSecondary }]}>
-              {done === total ? t('adhkar.allDone') : t('adhkar.progress', { done, total })}
-            </Text>
-          </View>
-          <View style={[styles.track, { backgroundColor: colors.divider }]}>
-            <View
-              style={[
-                styles.fill,
-                { backgroundColor: colors.accent, width: `${total ? (done / total) * 100 : 0}%` },
-              ]}
-            />
-          </View>
-
-          {current.items.map((dhikr) => {
-            const key = countKey(category, dhikr.id);
-            return (
-              <DhikrCard
-                key={key}
-                dhikr={dhikr}
-                count={progress.counts[key] ?? 0}
-                onCount={(value) => setCount(key, value)}
-                onOpenHadith={onOpenHadith}
-              />
-            );
-          })}
-
-          <Text style={[styles.footnote, { color: colors.textSecondary }]}>{t('adhkar.note')}</Text>
-        </View>
-      </ScrollView>
+      {allDone && index === list.length - 1 ? (
+        <DoneState
+          onRestart={() => {
+            list.forEach((item) => setCount(countKey(category, item.id), 0));
+            setIndex(0);
+          }}
+        />
+      ) : (
+        <SwipeCard
+          key={category}
+          style={styles.pager}
+          reduceMotion={reduceMotion}
+          onSwipeLeft={index < list.length - 1 ? () => setIndex(index + 1) : undefined}
+          onSwipeRight={index > 0 ? () => setIndex(index - 1) : undefined}
+        >
+          <DhikrCard
+            key={key}
+            dhikr={dhikr}
+            count={count}
+            onTap={tap}
+            onReset={() => setCount(key, 0)}
+            onOpenHadith={onOpenHadith}
+          />
+        </SwipeCard>
+      )}
     </Container>
+  );
+}
+
+function Chip({
+  label,
+  active,
+  onPress,
+  quiet,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+  quiet?: boolean;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: active }}
+      style={({ pressed }) => [
+        styles.chip,
+        { backgroundColor: active ? colors.accent : quiet ? 'transparent' : colors.surface },
+        pressed && { opacity: 0.7 },
+      ]}
+    >
+      <Text
+        style={[
+          styles.chipText,
+          { color: active ? colors.onAccent : colors.textSecondary },
+          active && styles.chipActive,
+        ]}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function DoneState({ onRestart }: { onRestart: () => void }) {
+  const { t } = useTranslation();
+  const colors = useColors();
+  return (
+    <View style={styles.done}>
+      <View style={[styles.doneMark, { backgroundColor: colors.surface }]}>
+        <Feather name="check" size={28} color={colors.accent} />
+      </View>
+      <Text style={[styles.doneText, { color: colors.textPrimary }]}>{t('adhkar.allDone')}</Text>
+      <Pressable onPress={onRestart} accessibilityRole="button" style={styles.restart}>
+        <Text style={[styles.restartText, { color: colors.textSecondary }]}>
+          {t('adhkar.restart')}
+        </Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -210,15 +293,18 @@ function collectionName(id: HadithCollection['id'], language: string): string {
   return language === 'en' ? collection.nameEn : collection.nameRu;
 }
 
-const DhikrCard = memo(function DhikrCard({
+/** One dhikr filling the screen. The text counts on tap; links inside keep their own taps. */
+function DhikrCard({
   dhikr,
   count,
-  onCount,
+  onTap,
+  onReset,
   onOpenHadith,
 }: {
   dhikr: Dhikr;
   count: number;
-  onCount: (value: number) => void;
+  onTap: () => void;
+  onReset: () => void;
   onOpenHadith: AdhkarScreenProps['onOpenHadith'];
 }) {
   const { t, language, surahName } = useTranslation();
@@ -230,31 +316,15 @@ const DhikrCard = memo(function DhikrCard({
   const complete = count >= dhikr.count;
   const title = language === 'en' ? dhikr.titleEn : dhikr.titleRu;
   const countNote = language === 'en' ? dhikr.countNoteEn : dhikr.countNoteRu;
-
-  const tap = () => {
-    if (complete) return;
-    const next = count + 1;
-    onCount(next);
-    if (next >= dhikr.count) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
-        () => undefined,
-      );
-    } else {
-      void Haptics.selectionAsync().catch(() => undefined);
-    }
-  };
-
   const source = dhikr.source;
-  const sourceLine = useMemo(() => {
-    if (source.kind === 'quran') {
-      const summary = SURAH_INDEX[source.surah - 1];
-      const range = `${source.surah}:${source.from}${source.to > source.from ? `–${source.to}` : ''}`;
-      return `${summary ? surahName(summary) : ''} · ${range}`;
-    }
-    return `${collectionName(source.collection, language)}, № ${source.number}`;
-  }, [source, language, surahName]);
+  const sourceLine =
+    source.kind === 'quran'
+      ? `${surahName(SURAH_INDEX[source.surah - 1])} · ${source.surah}:${source.from}${
+          source.to > source.from ? `–${source.to}` : ''
+        }`
+      : `${collectionName(source.collection, language)}, № ${source.number}`;
 
-  let body: React.ReactNode = null;
+  let body: ReactNode = null;
   if (state.status === 'loading') {
     body = <ActivityIndicator style={styles.loading} color={colors.textSecondary} />;
   } else if (state.status === 'error') {
@@ -270,13 +340,15 @@ const DhikrCard = memo(function DhikrCard({
     const ayahs = state.content.ayahs;
     body = (
       <>
-        {ayahs.map((ayah) => (
-          <Text key={ayah.number} style={[styles.ayah, { color: colors.textPrimary }]}>
-            {ayah.arabic}
-            <Text style={[styles.ayahNumber, { color: colors.accent }]}> ﴿{ayah.number}﴾</Text>
-          </Text>
-        ))}
-        <AnnotatedText style={[styles.translation, { color: colors.textPrimary, opacity: 0.85 }]}>
+        <Text style={[styles.ayah, { color: colors.textPrimary }]}>
+          {ayahs.map((ayah) => (
+            <Text key={ayah.number}>
+              {ayah.arabic}
+              <Text style={{ color: colors.accent }}> ﴿{ayah.number}﴾ </Text>
+            </Text>
+          ))}
+        </Text>
+        <AnnotatedText style={[styles.translation, { color: colors.textSecondary }]}>
           {ayahs
             .map((ayah) => (ayahs.length > 1 ? `(${ayah.number}) ` : '') + ayah.translation)
             .join(' ')}
@@ -287,58 +359,36 @@ const DhikrCard = memo(function DhikrCard({
     const hadith = state.content.hadith;
     const { chain, body: report } = splitNarration(hadith.translation);
     const matn = hadith.arabic ? hadithMatn(hadith.arabic) : '';
-    const grade = hadith.grades[0];
     body = (
       <>
-        {chain.length > LONG_CHAIN && (
-          <Pressable
-            onPress={() => setShowChain((value) => !value)}
-            accessibilityRole="button"
-            style={styles.toggle}
-          >
+        {chain.length > LONG_CHAIN ? (
+          <Pressable onPress={() => setShowChain((value) => !value)} style={styles.toggle}>
             <Feather name="git-commit" size={14} color={colors.textSecondary} />
             <Text style={[styles.toggleQuiet, { color: colors.textSecondary }]}>
               {showChain ? t('hadith.hideChain') : t('hadith.showChain')}
             </Text>
           </Pressable>
-        )}
+        ) : null}
         {!!chain && (showChain || chain.length <= LONG_CHAIN) && (
-          <Text selectable style={[styles.chain, { color: colors.textSecondary }]}>
-            {chain}
-          </Text>
+          <Text style={[styles.chain, { color: colors.textSecondary }]}>{chain}</Text>
         )}
-        <AnnotatedText
-          selectable
-          emphasizeTranslit
-          style={[styles.translation, { color: colors.textPrimary }]}
-        >
+        <AnnotatedText emphasizeTranslit style={[styles.report, { color: colors.textPrimary }]}>
           {report}
         </AnnotatedText>
-        {!!grade && (
+        {hadith.grades.length > 0 && (
           <Text style={[styles.grade, { color: colors.textSecondary }]}>
             {hadith.grades.map((item) => `${item.grade} · ${item.name}`).join('  ·  ')}
           </Text>
         )}
         {!!matn && (
-          <Pressable
-            onPress={() => setShowArabic((value) => !value)}
-            accessibilityRole="button"
-            style={styles.toggle}
-          >
+          <Pressable onPress={() => setShowArabic((value) => !value)} style={styles.toggle}>
             <Text style={[styles.toggleText, { color: colors.accent }]}>
               {showArabic ? t('hadith.hideArabic') : t('hadith.showArabic')}
             </Text>
-            <Feather
-              name={showArabic ? 'chevron-up' : 'chevron-down'}
-              size={16}
-              color={colors.accent}
-            />
           </Pressable>
         )}
         {showArabic && (
-          <Text selectable style={[styles.hadithArabic, { color: colors.textPrimary }]}>
-            {matn}
-          </Text>
+          <Text style={[styles.hadithArabic, { color: colors.textPrimary }]}>{matn}</Text>
         )}
       </>
     );
@@ -348,48 +398,45 @@ const DhikrCard = memo(function DhikrCard({
     <View
       style={[
         styles.card,
-        { borderColor: complete ? colors.accent : colors.divider },
-        complete && { backgroundColor: colors.accentSoft },
+        { backgroundColor: colors.surface, borderColor: complete ? colors.accent : 'transparent' },
       ]}
     >
-      <View style={styles.head}>
-        <View style={styles.headText}>
-          <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{title}</Text>
-          <Text style={[styles.sourceLine, { color: colors.textSecondary }]}>{sourceLine}</Text>
+      <ScrollView contentContainerStyle={styles.cardContent} showsVerticalScrollIndicator={false}>
+        <Pressable onPress={onTap} accessibilityRole="button" accessibilityLabel={title}>
+          <View style={styles.head}>
+            <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{title}</Text>
+            <Text style={[styles.times, { color: colors.accent }]}>×{dhikr.count}</Text>
+          </View>
+          <Text style={[styles.sourceLine, { color: colors.textSecondary }]}>
+            {sourceLine}
+            {countNote ? ` · ${countNote}` : ''}
+          </Text>
+          {body}
+        </Pressable>
+        <View style={styles.links}>
+          {source.kind === 'hadith' && (
+            <LinkButton
+              label={t('adhkar.openSource')}
+              onPress={() => onOpenHadith(source.collection, source.book, source.number)}
+            />
+          )}
+          {dhikr.basis && (
+            <LinkButton
+              label={t('adhkar.basis', {
+                source: `${collectionName(dhikr.basis.collection, language)}, № ${dhikr.basis.number}`,
+              })}
+              onPress={() =>
+                dhikr.basis &&
+                onOpenHadith(dhikr.basis.collection, dhikr.basis.book, dhikr.basis.number)
+              }
+            />
+          )}
         </View>
-        <View style={[styles.times, { backgroundColor: colors.accentSoft }]}>
-          <Text style={[styles.timesText, { color: colors.accent }]}>×{dhikr.count}</Text>
-        </View>
-      </View>
-      {!!countNote && (
-        <Text style={[styles.countNote, { color: colors.textSecondary }]}>{countNote}</Text>
-      )}
-
-      {body}
-
-      <View style={styles.links}>
-        {source.kind === 'hadith' && (
-          <LinkButton
-            label={t('adhkar.openSource')}
-            onPress={() => onOpenHadith(source.collection, source.book, source.number)}
-          />
-        )}
-        {!!dhikr.basis && (
-          <LinkButton
-            label={t('adhkar.basis', {
-              source: `${collectionName(dhikr.basis.collection, language)}, № ${dhikr.basis.number}`,
-            })}
-            onPress={() =>
-              dhikr.basis &&
-              onOpenHadith(dhikr.basis.collection, dhikr.basis.book, dhikr.basis.number)
-            }
-          />
-        )}
-      </View>
+      </ScrollView>
 
       <View style={styles.counterRow}>
         <Pressable
-          onPress={tap}
+          onPress={onTap}
           disabled={complete}
           accessibilityRole="button"
           accessibilityLabel={
@@ -397,15 +444,15 @@ const DhikrCard = memo(function DhikrCard({
           }
           style={({ pressed }) => [
             styles.counter,
-            { backgroundColor: complete ? colors.accentSoft : colors.accent },
-            pressed && { opacity: 0.8, transform: [{ scale: 0.98 }] },
+            { backgroundColor: complete ? colors.background : colors.accent },
+            pressed && { opacity: 0.85 },
           ]}
         >
-          {dhikr.count > 1 && !complete && (
+          {!complete && dhikr.count > 1 && (
             <View
               style={[
                 styles.counterFill,
-                { width: `${(count / dhikr.count) * 100}%`, backgroundColor: colors.background },
+                { width: `${(count / dhikr.count) * 100}%`, backgroundColor: colors.onAccent },
               ]}
             />
           )}
@@ -415,16 +462,16 @@ const DhikrCard = memo(function DhikrCard({
               <Text style={[styles.counterText, { color: colors.accent }]}>{t('adhkar.done')}</Text>
             </>
           ) : (
-            <Text style={[styles.counterText, { color: colors.background }]}>
+            <Text style={[styles.counterText, { color: colors.onAccent }]}>
               {dhikr.count > 1
-                ? t('adhkar.counter', { count, total: dhikr.count })
+                ? t('adhkar.counterShort', { count, total: dhikr.count })
                 : t('adhkar.markRead')}
             </Text>
           )}
         </Pressable>
         {count > 0 && (
           <Pressable
-            onPress={() => onCount(0)}
+            onPress={onReset}
             accessibilityRole="button"
             accessibilityLabel={t('adhkar.reset')}
             style={({ pressed }) => [styles.reset, pressed && { opacity: 0.5 }]}
@@ -435,7 +482,7 @@ const DhikrCard = memo(function DhikrCard({
       </View>
     </View>
   );
-});
+}
 
 function LinkButton({ label, onPress }: { label: string; onPress: () => void }) {
   const colors = useColors();
@@ -445,92 +492,110 @@ function LinkButton({ label, onPress }: { label: string; onPress: () => void }) 
       accessibilityRole="link"
       style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
     >
-      <Feather name="book-open" size={14} color={colors.accent} />
-      <Text style={[styles.linkText, { color: colors.accent }]}>{label}</Text>
+      <Feather name="book-open" size={13} color={colors.textSecondary} />
+      <Text style={[styles.linkText, { color: colors.textSecondary }]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xxl },
-  column: { width: '100%', maxWidth: MAX_READING_WIDTH, alignSelf: 'center' },
-  title: { ...typography.surahName, marginTop: spacing.sm, marginBottom: spacing.md },
-  chipsRow: { marginHorizontal: -screenPadding, flexGrow: 0 },
-  chips: { paddingHorizontal: screenPadding, columnGap: spacing.sm },
-  chip: {
+  title: { ...typography.surahName, marginTop: spacing.sm, paddingHorizontal: screenPadding },
+  tabs: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: screenPadding,
+    paddingTop: spacing.sm,
+  },
+  chip: {
+    minHeight: 36,
+    paddingHorizontal: spacing.md,
+    borderRadius: 18,
+    justifyContent: 'center',
+  },
+  chipText: { fontSize: 15 },
+  chipActive: { fontWeight: '600' },
+  dots: {
+    flexDirection: 'row',
+    justifyContent: 'center',
     alignItems: 'center',
     columnGap: 6,
-    minHeight: 40,
-    paddingHorizontal: spacing.md,
-    borderRadius: 20,
+    paddingVertical: spacing.md,
   },
-  chipText: { fontSize: 15, fontWeight: '600' },
-  progressRow: { marginTop: spacing.lg, marginBottom: spacing.xs },
-  progressText: { fontSize: 14 },
-  track: { height: 4, borderRadius: 2, overflow: 'hidden', marginBottom: spacing.lg },
-  fill: { height: 4, borderRadius: 2 },
-  card: {
-    borderRadius: 18,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
+  dot: { height: 6, borderRadius: 3 },
+  pager: { paddingHorizontal: screenPadding, paddingBottom: spacing.md },
+  card: { flex: 1, borderRadius: 26, borderWidth: 1, overflow: 'hidden' },
+  cardContent: { padding: spacing.lg, paddingBottom: spacing.md },
   head: { flexDirection: 'row', alignItems: 'flex-start', columnGap: spacing.md },
-  headText: { flex: 1, rowGap: 2 },
-  cardTitle: { fontSize: 17, lineHeight: 23, fontWeight: '600' },
-  sourceLine: { fontSize: 13, lineHeight: 18 },
-  times: { borderRadius: 10, paddingHorizontal: spacing.sm, paddingVertical: 4 },
-  timesText: { fontSize: 14, fontWeight: '700' },
-  countNote: { fontSize: 13, lineHeight: 18, marginTop: spacing.xs },
-  loading: { marginVertical: spacing.lg },
+  cardTitle: { flex: 1, fontSize: 19, lineHeight: 26, fontWeight: '600' },
+  times: { fontSize: 15, fontWeight: '700', marginTop: 3 },
+  sourceLine: { fontSize: 13, lineHeight: 18, marginTop: 2 },
+  loading: { marginVertical: spacing.xl },
   errorRow: { paddingVertical: spacing.md, rowGap: 4 },
   errorText: { fontSize: 15, lineHeight: 21 },
   retry: { fontSize: 15, fontWeight: '600' },
   ayah: {
-    ...typography.arabic,
-    fontSize: 26,
-    lineHeight: 50,
+    fontFamily: ARABIC_FONT,
+    fontSize: 28,
+    lineHeight: 56,
     textAlign: 'right',
     writingDirection: 'rtl',
-    marginTop: spacing.sm,
+    marginTop: spacing.md,
   },
-  ayahNumber: { fontSize: 18 },
   translation: { fontSize: 16, lineHeight: 25, marginTop: spacing.sm },
-  chain: { fontSize: 14, lineHeight: 20, marginTop: spacing.xs },
+  report: { fontSize: 17, lineHeight: 27, marginTop: spacing.sm },
+  chain: { fontSize: 14, lineHeight: 20, marginTop: spacing.sm },
   toggle: { flexDirection: 'row', alignItems: 'center', columnGap: 6, minHeight: 36 },
   toggleQuiet: { fontSize: 14 },
   toggleText: { fontSize: 15, fontWeight: '600' },
   grade: { fontSize: 13, lineHeight: 18, marginTop: spacing.sm },
   hadithArabic: {
-    ...typography.arabic,
-    fontSize: 22,
-    lineHeight: 42,
+    fontFamily: ARABIC_FONT,
+    fontSize: 23,
+    lineHeight: 46,
     textAlign: 'right',
     writingDirection: 'rtl',
   },
-  links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.md, marginTop: spacing.xs },
+  links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.md, marginTop: spacing.sm },
   link: { flexDirection: 'row', alignItems: 'center', columnGap: 5, minHeight: 36 },
-  linkText: { fontSize: 14, fontWeight: '500' },
+  linkText: { fontSize: 13 },
   counterRow: {
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: spacing.sm,
-    marginTop: spacing.sm,
+    padding: spacing.md,
+    paddingTop: 0,
   },
   counter: {
     flex: 1,
-    minHeight: 50,
-    borderRadius: 14,
+    minHeight: 54,
+    borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     columnGap: 8,
     overflow: 'hidden',
   },
-  counterFill: { position: 'absolute', left: 0, top: 0, bottom: 0, opacity: 0.18 },
+  counterFill: { position: 'absolute', left: 0, top: 0, bottom: 0, opacity: 0.2 },
   counterText: { fontSize: 16, fontWeight: '700' },
-  reset: { width: 44, height: 50, alignItems: 'center', justifyContent: 'center' },
-  footnote: { fontSize: 13, lineHeight: 19, marginTop: spacing.md },
+  reset: { width: 44, height: 54, alignItems: 'center', justifyContent: 'center' },
+  done: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    rowGap: spacing.md,
+    padding: spacing.xl,
+  },
+  doneMark: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  doneText: { fontSize: 18, lineHeight: 26, textAlign: 'center' },
+  restart: { minHeight: 44, justifyContent: 'center' },
+  restartText: { fontSize: 15 },
 });

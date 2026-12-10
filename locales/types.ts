@@ -176,6 +176,9 @@ export interface AppStrings {
   'hadith.showChain': string;
   'hadith.hideChain': string;
   'adhkar.title': string;
+  'adhkar.more': string;
+  'adhkar.restart': string;
+  'adhkar.counterShort': string;
   'adhkar.cat.morning': string;
   'adhkar.cat.evening': string;
   'adhkar.cat.sleep': string;
