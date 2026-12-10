@@ -190,8 +190,9 @@ const styles = StyleSheet.create({
   },
   arabic: {
     ...typography.arabic,
-    fontSize: 34,
-    lineHeight: 64,
+    // Bigger than the Reader: this card holds one ayah and nothing else.
+    fontSize: 38,
+    lineHeight: 72,
     textAlign: 'center',
   },
   cover: {

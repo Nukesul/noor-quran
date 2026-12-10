@@ -91,9 +91,10 @@ export const en: LanguagePack = {
     'hifz.heardShort': 'Heard',
     'hifz.saidShort': 'Aloud',
     'hifz.saidAloud': 'I said it aloud',
-    'hifz.newHint': 'New ayah: after rating it goes to step 1 of 5',
+    'hifz.newHint': 'After rating — step 1 of 5',
     'hifz.masteredKeep': 'Already learned — this checks it holds',
     'hifz.backToReading': 'Back to reading',
+    'hifz.moreNew': '{n} more new ayahs',
 
     'surah.numberLabel': 'Surah {number}',
 
@@ -142,7 +143,7 @@ export const en: LanguagePack = {
     'hifz.legend': 'In progress: {learning} · not started: {fresh}',
     'hifz.fromAyah': 'New ayahs start from ayah {n}',
     'hifz.readSurah': 'Read the surah',
-    'hifz.stageNew': 'New ayah',
+    'hifz.stageNew': 'New',
     'hifz.stage': 'Step {n} of {total}',
     'hifz.toMastered': '{n} more successful checks on different days and it is learned',
     'hifz.feedback.up': 'Step {n} of {total} · review {when}',

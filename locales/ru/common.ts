@@ -97,9 +97,10 @@ export const ru: LanguagePack = {
     'hifz.heardShort': 'Прослушано',
     'hifz.saidShort': 'Вслух',
     'hifz.saidAloud': 'Повторил вслух',
-    'hifz.newHint': 'Новый аят: после оценки встанет на ступень 1 из 5',
+    'hifz.newHint': 'После оценки — ступень 1 из 5',
     'hifz.masteredKeep': 'Уже выучен — это проверка, что он держится',
     'hifz.backToReading': 'Вернуться к чтению',
+    'hifz.moreNew': 'Ещё новых аятов: {n}',
 
     'surah.numberLabel': 'Сура {number}',
 
@@ -148,7 +149,7 @@ export const ru: LanguagePack = {
     'hifz.legend': 'В процессе: {learning} · ещё не начаты: {fresh}',
     'hifz.fromAyah': 'Новые аяты — начиная с {n}-го',
     'hifz.readSurah': 'Читать суру',
-    'hifz.stageNew': 'Новый аят',
+    'hifz.stageNew': 'Новый',
     'hifz.stage': 'Ступень {n} из {total}',
     'hifz.toMastered': 'Ещё {n} успешных проверок в разные дни — и аят выучен',
     'hifz.feedback.up': 'Ступень {n} из {total} · повтор {when}',

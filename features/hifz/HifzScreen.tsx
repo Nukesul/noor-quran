@@ -73,6 +73,8 @@ export function HifzScreen({
   // Fixed at Start, including each ayah's progress before the session: once an
   // ayah is rated it changes, and that must not change the card on screen.
   const [session, setSession] = useState<{
+    /** Changes per round, so a new round starts a fresh card session. */
+    round: number;
     ids: string[];
     before: HifzProgressMap;
   } | null>(null);
@@ -114,7 +116,7 @@ export function HifzScreen({
     const following = newIds(progress, summary.number, summary.versesCount)
       .filter((id) => id !== first && Number(id.split(':')[1]) > fromAyah)
       .slice(0, Math.max(0, newCount - 1));
-    setSession({ ids: [first, ...following], before: progress });
+    setSession({ round: Date.now(), ids: [first, ...following], before: progress });
   }, [autoStart, isLoaded, fromAyah, summary, progress, newCount]);
 
   if (session && surah && isLoaded) {
@@ -124,8 +126,21 @@ export function HifzScreen({
       return verse ? [verse] : [];
     });
 
+    // Progress is live here, so this already counts what the session just did.
+    const remaining = newIds(progress, summary.number, summary.versesCount);
+    const nextRound = remaining.slice(0, newCount);
+
     return (
       <HifzSessionScreen
+        key={session.round}
+        more={
+          nextRound.length > 0
+            ? {
+                label: t('hifz.moreNew', { n: nextRound.length }),
+                onPress: () => setSession({ round: Date.now(), ids: nextRound, before: progress }),
+              }
+            : undefined
+        }
         surahNumber={summary.number}
         queue={queue}
         before={session.before}
@@ -289,7 +304,7 @@ export function HifzScreen({
                 newCount,
                 startAyah,
               );
-              setSession({ ids, before: progress });
+              setSession({ round: Date.now(), ids, before: progress });
             }}
           />
         ) : (

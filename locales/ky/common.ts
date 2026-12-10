@@ -98,9 +98,10 @@ export const ky: LanguagePack = {
     'hifz.heardShort': 'Угулду',
     'hifz.saidShort': 'Үн чыгарып',
     'hifz.saidAloud': 'Үн чыгарып кайталадым',
-    'hifz.newHint': 'Жаңы аят: баалагандан кийин 1/5-баскычка турат',
+    'hifz.newHint': 'Баалагандан кийин — 1/5-баскыч',
     'hifz.masteredKeep': 'Жатталган — бул текшерүү',
     'hifz.backToReading': 'Окууга кайтуу',
+    'hifz.moreNew': 'Дагы жаңы аяттар: {n}',
 
     'surah.numberLabel': '{number}-сүрө',
 
@@ -149,7 +150,7 @@ export const ky: LanguagePack = {
     'hifz.legend': 'Жүрүп жатат: {learning} · башталган эмес: {fresh}',
     'hifz.fromAyah': 'Жаңы аяттар {n}-аяттан баштап',
     'hifz.readSurah': 'Сүрөнү окуу',
-    'hifz.stageNew': 'Жаңы аят',
+    'hifz.stageNew': 'Жаңы',
     'hifz.stage': '{total} баскычтын {n}-баскычы',
     'hifz.toMastered': 'Дагы {n} ийгиликтүү текшерүү ар башка күндөрү — аят жатталат',
     'hifz.feedback.up': '{n}/{total}-баскыч · кайталоо {when}',

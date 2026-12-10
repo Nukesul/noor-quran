@@ -124,6 +124,7 @@ export interface AppStrings {
   'hifz.newHint': string;
   'hifz.masteredKeep': string;
   'hifz.backToReading': string;
+  'hifz.moreNew': string;
 
   /** "Сура {number}" */
   'surah.numberLabel': string;

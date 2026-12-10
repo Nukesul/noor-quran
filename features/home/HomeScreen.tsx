@@ -49,7 +49,8 @@ export function HomeScreen({
 
   // SURAH_INDEX is ordered 1..114 and bundled, so this is a direct hit.
   const surah = SURAH_INDEX[position.surahNumber - 1] ?? SURAH_INDEX[0];
-  const progress = Math.min(1, Math.max(0, position.ayahNumber / surah.versesCount));
+  // Where you are, not how far: standing on ayah 1 means nothing read yet.
+  const progress = Math.min(1, Math.max(0, (position.ayahNumber - 1) / surah.versesCount));
 
   return (
     <SafeAreaView

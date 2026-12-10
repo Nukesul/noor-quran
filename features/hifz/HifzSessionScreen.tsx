@@ -41,6 +41,8 @@ interface HifzSessionScreenProps {
   onClose: () => void;
   /** What the final button says, e.g. "Back to reading" when opened from the Reader. */
   closeLabel?: string;
+  /** Starts another round of new ayahs from the summary, when any are left. */
+  more?: { label: string; onPress: () => void };
 }
 
 /**
@@ -59,6 +61,7 @@ export function HifzSessionScreen({
   onRate,
   onClose,
   closeLabel,
+  more,
 }: HifzSessionScreenProps) {
   const { t } = useTranslation();
   const colors = useColors();
@@ -189,6 +192,7 @@ export function HifzSessionScreen({
         tally={tally}
         streak={streak}
         closeLabel={closeLabel}
+        more={more}
         onClose={onClose}
         reduceMotion={reduceMotion}
       />
@@ -275,9 +279,10 @@ export function HifzSessionScreen({
         />
       </Animated.View>
 
-      {feedback && <Toast key={feedback.id} text={feedback.text} good={feedback.good} />}
-
       <View style={styles.controls}>
+        {/* Above the buttons, not over the card: the ayah stays readable. */}
+        {feedback && <Toast key={feedback.id} text={feedback.text} good={feedback.good} />}
+
         {audio.failed && (
           <Text style={[styles.note, { color: colors.textSecondary }]}>
             {t('hifz.audioFailed')}
@@ -541,10 +546,11 @@ interface DoneProps {
   streak: number;
   onClose: () => void;
   closeLabel?: string;
+  more?: { label: string; onPress: () => void };
   reduceMotion: boolean;
 }
 
-function Done({ tally, streak, onClose, closeLabel, reduceMotion }: DoneProps) {
+function Done({ tally, streak, onClose, closeLabel, more, reduceMotion }: DoneProps) {
   const { t } = useTranslation();
   const colors = useColors();
 
@@ -614,7 +620,13 @@ function Done({ tally, streak, onClose, closeLabel, reduceMotion }: DoneProps) {
       </View>
 
       <View style={styles.doneButton}>
-        <ActionButton variant="primary" label={closeLabel ?? t('hifz.close')} onPress={onClose} />
+        {/* Momentum: the one-tap way to keep going while it is fresh. */}
+        {more && <ActionButton variant="primary" label={more.label} onPress={more.onPress} />}
+        <ActionButton
+          variant={more ? 'outline' : 'primary'}
+          label={closeLabel ?? t('hifz.close')}
+          onPress={onClose}
+        />
       </View>
     </SafeAreaView>
   );
@@ -683,7 +695,9 @@ const styles = StyleSheet.create({
   toast: {
     position: 'absolute',
     alignSelf: 'center',
-    top: '42%',
+    bottom: '100%',
+    marginBottom: spacing.sm,
+    zIndex: 2,
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: spacing.sm,
@@ -822,6 +836,7 @@ const styles = StyleSheet.create({
   },
   doneButton: {
     alignSelf: 'stretch',
-    marginTop: spacing.xxl,
+    marginTop: spacing.xl,
+    rowGap: spacing.sm,
   },
 });

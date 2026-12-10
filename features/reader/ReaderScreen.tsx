@@ -71,7 +71,7 @@ export function ReaderScreen({
   onAyahChange,
   onMemorize,
 }: ReaderScreenProps) {
-  const { t } = useTranslation();
+  const { t, surahName } = useTranslation();
   const colors = useColors();
 
   const { width: windowWidth } = useWindowDimensions();
@@ -126,6 +126,13 @@ export function ReaderScreen({
   const recitation = useRecitation(surahNumber, versesCount);
   const [isPanelCollapsed, setIsPanelCollapsed] = useState(false);
   const [menuVerse, setMenuVerse] = useState<Verse | null>(null);
+
+  // The ayah at the top of the screen, for the progress line, and whether the
+  // surah header has scrolled away, so its name moves up into the bar. Both
+  // change rarely, so state is fine; the per-frame anchor stays a ref.
+  const [topAyah, setTopAyah] = useState(initialAyahNumber);
+  const [isHeaderHidden, setIsHeaderHidden] = useState(false);
+  const headerHiddenRef = useRef(false);
   const { isBookmarked, bookmarks } = useBookmarks();
 
   // When the reader last dragged the page. Following the recitation would
@@ -188,6 +195,7 @@ export function ReaderScreen({
     if (!verse) return;
 
     anchorAyahRef.current = verse.numberInSurah;
+    setTopAyah(verse.numberInSurah);
 
     // Wait for the reader to stop for a moment: writing storage on every scroll
     // frame would be wasteful, and only where they paused is worth remembering.
@@ -515,7 +523,14 @@ export function ReaderScreen({
       <View style={styles.topBar}>
         <BackButton onPress={onBack} accessibilityLabel={t('reader.backToList')} />
 
-        <View style={styles.topBarSpacer} />
+        {/* The surah's name, once its own header has scrolled out of view. */}
+        <View style={styles.topBarSpacer}>
+          {isHeaderHidden && SURAH_INDEX[surahNumber - 1] && (
+            <Text numberOfLines={1} style={[styles.topTitle, { color: colors.textPrimary }]}>
+              {surahName(SURAH_INDEX[surahNumber - 1])}
+            </Text>
+          )}
+        </View>
 
         <Pressable
           onPress={() => {
@@ -542,6 +557,19 @@ export function ReaderScreen({
         >
           <Text style={[styles.controlsGlyph, { color: colors.textSecondary }]}>Aa</Text>
         </Pressable>
+      </View>
+
+      {/* How far into the surah: a hairline, so it informs without asking. */}
+      <View style={[styles.progressTrack, { backgroundColor: colors.divider }]}>
+        <View
+          style={[
+            styles.progressFill,
+            {
+              backgroundColor: colors.accent,
+              width: `${Math.min(100, (topAyah / versesCount) * 100)}%`,
+            },
+          ]}
+        />
       </View>
 
       {surah ? (
@@ -579,6 +607,14 @@ export function ReaderScreen({
             }}
             onViewableItemsChanged={onViewableItemsChanged}
             onScrollBeginDrag={handleScrollBeginDrag}
+            onScroll={(event) => {
+              const hidden = event.nativeEvent.contentOffset.y > 120;
+              if (hidden !== headerHiddenRef.current) {
+                headerHiddenRef.current = hidden;
+                setIsHeaderHidden(hidden);
+              }
+            }}
+            scrollEventThrottle={32}
             viewabilityConfig={viewabilityConfig}
             // FlatList bails out of re-rendering memoized rows unless told what
             // else changed. Typography belongs here for the same reason
@@ -658,6 +694,19 @@ const styles = StyleSheet.create({
   },
   topBarSpacer: {
     flex: 1,
+    alignItems: 'center',
+    paddingHorizontal: spacing.sm,
+  },
+  topTitle: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '600',
+  },
+  progressTrack: {
+    height: 2,
+  },
+  progressFill: {
+    height: 2,
   },
   listenButton: {
     width: touchTarget,

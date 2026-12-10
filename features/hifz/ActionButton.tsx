@@ -53,8 +53,14 @@ export function ActionButton({
       ]}
     >
       <Text
-        numberOfLines={2}
-        style={[styles.label, { color: filled ? colors.background : colors.textPrimary }]}
+        numberOfLines={flex ? 1 : 2}
+        adjustsFontSizeToFit={flex}
+        minimumFontScale={0.8}
+        style={[
+          styles.label,
+          flex && styles.labelCompact,
+          { color: filled ? colors.background : colors.textPrimary },
+        ]}
       >
         {label}
       </Text>
@@ -79,6 +85,10 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     fontWeight: '600',
     textAlign: 'center',
+  },
+  // Three buttons share a row: a size that keeps "Не уверен" on one line.
+  labelCompact: {
+    fontSize: 16,
   },
   disabled: {
     opacity: 0.35,
