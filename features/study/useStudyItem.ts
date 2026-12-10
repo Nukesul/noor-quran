@@ -1,0 +1,127 @@
+import { useEffect, useState } from 'react';
+
+import { HADITH_COLLECTIONS } from '../../constants/hadithCollections';
+import { SURAH_INDEX } from '../../constants/surahIndex';
+import { useMemoTexts } from '../../hooks/MemoTextsProvider';
+import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
+import { useTranslation } from '../../locales';
+import { hadithMatn, loadHadith } from '../../services/hadith/hadithService';
+import { quranService } from '../../services/quran';
+import { loadTransliteration } from '../../services/quran/transliteration';
+import type { StudyRef } from '../../services/study/queue';
+import { splitNarration } from '../../services/text/presentation';
+
+/**
+ * One unit of the item: an ayah, or the whole text of a hadith or own text.
+ * Arabic, transliteration and meaning come straight from their sources.
+ */
+export interface StudySegment {
+  arabic: string;
+  /** Tanzil Latin for ayahs; absent where no verified transliteration exists. */
+  translit?: string;
+  translation: string;
+  /** For ayahs: its number, for the marker and the audio. */
+  ayah?: number;
+}
+
+export interface StudyItem {
+  kind: 'ayah' | 'dua' | 'hadith' | 'text';
+  segments: StudySegment[];
+  source: string;
+  /** Recitation exists only for ayahs. */
+  audio: { surah: number; ayahs: number[] } | null;
+}
+
+export type StudyItemState =
+  { status: 'loading' } | { status: 'ready'; item: StudyItem } | { status: 'error' };
+
+/** Loads one item through the same sources (and caches) as the rest of the app. */
+export function useStudyItem(ref: StudyRef | null): { state: StudyItemState; retry: () => void } {
+  const { language, surahName } = useTranslation();
+  const { editions } = useQuranTranslation();
+  const { texts } = useMemoTexts();
+  const [state, setState] = useState<StudyItemState>({ status: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+  const id = ref?.id ?? '';
+
+  useEffect(() => {
+    if (!ref) return;
+    const controller = new AbortController();
+    setState({ status: 'loading' });
+
+    const load = async (): Promise<StudyItem | null> => {
+      if (ref.kind === 'ayahs') {
+        const [surah, translit] = await Promise.all([
+          quranService.getSurah(ref.surah, { editions, signal: controller.signal }),
+          // Without transliteration the item is still studied; it is a layer, not the text.
+          loadTransliteration(ref.surah, controller.signal).catch(() => [] as string[]),
+        ]);
+        const segments = surah.verses
+          .filter((verse) => verse.numberInSurah >= ref.from && verse.numberInSurah <= ref.to)
+          .map((verse) => ({
+            arabic: verse.arabic,
+            translit: translit[verse.numberInSurah - 1] || undefined,
+            translation: verse.translation,
+            ayah: verse.numberInSurah,
+          }));
+        if (segments.length === 0) return null;
+        const summary = SURAH_INDEX[ref.surah - 1];
+        const range = `${ref.surah}:${ref.from}${ref.to > ref.from ? `–${ref.to}` : ''}`;
+        return {
+          kind: ref.id.startsWith('dua:') ? 'dua' : 'ayah',
+          segments,
+          source: `${summary ? surahName(summary) : ''} · ${range}`,
+          audio: { surah: ref.surah, ayahs: segments.map((segment) => segment.ayah ?? 0) },
+        };
+      }
+
+      if (ref.kind === 'hadith') {
+        const hadith = await loadHadith(
+          ref.collection,
+          ref.book,
+          ref.number,
+          language === 'en' ? 'eng' : 'rus',
+          controller.signal,
+        );
+        if (!hadith || !hadith.arabic) return null;
+        const collection = HADITH_COLLECTIONS.find((item) => item.id === ref.collection);
+        const name = language === 'en' ? collection?.nameEn : collection?.nameRu;
+        return {
+          kind: 'hadith',
+          segments: [
+            {
+              arabic: hadithMatn(hadith.arabic),
+              translation: splitNarration(hadith.translation).body,
+            },
+          ],
+          source: `${name ?? ref.collection}, № ${ref.number}`,
+          audio: null,
+        };
+      }
+
+      const text = texts.find((item) => item.id === ref.textId);
+      if (!text) return null;
+      return {
+        kind: 'text',
+        segments: [{ arabic: text.text, translation: text.translation }],
+        source: text.source || text.title,
+        audio: null,
+      };
+    };
+
+    load()
+      .then((item) => {
+        if (!controller.signal.aborted)
+          setState(item ? { status: 'ready', item } : { status: 'error' });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setState({ status: 'error' });
+      });
+
+    return () => controller.abort();
+    // `id` stands for `ref`, which is rebuilt on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, editions, language, attempt, texts]);
+
+  return { state, retry: () => setAttempt((value) => value + 1) };
+}

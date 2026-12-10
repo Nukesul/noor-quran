@@ -23,3 +23,8 @@ test('"remember" moves the next review out: tomorrow, 3 days, a week, then 14 an
 test('an item remembered today is not due again today', () => {
   assert.equal(isDue(nextProgress(undefined, 'know', 100), 100), false);
 });
+
+test('remembered after "again" on the same day: tomorrow, not further', () => {
+  const again = nextProgress({ stage: 2, dueDay: 100, lastRatedDay: 93 }, 'forgot', 100);
+  assert.equal(nextProgress(again, 'know', 100).dueDay, 101);
+});

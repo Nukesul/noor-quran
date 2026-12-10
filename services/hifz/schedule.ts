@@ -49,7 +49,9 @@ export function nextProgress(
   const lastStage = LADDER_DAYS.length - 1;
 
   let stage = 0;
-  if (prev) {
+  // Remembered only after "again" today: it earns tomorrow, not a longer gap.
+  const againToday = prev && prev.lastRatedDay === today && prev.dueDay === today;
+  if (prev && !againToday) {
     if (rating === 'know') stage = Math.min(prev.stage + 1, lastStage);
     else if (rating === 'unsure') stage = prev.stage;
   }

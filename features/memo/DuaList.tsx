@@ -9,7 +9,7 @@ import { useTranslation } from '../../locales';
 import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
 import { quranService } from '../../services/quran';
 import { spacing, useColors } from '../../theme';
-import type { ChainItem } from './ChainSessionScreen';
+import type { ChainItem } from './chainItem';
 import { ItemStatus } from './ItemStatus';
 
 interface DuaListProps {

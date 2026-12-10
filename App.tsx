@@ -17,6 +17,7 @@ import { AddTextScreen } from './features/memo/AddTextScreen';
 import { ReaderScreen } from './features/reader/ReaderScreen';
 import { SearchScreen } from './features/search/SearchScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
+import { StudyScreen } from './features/study/StudyScreen';
 import { SurahListScreen } from './features/surahList/SurahListScreen';
 import { BookmarksProvider } from './hooks/BookmarksProvider';
 import { MemoTextsProvider } from './hooks/MemoTextsProvider';
@@ -35,7 +36,9 @@ import {
   type Tab,
 } from './navigation/screens';
 import { dayNumber, isDue } from './services/hifz/schedule';
+import { verseId } from './services/hifz/queue';
 import { useReminderTaps, type ReminderTarget } from './services/reminders/notifications';
+import type { StudyRequest } from './services/study/queue';
 import { ThemeProvider, useTheme } from './theme';
 
 /**
@@ -118,37 +121,29 @@ function AppContent() {
     });
   }, [go, position]);
 
-  /**
-   * Reader → memorization at one ayah, and back again. Going between the two
-   * for the same surah steps back rather than stacking, so back always leads out.
-   */
+  /** The study screen, on top of wherever it was opened from. */
+  const study = useCallback(
+    (request: StudyRequest, from: Screen) =>
+      go({ name: 'study', request, key: Date.now(), back: from }),
+    [go],
+  );
+
+  /** Reader → study this ayah (plus whatever is due), and back to the same place. */
   const memorizeFromReader = useCallback(
     (surahNumber: number, ayahNumber: number) => {
       if (screen.name !== 'reader') return;
-      const here: Screen = { ...screen, initialAyahNumber: ayahNumber };
-      if (screen.back.name === 'hifz' && screen.back.surahNumber === surahNumber) {
-        go({ ...screen.back, fromAyah: ayahNumber, autoStart: true, back: here });
-        return;
-      }
-      go({ name: 'hifz', surahNumber, fromAyah: ayahNumber, autoStart: true, back: here });
+      study(
+        { kind: 'item', id: verseId(surahNumber, ayahNumber) },
+        { ...screen, initialAyahNumber: ayahNumber },
+      );
     },
-    [screen, go],
+    [screen, study],
   );
 
   const readFrom = useCallback(
     (from: Screen, surahNumber: number, ayahNumber: number) => {
-      if (
-        from.name === 'hifz' &&
-        from.back.name === 'reader' &&
-        from.back.surahNumber === surahNumber
-      ) {
-        go({ ...from.back, initialAyahNumber: ayahNumber });
-        return;
-      }
       const back: Screen =
-        from.name === 'hifz'
-          ? { ...from, surahNumber, fromAyah: undefined, autoStart: false }
-          : from;
+        from.name === 'hifz' ? { ...from, surahNumber, fromAyah: undefined } : from;
       go({ name: 'reader', surahNumber, initialAyahNumber: ayahNumber, back });
     },
     [go],
@@ -211,9 +206,7 @@ function AppContent() {
         <HifzScreen
           surahNumbers={HIFZ_SURAHS}
           progress={hifz.progress}
-          activeDays={hifz.activeDays}
-          onRate={hifz.rate}
-          onUndo={hifz.undo}
+          onStudy={(request) => study(request, tabScreen)}
           onOpenReader={(surahNumber, ayahNumber) => readFrom(tabScreen, surahNumber, ayahNumber)}
           onAddText={() => go({ name: 'addText', back: tabScreen })}
           onEditText={(text) => go({ name: 'addText', editing: text, back: tabScreen })}
@@ -334,7 +327,7 @@ function AppContent() {
       case 'hifz':
         return hifz.isReady ? (
           <HifzScreen
-            key={`${screen.surahNumber ?? ''}:${screen.fromAyah ?? ''}:${screen.autoStart ? 1 : 0}`}
+            key={`${screen.surahNumber ?? ''}:${screen.fromAyah ?? ''}`}
             surahNumbers={
               screen.surahNumber && !HIFZ_SURAHS.includes(screen.surahNumber)
                 ? [screen.surahNumber, ...HIFZ_SURAHS]
@@ -342,11 +335,8 @@ function AppContent() {
             }
             initialSurahNumber={screen.surahNumber}
             fromAyah={screen.fromAyah}
-            autoStart={screen.autoStart}
             progress={hifz.progress}
-            activeDays={hifz.activeDays}
-            onRate={hifz.rate}
-            onUndo={hifz.undo}
+            onStudy={(request) => study(request, screen)}
             onOpenReader={(surahNumber, ayahNumber) => readFrom(screen, surahNumber, ayahNumber)}
             initialTab={screen.tab}
             onAddText={() => go({ name: 'addText', back: screen })}
@@ -366,6 +356,17 @@ function AppContent() {
             }
             onMemorize={(ayahNumber) => memorizeFromReader(screen.surahNumber, ayahNumber)}
             onBack={back}
+          />
+        );
+      case 'study':
+        return (
+          <StudyScreen
+            key={screen.key}
+            request={screen.request}
+            progress={hifz.progress}
+            onRate={hifz.rate}
+            onUndo={hifz.undo}
+            onClose={back}
           />
         );
       case 'tab':

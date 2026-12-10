@@ -6,7 +6,7 @@ import { useTranslation } from '../../locales';
 import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
 import { textProgressId, type MemoText } from '../../services/memo/texts';
 import { spacing, useColors } from '../../theme';
-import type { ChainItem } from './ChainSessionScreen';
+import type { ChainItem } from './chainItem';
 import { ItemStatus } from './ItemStatus';
 
 interface TextListProps {

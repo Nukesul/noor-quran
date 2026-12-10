@@ -22,7 +22,12 @@ export function increment(counts: TasbihCounts, id: string, day: number): Tasbih
 }
 
 /** Back to a given count today (reset, or undoing a reset). The total is not touched. */
-export function setToday(counts: TasbihCounts, id: string, day: number, today: number): TasbihCounts {
+export function setToday(
+  counts: TasbihCounts,
+  id: string,
+  day: number,
+  today: number,
+): TasbihCounts {
   const entry = counts[id];
   return { ...counts, [id]: { today, day, total: entry?.total ?? 0 } };
 }

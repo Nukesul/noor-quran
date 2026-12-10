@@ -1,5 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -11,27 +11,18 @@ import { useSurah } from '../../hooks/useSurah';
 import { useTranslation } from '../../locales';
 import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
 import {
-  buildQueue,
   DEFAULT_NEW_PER_SESSION,
-  dueIds,
   NEW_PER_SESSION_OPTIONS,
   newIds,
   verseId,
 } from '../../services/hifz/queue';
-import {
-  dayNumber,
-  MASTERED_STAGE,
-  streakDays,
-  type AyahProgress,
-  type Rating,
-} from '../../services/hifz/schedule';
+import { dayNumber, isDue, MASTERED_STAGE } from '../../services/hifz/schedule';
 import { screenPadding, spacing, typography, useColors } from '../../theme';
 import type { MemoText } from '../../services/memo/texts';
-import { ChainSessionScreen, type ChainItem } from '../memo/ChainSessionScreen';
+import type { StudyRequest } from '../../services/study/queue';
 import { DuaList } from '../memo/DuaList';
 import { TextList } from '../memo/TextList';
 import { ActionButton } from './ActionButton';
-import { HifzSessionScreen } from './HifzSessionScreen';
 
 interface HifzScreenProps {
   /** Surahs that can be chosen, in the order shown. */
@@ -40,15 +31,9 @@ interface HifzScreenProps {
   initialSurahNumber?: number;
   /** New ayahs start here — set when opened from an ayah in the Reader. */
   fromAyah?: number;
-  /**
-   * Straight into the cards for `fromAyah`, skipping this screen: set when the
-   * person tapped "Memorize" on an ayah. Finishing returns them to reading.
-   */
-  autoStart?: boolean;
   progress: HifzProgressMap;
-  activeDays: readonly number[];
-  onRate: (verseId: string, rating: Rating) => void;
-  onUndo: (verseId: string, previous: AyahProgress | undefined) => void;
+  /** Opens the study screen for a surah's session or for one supplication or text. */
+  onStudy: (request: StudyRequest) => void;
   onOpenReader: (surahNumber: number, ayahNumber: number) => void;
   /** Which list opens first. */
   initialTab?: HifzTab;
@@ -75,19 +60,15 @@ export function HifzScreen({
   surahNumbers,
   initialSurahNumber,
   fromAyah,
-  autoStart = false,
   progress,
-  activeDays,
-  onRate,
-  onUndo,
   onOpenReader,
   initialTab = 'quran',
   onAddText,
   onEditText,
+  onStudy,
   onBack,
 }: HifzScreenProps) {
   const [tab, setTab] = useState<HifzTab>(initialTab);
-  const [chainItem, setChainItem] = useState<ChainItem | null>(null);
   const { t, surahName } = useTranslation();
   const colors = useColors();
   const edges = useScreenEdges();
@@ -96,15 +77,6 @@ export function HifzScreen({
   const [surahNumber, setSurahNumber] = useState(initialSurahNumber ?? surahNumbers[0]);
   const [newCount, setNewCount] = useState<number>(DEFAULT_NEW_PER_SESSION);
   const { surah, error, retry } = useSurah(surahNumber, editions);
-
-  // Fixed at Start, including each ayah's progress before the session: once an
-  // ayah is rated it changes, and that must not change the card on screen.
-  const [session, setSession] = useState<{
-    /** Changes per round, so a new round starts a fresh card session. */
-    round: number;
-    ids: string[];
-    before: HifzProgressMap;
-  } | null>(null);
 
   const summary = SURAH_INDEX[surahNumber - 1] ?? SURAH_INDEX[0];
   const today = dayNumber(new Date());
@@ -121,78 +93,16 @@ export function HifzScreen({
       else learning += 1;
     }
     return {
-      review: dueIds(progress, summary.number, summary.versesCount, today).length,
+      // Everything due goes into the session — ayahs of any surah, supplications, texts, hadiths.
+      review: Object.values(progress).filter((entry) => isDue(entry, today)).length,
       fresh: newIds(progress, summary.number, summary.versesCount).length,
       mastered,
       learning,
     };
   }, [progress, summary, today]);
 
-  const streak = streakDays(activeDays, today);
-
   // useSurah keeps the previous surah until the next one arrives.
   const isLoaded = surah?.number === summary.number;
-
-  // The ayah that was tapped first, then the next unlearned ones after it.
-  const autoStarted = useRef(false);
-  useEffect(() => {
-    if (!autoStart || autoStarted.current || !isLoaded || !fromAyah) return;
-    autoStarted.current = true;
-
-    const first = verseId(summary.number, fromAyah);
-    const following = newIds(progress, summary.number, summary.versesCount)
-      .filter((id) => id !== first && Number(id.split(':')[1]) > fromAyah)
-      .slice(0, Math.max(0, newCount - 1));
-    setSession({ round: Date.now(), ids: [first, ...following], before: progress });
-  }, [autoStart, isLoaded, fromAyah, summary, progress, newCount]);
-
-  if (chainItem) {
-    return (
-      <ChainSessionScreen
-        item={chainItem}
-        before={progress[chainItem.id]}
-        onRate={onRate}
-        onUndo={onUndo}
-        onClose={() => setChainItem(null)}
-      />
-    );
-  }
-
-  if (session && surah && isLoaded) {
-    const byId = new Map(surah.verses.map((verse) => [verse.id, verse]));
-    const queue = session.ids.flatMap((id) => {
-      const verse = byId.get(id);
-      return verse ? [verse] : [];
-    });
-
-    // Progress is live here, so this already counts what the session just did.
-    const remaining = newIds(progress, summary.number, summary.versesCount);
-    const nextRound = remaining.slice(0, newCount);
-
-    return (
-      <HifzSessionScreen
-        key={session.round}
-        more={
-          nextRound.length > 0
-            ? {
-                label: t('hifz.moreNew', { n: nextRound.length }),
-                onPress: () => setSession({ round: Date.now(), ids: nextRound, before: progress }),
-              }
-            : undefined
-        }
-        surahNumber={summary.number}
-        queue={queue}
-        before={session.before}
-        streak={streakDays([...activeDays, today], today)}
-        onRate={onRate}
-        onUndo={onUndo}
-        closeLabel={autoStart ? t('hifz.backToReading') : undefined}
-        // Opened from an ayah, the session is the whole trip: leaving it goes
-        // straight back to the text.
-        onClose={autoStart && onBack ? onBack : () => setSession(null)}
-      />
-    );
-  }
 
   const freshThisSession = Math.min(stats.fresh, newCount);
   const hasWork = stats.review > 0 || stats.fresh > 0;
@@ -206,18 +116,6 @@ export function HifzScreen({
           <Text style={[styles.title, !onBack && styles.titleRoot, { color: colors.textPrimary }]}>
             {t('home.hifz')}
           </Text>
-          {streak > 0 && (
-            <View
-              style={[styles.streak, { backgroundColor: colors.accentSoft }]}
-              accessible
-              accessibilityLabel={t('hifz.streak', { n: streak })}
-            >
-              <Feather name="zap" size={14} color={colors.accent} />
-              <Text style={[styles.streakText, { color: colors.accent }]}>
-                {t('hifz.streakShort', { n: streak })}
-              </Text>
-            </View>
-          )}
         </View>
 
         {/* Three kinds of text, one way of learning. */}
@@ -246,13 +144,19 @@ export function HifzScreen({
           })}
         </View>
 
-        {tab === 'duas' && <DuaList progress={progress} today={today} onOpen={setChainItem} />}
+        {tab === 'duas' && (
+          <DuaList
+            progress={progress}
+            today={today}
+            onOpen={(item) => onStudy({ kind: 'item', id: item.id })}
+          />
+        )}
 
         {tab === 'texts' && (
           <TextList
             progress={progress}
             today={today}
-            onOpen={setChainItem}
+            onOpen={(item) => onStudy({ kind: 'item', id: item.id })}
             onAdd={onAddText}
             onEdit={onEditText}
           />
@@ -378,17 +282,15 @@ export function HifzScreen({
                 variant="primary"
                 label={t('hifz.start')}
                 disabled={!isLoaded}
-                onPress={() => {
-                  const ids = buildQueue(
-                    progress,
-                    summary.number,
-                    summary.versesCount,
-                    today,
+                onPress={() =>
+                  onStudy({
+                    kind: 'surah',
+                    surah: summary.number,
+                    versesCount: summary.versesCount,
                     newCount,
-                    startAyah,
-                  );
-                  setSession({ round: Date.now(), ids, before: progress });
-                }}
+                    fromAyah: startAyah,
+                  })
+                }
               />
             ) : (
               <Text style={[styles.note, { color: colors.textSecondary }]}>

@@ -3,6 +3,7 @@ import type { HadithCollection } from '../constants/hadithCollections';
 import type { SearchState } from '../features/search/SearchScreen';
 import type { HifzTab } from '../features/hifz/HifzScreen';
 import type { MemoText, MemoTextDraft } from '../services/memo/texts';
+import type { StudyRequest } from '../services/study/queue';
 
 /**
  * Where the app is.
@@ -33,6 +34,8 @@ export type Screen =
       back: Screen;
     }
   | { name: 'search'; state?: SearchState; back: Screen }
+  /** The study screen, on its own: the tab bar steps aside so a thumb cannot miss. */
+  | { name: 'study'; request: StudyRequest; key: number; back: Screen }
   | { name: 'addText'; draft?: MemoTextDraft; editing?: MemoText; back: Screen }
   | {
       name: 'hifz';
@@ -40,8 +43,6 @@ export type Screen =
       surahNumber?: number;
       /** New ayahs start here, when opened from an ayah in the Reader. */
       fromAyah?: number;
-      /** Go straight into the cards for `fromAyah`. */
-      autoStart?: boolean;
       /** Which list opens: Quran, duas or own texts. */
       tab?: HifzTab;
       back: Screen;
