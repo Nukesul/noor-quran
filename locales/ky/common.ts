@@ -37,6 +37,11 @@ export const ky: LanguagePack = {
     'settings.themeLight': 'Жарык',
     'settings.themeDark': 'Караңгы',
     'settings.themeSystem': 'Система',
+    'settings.themeSepia': 'Сепия',
+    'settings.themeNight': 'Түн',
+    'settings.themeSystemHint': 'Күндүз ачык, кечинде караңгы — телефондогудай',
+    'settings.themeSepiaHint': 'Жылуу кагаз — узак окууга жумшагыраак',
+    'settings.themeNightHint': 'Кара фон, күңүрт текст — караңгыда көз уялтпайт',
 
     'surahList.title': 'Сүрөлөр',
     'surahList.searchPlaceholder': 'Сүрө издөө…',

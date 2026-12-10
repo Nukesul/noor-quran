@@ -56,6 +56,11 @@ export interface AppStrings {
   'settings.themeLight': string;
   'settings.themeDark': string;
   'settings.themeSystem': string;
+  'settings.themeSepia': string;
+  'settings.themeNight': string;
+  'settings.themeSystemHint': string;
+  'settings.themeSepiaHint': string;
+  'settings.themeNightHint': string;
 
   'surahList.title': string;
   'surahList.searchPlaceholder': string;

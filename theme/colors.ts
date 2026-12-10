@@ -88,4 +88,37 @@ export interface Colors {
   shadow: string;
 }
 
-export { lightColors, darkColors };
+/**
+ * Sepia — warm paper for long reading by daylight or lamp. Lower contrast than
+ * white, ink brown rather than black; the accent shifts towards olive so it
+ * still reads as green on a yellowish page.
+ */
+const sepiaColors: Colors = {
+  background: '#F4ECD8',
+  textPrimary: '#33291D',
+  textSecondary: '#7A6A55',
+  divider: '#E2D5B8',
+  accent: '#5E7A4C',
+  accentSoft: '#E5E3C6',
+  verseSelected: '#EBDFC3',
+  recitingTint: '#EEE7CF',
+  shadow: '#33291D',
+};
+
+/**
+ * Night — for reading in the dark. True black (pixels off on OLED, no glow
+ * around the phone), text dimmed so nothing glares, accent quieter still.
+ */
+const nightColors: Colors = {
+  background: '#000000',
+  textPrimary: '#CBC4B4',
+  textSecondary: '#7B7568',
+  divider: '#1D1B17',
+  accent: '#6A9871',
+  accentSoft: '#13201A',
+  verseSelected: '#121110',
+  recitingTint: '#0E1510',
+  shadow: '#000000',
+};
+
+export { lightColors, darkColors, sepiaColors, nightColors };

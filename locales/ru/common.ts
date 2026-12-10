@@ -36,6 +36,11 @@ export const ru: LanguagePack = {
     'settings.themeLight': 'Светлая',
     'settings.themeDark': 'Тёмная',
     'settings.themeSystem': 'Системная',
+    'settings.themeSepia': 'Сепия',
+    'settings.themeNight': 'Ночь',
+    'settings.themeSystemHint': 'Светлая днём, тёмная вечером — как в телефоне',
+    'settings.themeSepiaHint': 'Тёплая бумага — мягче для долгого чтения',
+    'settings.themeNightHint': 'Чёрный фон и приглушённый текст — не слепит в темноте',
 
     'surahList.title': 'Суры',
     'surahList.searchPlaceholder': 'Поиск сур…',

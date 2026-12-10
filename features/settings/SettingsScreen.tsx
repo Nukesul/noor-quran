@@ -9,12 +9,17 @@ import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
 import { APP_LANGUAGES, LANGUAGE_LABELS, useTranslation, type TranslationKey } from '../../locales';
 import type { Edition } from '../../types/quran';
 import {
+  darkColors,
   iconSize,
+  lightColors,
+  nightColors,
   screenPadding,
+  sepiaColors,
   spacing,
   typography,
   useColors,
   useTheme,
+  type Colors,
   type ThemeMode,
 } from '../../theme';
 
@@ -44,13 +49,53 @@ const TRANSLATION_LABEL_KEY: Readonly<Record<string, TranslationKey>> = {
   ky: 'settings.translationKyrgyz',
 };
 
-const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark'];
+const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'sepia', 'dark', 'night'];
 
 const THEME_LABEL_KEY: Record<ThemeMode, TranslationKey> = {
   system: 'settings.themeSystem',
   light: 'settings.themeLight',
   dark: 'settings.themeDark',
+  sepia: 'settings.themeSepia',
+  night: 'settings.themeNight',
 };
+
+/** One line under each theme: when it is the comfortable choice. */
+const THEME_HINT_KEY: Partial<Record<ThemeMode, TranslationKey>> = {
+  system: 'settings.themeSystemHint',
+  sepia: 'settings.themeSepiaHint',
+  night: 'settings.themeNightHint',
+};
+
+/** The palette each choice shows, so a theme can be seen before it is picked. */
+const THEME_PREVIEW: Record<Exclude<ThemeMode, 'system'>, Colors> = {
+  light: lightColors,
+  sepia: sepiaColors,
+  dark: darkColors,
+  night: nightColors,
+};
+
+/** A small page in the theme's colours: background, ink and the accent mark. */
+function ThemeSwatch({ mode }: { mode: ThemeMode }) {
+  const halves = mode === 'system' ? [lightColors, darkColors] : [THEME_PREVIEW[mode]];
+  return (
+    <View style={styles.swatch}>
+      {halves.map((palette, index) => (
+        <View
+          key={index}
+          style={[
+            styles.swatchHalf,
+            { backgroundColor: palette.background, borderColor: palette.divider },
+          ]}
+        >
+          <Text style={[styles.swatchText, { color: palette.textPrimary }]}>
+            {index === 0 || halves.length === 1 ? 'Аа' : ''}
+          </Text>
+          <View style={[styles.swatchDot, { backgroundColor: palette.accent }]} />
+        </View>
+      ))}
+    </View>
+  );
+}
 
 export function SettingsScreen({ onBack }: SettingsScreenProps) {
   const { t, language, setLanguage } = useTranslation();
@@ -105,9 +150,17 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
                   pressed && { backgroundColor: colors.verseSelected },
                 ]}
               >
-                <Text style={[styles.rowText, isActive && { color: colors.textPrimary }]}>
-                  {t(THEME_LABEL_KEY[option])}
-                </Text>
+                <ThemeSwatch mode={option} />
+                <View style={styles.themeText}>
+                  <Text style={[styles.rowText, isActive && { color: colors.textPrimary }]}>
+                    {t(THEME_LABEL_KEY[option])}
+                  </Text>
+                  {THEME_HINT_KEY[option] && (
+                    <Text style={[styles.themeHint, { color: colors.textSecondary }]}>
+                      {t(THEME_HINT_KEY[option] as TranslationKey)}
+                    </Text>
+                  )}
+                </View>
 
                 {isActive && <Feather name="check" size={iconSize.action} color={colors.accent} />}
               </Pressable>
@@ -232,6 +285,40 @@ const styles = StyleSheet.create({
   },
   rowText: {
     ...typography.translation,
+  },
+  themeText: {
+    flex: 1,
+    marginLeft: spacing.md,
+  },
+  themeHint: {
+    fontSize: 14,
+    lineHeight: 19,
+    marginTop: 2,
+  },
+  swatch: {
+    flexDirection: 'row',
+    width: 48,
+    height: 36,
+    borderRadius: 10,
+    overflow: 'hidden',
+  },
+  swatchHalf: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  swatchText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  swatchDot: {
+    position: 'absolute',
+    right: 5,
+    bottom: 5,
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
   },
   itemLabel: {
     ...typography.translation,

@@ -30,6 +30,11 @@ export const en: LanguagePack = {
     'settings.themeLight': 'Light',
     'settings.themeDark': 'Dark',
     'settings.themeSystem': 'System',
+    'settings.themeSepia': 'Sepia',
+    'settings.themeNight': 'Night',
+    'settings.themeSystemHint': 'Light by day, dark at night — like the phone',
+    'settings.themeSepiaHint': 'Warm paper — easier on long reading',
+    'settings.themeNightHint': 'Black page, dimmed text — no glare in the dark',
 
     'surahList.title': 'Surahs',
     'surahList.searchPlaceholder': 'Search surahs…',

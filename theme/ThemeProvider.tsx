@@ -16,13 +16,13 @@ import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { useColorScheme } from 'react-native';
 
-import { darkColors, lightColors, type Colors } from './colors';
+import { darkColors, lightColors, nightColors, sepiaColors, type Colors } from './colors';
 
-export type ThemeMode = 'light' | 'dark' | 'system';
+export type ThemeMode = 'light' | 'dark' | 'system' | 'sepia' | 'night';
 
 const STORAGE_KEY = '@noorquran/theme';
 
-const VALID_MODES: ThemeMode[] = ['light', 'dark', 'system'];
+const VALID_MODES: ThemeMode[] = ['light', 'dark', 'system', 'sepia', 'night'];
 
 interface ThemeContextValue {
   /** The resolved palette — already switched to light or dark. */
@@ -38,10 +38,18 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function resolveColors(mode: ThemeMode, systemScheme: string | null): Colors {
-  if (mode === 'system') {
-    return systemScheme === 'dark' ? darkColors : lightColors;
+  switch (mode) {
+    case 'system':
+      return systemScheme === 'dark' ? darkColors : lightColors;
+    case 'dark':
+      return darkColors;
+    case 'sepia':
+      return sepiaColors;
+    case 'night':
+      return nightColors;
+    default:
+      return lightColors;
   }
-  return mode === 'dark' ? darkColors : lightColors;
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -68,7 +76,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   };
 
   const colors = resolveColors(mode, systemScheme);
-  const isDark = mode === 'dark' || (mode === 'system' && systemScheme === 'dark');
+  const isDark =
+    mode === 'dark' || mode === 'night' || (mode === 'system' && systemScheme === 'dark');
 
   const value = useMemo<ThemeContextValue>(
     () => ({ colors, mode, isDark, setMode }),

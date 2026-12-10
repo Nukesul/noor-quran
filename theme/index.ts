@@ -1,4 +1,4 @@
-export { lightColors, darkColors } from './colors';
+export { lightColors, darkColors, sepiaColors, nightColors } from './colors';
 export type { Colors } from './colors';
 
 export { ThemeProvider, useTheme, useColors, type ThemeMode } from './ThemeProvider';
