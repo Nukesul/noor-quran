@@ -17,6 +17,8 @@ import { AnnotatedText } from '../../components/AnnotatedText';
 import { BackButton } from '../../components/BackButton';
 import { SEARCH_TOPICS } from '../../constants/searchTopics';
 import { DailyHadithCard } from './DailyHadithCard';
+import { hadithStudyId } from '../../services/study/queue';
+import { isShortHadith } from '../../services/study/shortHadith';
 import { useScreenEdges } from '../../components/TabBar';
 import { HADITH_BOOK_TITLES_RU } from '../../constants/hadithBookTitlesRu';
 import {
@@ -26,7 +28,6 @@ import {
 } from '../../constants/hadithCollections';
 import { useTranslation } from '../../locales';
 import { hadithMatn, loadHadithBook, type Hadith } from '../../services/hadith/hadithService';
-import type { MemoTextDraft } from '../../services/memo/texts';
 import { LONG_CHAIN, splitNarration } from '../../services/text/presentation';
 import { ARABIC_FONT, screenPadding, spacing, typography, useColors } from '../../theme';
 
@@ -37,7 +38,8 @@ interface HadithScreenProps {
   focus?: number;
   onOpenCollection: (id: HadithCollection['id']) => void;
   onOpenBook: (book: number) => void;
-  onMemorize: (draft: MemoTextDraft) => void;
+  /** Opens the study screen for a short hadith, by its study id. */
+  onStudy: (id: string) => void;
   /** Absent at the root of the Hadith tab. */
   onBack?: () => void;
   /** The hadith of the day, opened in its book. Root of the tab only. */
@@ -79,6 +81,7 @@ function CollectionsView({
   onBack,
   onOpenHadithAt,
   onOpenTopic,
+  onStudy,
 }: HadithScreenProps) {
   const { t, language } = useTranslation();
   const colors = useColors();
@@ -95,7 +98,7 @@ function CollectionsView({
         ListHeaderComponent={
           <>
             <Text style={[styles.heading, { color: colors.textPrimary }]}>{t('hadith.title')}</Text>
-            {onOpenHadithAt && <DailyHadithCard onOpen={onOpenHadithAt} />}
+            {onOpenHadithAt && <DailyHadithCard onOpen={onOpenHadithAt} onStudy={onStudy} />}
             <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
               {t('hadith.collections')}
             </Text>
@@ -221,7 +224,7 @@ function CollectionView({
 }
 
 function BookView(props: HadithScreenProps & { collection: HadithCollection; book: number }) {
-  const { collection, book, focus, onMemorize, onBack } = props;
+  const { collection, book, focus, onStudy, onBack } = props;
   const { t, language } = useTranslation();
   const colors = useColors();
   const edges = useScreenEdges();
@@ -274,10 +277,14 @@ function BookView(props: HadithScreenProps & { collection: HadithCollection; boo
         hadith={item}
         source={sourceOf(item)}
         focused={item.number === focus}
-        onMemorize={onMemorize}
+        // Only short hadiths are learned; long ones are read.
+        studyId={
+          isShortHadith(item.arabic) ? hadithStudyId(collection.id, book, item.number) : undefined
+        }
+        onStudy={onStudy}
       />
     ),
-    [sourceOf, onMemorize, focus],
+    [sourceOf, onStudy, focus, collection.id, book],
   );
 
   return (
@@ -336,13 +343,16 @@ const HadithCard = memo(function HadithCard({
   hadith,
   source,
   focused,
-  onMemorize,
+  studyId,
+  onStudy,
 }: {
   hadith: Hadith;
   source: string;
   /** The one opened from search: outlined so the eye lands on it. */
   focused?: boolean;
-  onMemorize: (draft: MemoTextDraft) => void;
+  /** Set for short hadiths only. */
+  studyId?: string;
+  onStudy: (id: string) => void;
 }) {
   const { t } = useTranslation();
   const colors = useColors();
@@ -464,21 +474,16 @@ const HadithCard = memo(function HadithCard({
             void Share.share({ message: shareText }).catch(() => undefined);
           }}
         />
-        <Action
-          icon="target"
-          label={t('reader.action.memorize')}
-          onPress={() => {
-            tap();
-            onMemorize({
-              title: source,
-              // Without the chain of narrators: the saying itself is what is
-              // learned. The form shows it, and it can still be edited there.
-              text: hadith.arabic ? hadithMatn(hadith.arabic) : hadith.translation,
-              translation: hadith.arabic ? hadith.translation : '',
-              source,
-            });
-          }}
-        />
+        {studyId && (
+          <Action
+            icon="target"
+            label={t('study.learn')}
+            onPress={() => {
+              tap();
+              onStudy(studyId);
+            }}
+          />
+        )}
       </View>
     </View>
   );

@@ -192,7 +192,7 @@ function AppContent() {
       <HadithScreen
         onOpenCollection={(id) => go({ name: 'hadith', collectionId: id, back: tabScreen })}
         onOpenBook={() => undefined}
-        onMemorize={(draft) => go({ name: 'addText', draft, back: tabScreen })}
+        onStudy={(id) => study({ kind: 'item', id }, tabScreen)}
         onOpenHadithAt={(collection, book, number) =>
           openHadithAt(tabScreen, collection, book, number)
         }
@@ -285,7 +285,7 @@ function AppContent() {
             focus={screen.focus}
             onOpenCollection={(id) => go({ ...screen, collectionId: id })}
             onOpenBook={(book) => go({ ...screen, book })}
-            onMemorize={(draft) => go({ name: 'addText', draft, back: screen })}
+            onStudy={(id) => study({ kind: 'item', id }, screen)}
             onBack={back}
           />
         );
