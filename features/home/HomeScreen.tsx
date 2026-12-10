@@ -18,6 +18,10 @@ interface HomeScreenProps {
   /** Saved reading position. Al-Fatihah 1:1 until something else is opened. */
   position: ReadingPosition;
   onContinueReading: () => void;
+  /** Opens memorization. */
+  onOpenHifz: () => void;
+  /** Ayahs to review today and never-learned ayahs, for the row's subtitle. */
+  hifzCounts: { due: number; fresh: number };
   onOpenSurahList: () => void;
   onOpenSettings: () => void;
 }
@@ -25,6 +29,8 @@ interface HomeScreenProps {
 export function HomeScreen({
   position,
   onContinueReading,
+  onOpenHifz,
+  hifzCounts,
   onOpenSurahList,
   onOpenSettings,
 }: HomeScreenProps) {
@@ -73,6 +79,25 @@ export function HomeScreen({
         </Pressable>
 
         <View style={[styles.divider, { backgroundColor: colors.divider }]} />
+
+        <Pressable
+          onPress={onOpenHifz}
+          android_ripple={null}
+          accessibilityRole="button"
+          accessibilityLabel={t('home.hifzA11y')}
+          style={({ pressed }) => [
+            styles.row,
+            pressed && { backgroundColor: colors.verseSelected },
+          ]}
+        >
+          <View style={styles.rowText}>
+            <Text style={[styles.linkText, { color: colors.textPrimary }]}>{t('home.hifz')}</Text>
+            <Text style={[styles.surahMeta, { color: colors.textSecondary }]}>
+              {t('home.hifzMeta', { due: hifzCounts.due, fresh: hifzCounts.fresh })}
+            </Text>
+          </View>
+          <Feather name="chevron-right" size={iconSize.navigation} color={colors.textSecondary} />
+        </Pressable>
 
         <Pressable
           onPress={onOpenSurahList}

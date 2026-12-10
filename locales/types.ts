@@ -94,6 +94,36 @@ export interface AppStrings {
   'revelation.medinan': string;
 
   'language.a11y': string;
+
+  'home.hifz': string;
+  'home.hifzA11y': string;
+  'home.hifzMeta': string;
+  'hifz.back': string;
+  'hifz.review': string;
+  'hifz.new': string;
+  'hifz.learned': string;
+  'hifz.start': string;
+  'hifz.nothingToday': string;
+  'hifz.loadError': string;
+  'hifz.step.listen': string;
+  'hifz.step.repeat': string;
+  'hifz.step.recall': string;
+  'hifz.next': string;
+  'hifz.play': string;
+  'hifz.replay': string;
+  'hifz.audioFailed': string;
+  'hifz.repeated': string;
+  'hifz.check': string;
+  'hifz.rateQuestion': string;
+  'hifz.rate.forgot': string;
+  'hifz.rate.unsure': string;
+  'hifz.rate.know': string;
+  'hifz.progress': string;
+  'hifz.ayahLabel': string;
+  'hifz.hiddenWord': string;
+  'hifz.doneTitle': string;
+  'hifz.doneSummary': string;
+  'hifz.close': string;
 }
 
 export type TranslationKey = keyof AppStrings;

@@ -4,14 +4,19 @@ import { useCallback, useEffect, useState } from 'react';
 import { BackHandler } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { HifzScreen } from './features/hifz/HifzScreen';
 import { HomeScreen } from './features/home/HomeScreen';
 import { ReaderScreen } from './features/reader/ReaderScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
 import { SurahListScreen } from './features/surahList/SurahListScreen';
 import { QuranTranslationProvider } from './hooks/QuranTranslationProvider';
 import { ReaderSettingsProvider } from './hooks/ReaderSettingsProvider';
+import { useHifzProgress } from './hooks/useHifzProgress';
 import { useReadingProgress } from './hooks/useReadingProgress';
 import { LanguageProvider } from './locales';
+import { SURAH_INDEX } from './constants/surahIndex';
+import { dueIds, newIds } from './services/hifz/queue';
+import { dayNumber } from './services/hifz/schedule';
 import { ThemeProvider, useTheme } from './theme';
 
 /**
@@ -31,6 +36,7 @@ type Screen =
   | { name: 'home' }
   | { name: 'surahList' }
   | { name: 'settings' }
+  | { name: 'hifz' }
   | {
       name: 'reader';
       surahNumber: number;
@@ -38,6 +44,12 @@ type Screen =
       /** Where to open. 1 unless a saved position is being restored. */
       initialAyahNumber: number;
     };
+
+/**
+ * The surah memorization is built on for now. Al-Falaq: five short ayahs, so a
+ * whole surah can be learned in a few days and the review loop seen working.
+ */
+const HIFZ_SURAH = 113;
 
 /** Opening a surah fresh always starts at its first ayah. */
 const FIRST_AYAH = 1;
@@ -66,6 +78,13 @@ function AppContent() {
   // Where storage lives. This component knows a position exists and how to
   // change it, and nothing about how it is stored.
   const { position, isReady, updatePosition } = useReadingProgress();
+
+  const hifz = useHifzProgress();
+  const hifzSurah = SURAH_INDEX[HIFZ_SURAH - 1];
+  const hifzCounts = {
+    due: dueIds(hifz.progress, HIFZ_SURAH, hifzSurah.versesCount, dayNumber(new Date())).length,
+    fresh: newIds(hifz.progress, HIFZ_SURAH, hifzSurah.versesCount).length,
+  };
 
   /** Resuming keeps the saved ayah; opening from the list starts at the top. */
   const continueReading = useCallback(() => {
@@ -109,6 +128,10 @@ function AppContent() {
     setScreen({ name: 'settings' });
   }, []);
 
+  const openHifz = useCallback(() => {
+    setScreen({ name: 'hifz' });
+  }, []);
+
   // Android's hardware back button, one level at a time: Reader returns to
   // wherever it was opened from, the list returns Home, and Home falls through
   // to the system so back still closes the app from the top of the stack.
@@ -118,7 +141,7 @@ function AppContent() {
       return true;
     }
 
-    if (screen.name === 'surahList' || screen.name === 'settings') {
+    if (screen.name === 'surahList' || screen.name === 'settings' || screen.name === 'hifz') {
       openHome();
       return true;
     }
@@ -163,6 +186,8 @@ function AppContent() {
                   <HomeScreen
                     position={position}
                     onContinueReading={continueReading}
+                    onOpenHifz={openHifz}
+                    hifzCounts={hifzCounts}
                     onOpenSurahList={openSurahList}
                     onOpenSettings={openSettings}
                   />
@@ -173,6 +198,15 @@ function AppContent() {
                 )}
 
                 {screen.name === 'settings' && <SettingsScreen onBack={openHome} />}
+
+                {screen.name === 'hifz' && hifz.isReady && (
+                  <HifzScreen
+                    surahNumber={HIFZ_SURAH}
+                    progress={hifz.progress}
+                    onRate={hifz.rate}
+                    onBack={openHome}
+                  />
+                )}
 
                 {screen.name === 'reader' && (
                   <ReaderScreen
