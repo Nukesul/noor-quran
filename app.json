@@ -20,12 +20,20 @@
       "package": "com.anonymous.NoorQuran"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single",
+      "name": "Noor Quran",
+      "themeColor": "#F8F7F3",
+      "backgroundColor": "#F8F7F3"
     },
     "extra": {
       "eas": {
         "projectId": "162ecb01-a749-469e-bf26-72c03724a676"
       }
+    },
+    "experiments": {
+      "baseUrl": "/noor-quran"
     }
   }
 }

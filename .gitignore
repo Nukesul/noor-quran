@@ -45,3 +45,6 @@ yarn-error.*
 
 # Prettier cache
 .prettiercache
+
+# APKs copied in for the emulator
+_apk/
