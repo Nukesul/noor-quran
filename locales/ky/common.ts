@@ -33,11 +33,18 @@ export const ky: LanguagePack = {
     'settings.sourceTranslation': 'Котормо',
     'settings.version': 'Версия',
 
+    'settings.theme': 'Тема',
+    'settings.themeLight': 'Жарык',
+    'settings.themeDark': 'Караңгы',
+    'settings.themeSystem': 'Система',
+
     'surahList.title': 'Сүрөлөр',
+    'surahList.searchPlaceholder': 'Сүрө издөө…',
     'surahList.itemA11y': '{surah}-сүрө, {name}, {verses}, {revelation}',
 
     'reader.backToList': 'Сүрөлөр тизмесине',
     'reader.loadFailed': 'Сүрөнү жүктөө мүмкүн болгон жок.\nИнтернет байланышын текшериңиз.',
+    'reader.retry': 'Кайра аракет кылуу',
     'reader.verseA11y': '{ayah}-аят. {translation}',
     'reader.bismillahA11y': 'Бисмиллахи-р-Рахмани-р-Рахим',
     'reader.footnotes': 'Эскертүүлөр',

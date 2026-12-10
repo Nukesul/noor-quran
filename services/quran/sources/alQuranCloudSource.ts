@@ -150,8 +150,10 @@ export const alQuranCloudSource: QuranDataSource = {
     // Decline editions this API does not carry, so the service can go on to a
     // source that does. Without this the chain would send another provider's
     // edition id to AlQuran.cloud and turn an ordinary miss into an error.
-    if (!SERVED_EDITION_IDS.has(editions.arabic.id) ||
-        !SERVED_EDITION_IDS.has(editions.translation.id)) {
+    if (
+      !SERVED_EDITION_IDS.has(editions.arabic.id) ||
+      !SERVED_EDITION_IDS.has(editions.translation.id)
+    ) {
       return null;
     }
 
@@ -168,7 +170,11 @@ export const alQuranCloudSource: QuranDataSource = {
 
     const blocks = (payload as { data?: unknown })?.data;
     if (!Array.isArray(blocks) || !blocks.every(isEditionBlock)) {
-      throw new QuranDataError('malformed', SOURCE_ID, `Unexpected response shape for surah ${surahNumber}`);
+      throw new QuranDataError(
+        'malformed',
+        SOURCE_ID,
+        `Unexpected response shape for surah ${surahNumber}`,
+      );
     }
 
     const arabicBlock = blocks.find((block) => block.edition.identifier === editions.arabic.id);

@@ -2,7 +2,7 @@ import { memo, useCallback } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTranslation } from '../../../locales';
-import { colors, screenPadding, spacing, typography } from '../../../theme';
+import { screenPadding, spacing, typography, useColors } from '../../../theme';
 import type { SurahSummary } from '../../../types/quran';
 
 interface SurahListItemProps {
@@ -14,6 +14,7 @@ function SurahListItemComponent({ surah, onSelect }: SurahListItemProps) {
   // Reading context rather than taking props keeps `memo` intact for scrolling
   // while still re-rendering every row when the language changes.
   const { t, surahName, versesLabel, revelationLabel } = useTranslation();
+  const colors = useColors();
 
   const handlePress = useCallback(() => {
     onSelect(surah.number);
@@ -30,24 +31,27 @@ function SurahListItemComponent({ surah, onSelect }: SurahListItemProps) {
         verses: versesLabel(surah.versesCount),
         revelation: revelationLabel(surah.revelationPlace),
       })}
-      style={({ pressed }) => [styles.container, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.container,
+        pressed && { backgroundColor: colors.verseSelected },
+      ]}
     >
       {/* Latin digits, not Arabic-Indic: this is a navigational index rather
           than Quran text, and 114 rows are scanned, not read. */}
-      <Text style={styles.number} maxFontSizeMultiplier={1.3}>
+      <Text style={[styles.number, { color: colors.accent }]} maxFontSizeMultiplier={1.3}>
         {surah.number}
       </Text>
 
       <View style={styles.names}>
-        <Text style={styles.name} numberOfLines={1}>
+        <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>
           {surahName(surah)}
         </Text>
-        <Text style={styles.meta} numberOfLines={1}>
+        <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
           {versesLabel(surah.versesCount)} · {revelationLabel(surah.revelationPlace)}
         </Text>
       </View>
 
-      <Text style={styles.arabicName} numberOfLines={1}>
+      <Text style={[styles.arabicName, { color: colors.textPrimary }]} numberOfLines={1}>
         {surah.arabicName}
       </Text>
     </Pressable>
@@ -65,14 +69,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     backgroundColor: 'transparent',
   },
-  pressed: {
-    // The same warm tone the Reader uses for a selected verse, so touch
-    // feedback reads as one language across the app.
-    backgroundColor: colors.verseSelected,
-  },
   number: {
     ...typography.surahMeta,
-    color: colors.accent,
     width: 30,
   },
   names: {
@@ -81,18 +79,15 @@ const styles = StyleSheet.create({
   },
   name: {
     ...typography.translation,
-    color: colors.textPrimary,
     marginBottom: 2,
   },
   meta: {
     ...typography.surahMeta,
-    color: colors.textSecondary,
   },
   arabicName: {
     ...typography.surahName,
     fontSize: 19,
     lineHeight: 30,
-    color: colors.textPrimary,
     textAlign: 'right',
     writingDirection: 'rtl',
   },

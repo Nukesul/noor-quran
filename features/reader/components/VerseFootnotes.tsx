@@ -3,7 +3,7 @@ import { memo, useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTranslation } from '../../../locales';
-import { colors, iconSize, pressedOpacity, spacing, typography } from '../../../theme';
+import { iconSize, pressedOpacity, spacing, typography, useColors } from '../../../theme';
 
 interface VerseFootnotesProps {
   /** The edition's footnote text for this ayah, exactly as published. */
@@ -44,6 +44,7 @@ function splitFootnotes(raw: string): string[] {
  */
 function VerseFootnotesComponent({ footnotes, textSize }: VerseFootnotesProps) {
   const { t } = useTranslation();
+  const colors = useColors();
   const [isExpanded, setIsExpanded] = useState(false);
 
   // A shade under the translation: notes are reference material, not the text
@@ -68,7 +69,9 @@ function VerseFootnotesComponent({ footnotes, textSize }: VerseFootnotesProps) {
         accessibilityLabel={t('reader.footnotes')}
         style={({ pressed }) => [styles.toggle, pressed && styles.togglePressed]}
       >
-        <Text style={[styles.toggleText, noteSize]}>{t('reader.footnotes')}</Text>
+        <Text style={[styles.toggleText, noteSize, { color: colors.textSecondary }]}>
+          {t('reader.footnotes')}
+        </Text>
         <Feather
           name={isExpanded ? 'chevron-up' : 'chevron-down'}
           size={iconSize.action}
@@ -79,7 +82,7 @@ function VerseFootnotesComponent({ footnotes, textSize }: VerseFootnotesProps) {
       {isExpanded && (
         <View style={styles.entries}>
           {entries.map((entry) => (
-            <Text key={entry} style={[styles.entry, noteSize]}>
+            <Text key={entry} style={[styles.entry, noteSize, { color: colors.textSecondary }]}>
               {entry}
             </Text>
           ))}
@@ -107,14 +110,12 @@ const styles = StyleSheet.create({
   },
   toggleText: {
     ...typography.surahMeta,
-    color: colors.textSecondary,
   },
   entries: {
     marginTop: spacing.xs,
   },
   entry: {
     ...typography.surahMeta,
-    color: colors.textSecondary,
     lineHeight: 21,
     marginBottom: spacing.sm,
   },

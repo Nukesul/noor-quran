@@ -54,9 +54,7 @@ export const TRANSLATION_OPTIONS: readonly TranslationOption[] = [
 export const DEFAULT_TRANSLATION_ID = RUSSIAN_KULIEV.id;
 
 export function isTranslationId(value: unknown): boolean {
-  return (
-    typeof value === 'string' && TRANSLATION_OPTIONS.some((option) => option.id === value)
-  );
+  return typeof value === 'string' && TRANSLATION_OPTIONS.some((option) => option.id === value);
 }
 
 /**

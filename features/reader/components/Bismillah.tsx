@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useTranslation } from '../../../locales';
-import { colors, screenPadding, spacing, typography } from '../../../theme';
+import { screenPadding, spacing, typography, useColors } from '../../../theme';
 
 /**
  * Decorative Bismillah shown above the first verse.
@@ -13,10 +13,14 @@ import { colors, screenPadding, spacing, typography } from '../../../theme';
  */
 function BismillahComponent() {
   const { t } = useTranslation();
+  const colors = useColors();
 
   return (
     <View style={styles.container}>
-      <Text style={styles.text} accessibilityLabel={t('reader.bismillahA11y')}>
+      <Text
+        style={[styles.text, { color: colors.textPrimary }]}
+        accessibilityLabel={t('reader.bismillahA11y')}
+      >
         ﷽
       </Text>
     </View>
@@ -33,6 +37,5 @@ const styles = StyleSheet.create({
   },
   text: {
     ...typography.bismillah,
-    color: colors.textPrimary,
   },
 });

@@ -32,11 +32,18 @@ export const ru: LanguagePack = {
     'settings.sourceTranslation': 'Перевод',
     'settings.version': 'Версия',
 
+    'settings.theme': 'Тема',
+    'settings.themeLight': 'Светлая',
+    'settings.themeDark': 'Тёмная',
+    'settings.themeSystem': 'Системная',
+
     'surahList.title': 'Суры',
+    'surahList.searchPlaceholder': 'Поиск сур…',
     'surahList.itemA11y': 'Сура {surah}, {name}, {verses}, {revelation}',
 
     'reader.backToList': 'К списку сур',
     'reader.loadFailed': 'Не удалось загрузить суру.\nПроверьте подключение к интернету.',
+    'reader.retry': 'Повторить',
     'reader.verseA11y': 'Аят {ayah}. {translation}',
     'reader.bismillahA11y': 'Бисмилляхи-р-Рахмани-р-Рахим',
     'reader.footnotes': 'Примечания',

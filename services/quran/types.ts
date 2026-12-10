@@ -50,7 +50,12 @@ export class QuranDataError extends Error {
   readonly reason: QuranDataErrorReason;
   readonly sourceId: string;
 
-  constructor(reason: QuranDataErrorReason, sourceId: string, message: string, options?: ErrorOptions) {
+  constructor(
+    reason: QuranDataErrorReason,
+    sourceId: string,
+    message: string,
+    options?: ErrorOptions,
+  ) {
     super(message, options);
     this.name = 'QuranDataError';
     this.reason = reason;

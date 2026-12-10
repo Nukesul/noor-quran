@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { DEFAULT_EDITIONS, quranService } from '../services/quran';
 import type { EditionPair, Surah } from '../types/quran';
@@ -7,6 +7,8 @@ export interface UseSurahResult {
   surah: Surah | null;
   isLoading: boolean;
   error: Error | null;
+  /** Tries the load again after a failure. */
+  retry: () => void;
 }
 
 /**
@@ -39,6 +41,7 @@ export function useSurah(
     () => quranService.getSurahSync(surahNumber, editions) === null,
   );
   const [error, setError] = useState<Error | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const available = quranService.getSurahSync(surahNumber, editions);
@@ -71,7 +74,9 @@ export function useSurah(
     // `editions` is intentionally tracked by edition id rather than by
     // reference; see above.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [surahNumber, arabicId, translationId]);
+  }, [surahNumber, arabicId, translationId, attempt]);
 
-  return { surah, isLoading, error };
+  const retry = useCallback(() => setAttempt((count) => count + 1), []);
+
+  return { surah, isLoading, error, retry };
 }

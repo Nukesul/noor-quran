@@ -22,12 +22,12 @@ import { useSurah } from '../../hooks/useSurah';
 import { useTranslation } from '../../locales';
 import {
   BOOK_CHUNK_SIZE,
-  colors,
   pressedOpacity,
   screenPadding,
   spacing,
   touchTarget,
   typography,
+  useColors,
 } from '../../theme';
 import type { Verse } from '../../types/quran';
 import { Bismillah } from './components/Bismillah';
@@ -63,6 +63,7 @@ export function ReaderScreen({
   onAyahChange,
 }: ReaderScreenProps) {
   const { t } = useTranslation();
+  const colors = useColors();
 
   const { width: windowWidth } = useWindowDimensions();
 
@@ -106,7 +107,7 @@ export function ReaderScreen({
 
   // The Reader asks for a surah by number and gets back normalised data — it
   // has no idea whether that came from the bundle, a cache, or the network.
-  const { surah, isLoading, error } = useSurah(surahNumber, editions);
+  const { surah, isLoading, error, retry } = useSurah(surahNumber, editions);
 
   const [selectedVerseId, setSelectedVerseId] = useState<string | null>(null);
   const [isControlsOpen, setIsControlsOpen] = useState(false);
@@ -132,13 +133,59 @@ export function ReaderScreen({
 
   const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 10 }).current;
 
+  /**
+   * Reading position is saved from scrolling, not only from taps.
+   *
+   * Until now the saved place moved only when an ayah was selected, so someone
+   * who simply scrolled to 2:150 and closed the app came back to wherever they
+   * last tapped.
+   *
+   * Saving is allowed only after the reader's own finger has scrolled. The
+   * list reports "ayah 1 is visible" on its first frame, before the restore
+   * below has jumped to the saved ayah, and the same happens after every
+   * typography remount — saving then would overwrite the real position with
+   * the top of the surah. A drag begins only from a touch, never from the
+   * programmatic scrolls, so it is the right signal that the anchor is theirs.
+   */
+  const canSavePositionRef = useRef(false);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onAyahChangeRef = useRef(onAyahChange);
+  onAyahChangeRef.current = onAyahChange;
+
+  const savePosition = useCallback(() => {
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    if (canSavePositionRef.current) onAyahChangeRef.current?.(anchorAyahRef.current);
+  }, []);
+
   const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
     const first = viewableItems[0]?.item as Verse | Verse[] | undefined;
     if (!first) return;
 
     const verse = Array.isArray(first) ? first[0] : first;
-    if (verse) anchorAyahRef.current = verse.numberInSurah;
+    if (!verse) return;
+
+    anchorAyahRef.current = verse.numberInSurah;
+
+    // Wait for the reader to stop for a moment: writing storage on every scroll
+    // frame would be wasteful, and only where they paused is worth remembering.
+    if (!canSavePositionRef.current) return;
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = setTimeout(() => {
+      saveTimerRef.current = null;
+      onAyahChangeRef.current?.(anchorAyahRef.current);
+    }, 700);
   }).current;
+
+  const handleScrollBeginDrag = useCallback(() => {
+    canSavePositionRef.current = true;
+  }, []);
+
+  // Leaving the Reader flushes a pending save, so closing within the debounce
+  // window does not lose the last stretch read.
+  useEffect(() => savePosition, [savePosition]);
 
   // Tapping the selected verse again clears it — selection is a transient
   // reading state, so it should never need a separate "close" control.
@@ -164,18 +211,14 @@ export function ReaderScreen({
   /** The row holding a given ayah, in whichever list the current mode renders. */
   const indexForAyah = useCallback(
     (ayahNumber: number) =>
-      mode === 'book'
-        ? Math.floor((ayahNumber - 1) / BOOK_CHUNK_SIZE)
-        : ayahNumber - 1,
+      mode === 'book' ? Math.floor((ayahNumber - 1) / BOOK_CHUNK_SIZE) : ayahNumber - 1,
     [mode],
   );
 
   /** How many rows the list holds in the current mode. */
   const rowCount = useMemo(() => {
     if (!surah) return 0;
-    return mode === 'book'
-      ? Math.ceil(surah.verses.length / BOOK_CHUNK_SIZE)
-      : surah.verses.length;
+    return mode === 'book' ? Math.ceil(surah.verses.length / BOOK_CHUNK_SIZE) : surah.verses.length;
   }, [surah, mode]);
 
   /**
@@ -242,6 +285,9 @@ export function ReaderScreen({
   if (previousSettingsKey.current !== settingsKey) {
     previousSettingsKey.current = settingsKey;
     restoreAyahRef.current = anchorAyahRef.current;
+    // The remount below scrolls programmatically and the list reports positions
+    // from a stale layout meanwhile. Not the reader's doing, so not saved.
+    canSavePositionRef.current = false;
   }
 
   useEffect(() => {
@@ -260,7 +306,11 @@ export function ReaderScreen({
     // runs against a fresh frame cache and converges the same way the verified
     // initial-position restore does — first jump approximate, follow-ups settle
     // it as rows are measured.
-    const corrections = [setTimeout(restore, 120), setTimeout(restore, 400), setTimeout(restore, 800)];
+    const corrections = [
+      setTimeout(restore, 120),
+      setTimeout(restore, 400),
+      setTimeout(restore, 800),
+    ];
     return () => corrections.forEach(clearTimeout);
   }, [settingsKey, scrollToIndex, indexForAyah]);
 
@@ -361,7 +411,10 @@ export function ReaderScreen({
   );
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      edges={['top', 'bottom']}
+    >
       {/* The only persistent chrome in the Reader. */}
       <View style={styles.topBar}>
         <BackButton onPress={onBack} accessibilityLabel={t('reader.backToList')} />
@@ -375,7 +428,7 @@ export function ReaderScreen({
           accessibilityLabel={t('reader.readingControls')}
           style={({ pressed }) => [styles.controlsButton, pressed && styles.pressed]}
         >
-          <Text style={styles.controlsGlyph}>Aa</Text>
+          <Text style={[styles.controlsGlyph, { color: colors.textSecondary }]}>Aa</Text>
         </Pressable>
       </View>
 
@@ -396,9 +449,7 @@ export function ReaderScreen({
             */
             key={settingsKey}
             data={(mode === 'book' ? bookChunks : surah.verses) as readonly ReaderRow[]}
-            renderItem={
-              (mode === 'book' ? renderChunk : renderVerse) as ListRenderItem<ReaderRow>
-            }
+            renderItem={(mode === 'book' ? renderChunk : renderVerse) as ListRenderItem<ReaderRow>}
             keyExtractor={(item) => (Array.isArray(item) ? item[0].id : item.id)}
             // Verses have wildly different heights, so FlatList cannot know where
             // a distant ayah is until it has rendered its way there. When the
@@ -415,6 +466,7 @@ export function ReaderScreen({
               }, 100);
             }}
             onViewableItemsChanged={onViewableItemsChanged}
+            onScrollBeginDrag={handleScrollBeginDrag}
             viewabilityConfig={viewabilityConfig}
             // FlatList bails out of re-rendering memoized rows unless told what
             // else changed. Typography belongs here for the same reason
@@ -435,7 +487,22 @@ export function ReaderScreen({
           {isLoading && <ActivityIndicator color={colors.textSecondary} />}
 
           {error && !isLoading && (
-            <Text style={styles.errorText}>{t('reader.loadFailed')}</Text>
+            <>
+              <Text style={[styles.errorText, { color: colors.textSecondary }]}>
+                {t('reader.loadFailed')}
+              </Text>
+
+              <Pressable
+                onPress={retry}
+                accessibilityRole="button"
+                accessibilityLabel={t('reader.retry')}
+                style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}
+              >
+                <Text style={[styles.retryText, { color: colors.textPrimary }]}>
+                  {t('reader.retry')}
+                </Text>
+              </Pressable>
+            </>
           )}
         </View>
       )}
@@ -448,7 +515,6 @@ export function ReaderScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   topBar: {
     flexDirection: 'row',
@@ -470,7 +536,6 @@ const styles = StyleSheet.create({
   },
   controlsGlyph: {
     fontSize: 17,
-    color: colors.textSecondary,
   },
   surface: {
     flex: 1,
@@ -490,7 +555,17 @@ const styles = StyleSheet.create({
   },
   errorText: {
     ...typography.translation,
-    color: colors.textSecondary,
     textAlign: 'center',
+  },
+  retryButton: {
+    minHeight: touchTarget,
+    marginTop: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  retryText: {
+    ...typography.translation,
+    fontWeight: '600',
   },
 });

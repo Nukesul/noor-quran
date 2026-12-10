@@ -1,0 +1,56 @@
+Значения до восстановления (были в рабочей копии, не в git). Сохранено на случай, если это был осознанный эксперимент.
+
+theme/colors.ts:
+const lightColors = {
+  /** Page background — warm, soft, low glare. */
+  background: '#e1ffd3',
+
+  /** Quran text and surah name. The only full-contrast ink in the app. */
+  textPrimary: '#001b5b',
+  /** Translation, labels, metadata. */
+  textSecondary: '#00518f',
+
+  /** Hairline separators. Used sparingly. */
+  divider: '#0075bd3c',
+
+  /** Accent green — small marks only: verse numbers, icons, thin rules. */
+  accent: '#1f009d',
+  /** Soft green — the verse-number badge fill. Never a full-width surface. */
+  accentSoft: '#dae2ff91',
+
+  /**
+   * Selected verse background.
+   * Deliberately a warmer neutral rather than the green accent: a large green
+   * block would pull attention away from the Quran text. This reads as the
+   * page slightly deepening under the verse, not as a UI selection chip.
+   */
+  verseSelected: '#f2ffee90',
+
+  /** Shadow colour for floating panels (ReadingControls). */
+  shadow: '#baffa4',
+} as const;
+const darkColors = {
+  /** Page background — deep warm charcoal, not pure black. */
+  background: '#0008217e',
+
+  /** Quran text — warm off-white, not pure white (pure white burns at night). */
+  textPrimary: '#ffffaa',
+  /** Translation, labels, metadata — muted warm grey. */
+  textSecondary: '#c3c2a9',
+
+  /** Hairline separators — subtle, barely visible. */
+  divider: '#ffe25449',
+
+  /** Accent green — slightly brighter to read against the dark surface. */
+  accent: '#fffed7',
+  /** Soft green — the verse-number badge fill, darker for night reading. */
+  accentSoft: '#ffe25449',
+
+  /** Selected verse — a warm dark tone, the page deepening further. */
+  verseSelected: '#00082126',
+
+  /** Shadow colour — darker and more opaque for dark mode depth. */
+  shadow: '#000000',
+} as const;
+
+theme/controls.ts: touchTarget = 40 (в git было 44)

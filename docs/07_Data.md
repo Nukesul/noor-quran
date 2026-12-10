@@ -43,11 +43,11 @@ of where they came from.
 
 Endpoints used:
 
-| Purpose | Endpoint |
-|---|---|
+| Purpose                             | Endpoint                                     |
+| ----------------------------------- | -------------------------------------------- |
 | Surah in two editions, ayah-aligned | `/surah/{n}/editions/{arabic},{translation}` |
-| Surah metadata (all 114) | `/surah` |
-| Editions by language | `/edition?language=ru` |
+| Surah metadata (all 114)            | `/surah`                                     |
+| Editions by language                | `/edition?language=ru`                       |
 
 Requesting both editions in one call returns them already aligned by ayah, which
 avoids pairing two independently fetched lists.
@@ -111,14 +111,14 @@ And:
 > application, we require you to put a link back to this page to make sure that
 > subsequent users have access to the latest updates.
 
-AlQuran.cloud adds: *"If you republish a translation, please attribute the
-translator by name."*
+AlQuran.cloud adds: _"If you republish a translation, please attribute the
+translator by name."_
 
-| | Arabic (`quran-uthmani`) | Translation (`ru.kuliev`) |
-|---|---|---|
+|                | Arabic (`quran-uthmani`)            | Translation (`ru.kuliev`)                                             |
+| -------------- | ----------------------------------- | --------------------------------------------------------------------- |
 | Commercial use | Permitted, acknowledgement expected | **Not permitted** without permission from the translator or publisher |
-| Attribution | Name Tanzil, link tanzil.net | Name the translator |
-| Modification | Not allowed | Not allowed |
+| Attribution    | Name Tanzil, link tanzil.net        | Name the translator                                                   |
+| Modification   | Not allowed                         | Not allowed                                                           |
 
 Obligations this places on us:
 
@@ -180,10 +180,10 @@ app. **Both** its Arabic and its Russian are **generated** from the same two
 editions `DEFAULT_EDITIONS` requests, so bundled and remote surah 1 are
 byte-identical in both languages:
 
-| Field | Source |
-|---|---|
-| `arabic` | `https://api.alquran.cloud/v1/surah/1/quran-uthmani` |
-| `translation` | `https://api.alquran.cloud/v1/surah/1/ru.kuliev` |
+| Field         | Source                                               |
+| ------------- | ---------------------------------------------------- |
+| `arabic`      | `https://api.alquran.cloud/v1/surah/1/quran-uthmani` |
+| `translation` | `https://api.alquran.cloud/v1/surah/1/ru.kuliev`     |
 
 Verified after generation by loading the compiled module and comparing all 7
 ayahs against fresh fetches of both editions: JS string equality, UTF-8 byte
@@ -201,12 +201,12 @@ Regenerate instead.
 
 Migrating from the previous Imlaei copy changed, across the 7 ayahs:
 
-| Change | Count |
-|---|---|
-| ALEF (U+0627) → ALEF WASLA (U+0671) | 14 |
-| ALEF (U+0627) → SUPERSCRIPT ALEF (U+0670) | 4 |
-| MADDA ABOVE (U+0653) inserted | 1 |
-| shadda/fatha reordered (same characters) | 14 |
+| Change                                    | Count |
+| ----------------------------------------- | ----- |
+| ALEF (U+0627) → ALEF WASLA (U+0671)       | 14    |
+| ALEF (U+0627) → SUPERSCRIPT ALEF (U+0670) | 4     |
+| MADDA ABOVE (U+0653) inserted             | 1     |
+| shadda/fatha reordered (same characters)  | 14    |
 
 ---
 
@@ -217,7 +217,7 @@ Both were found by testing against the live API, not by reading documentation.
 ### 1. The Bismillah is prepended to ayah 1
 
 `quran-uthmani` returns ayah 1 of every surah that opens with a Bismillah as
-*Bismillah + space + the actual ayah*. Al-Ikhlas 112:1 arrives as
+_Bismillah + space + the actual ayah_. Al-Ikhlas 112:1 arrives as
 "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ قُلْ هُوَ ٱللَّهُ أَحَدٌ" rather than
 "قُلْ هُوَ ٱللَّهُ أَحَدٌ". Surahs 1 and 9 are correctly exempt.
 
@@ -236,7 +236,7 @@ by the header — so this stays within Tanzil's verbatim terms.
   (U+064E U+0651). Identical text, identical rendering, but a raw `startsWith`
   silently fails. Comparison must be on NFC-normalised forms.
 - **NFC changes length.** Normalising composes hamza forms, so in An-Naba (78)
-  and Al-Kawthar (108) the normalised string is *shorter* than the original and
+  and Al-Kawthar (108) the normalised string is _shorter_ than the original and
   indices taken from it cut in the wrong place. The adapter therefore locates
   the boundary in the original's own coordinates — the space ending the
   Bismillah's fourth word — and normalises only for the equality test.
@@ -272,19 +272,19 @@ sources fail at layer 2 or 3 despite being free at layer 1.
 
 ### Comparison
 
-| Translation | Translator | Source | Commercial | Free-app distribution | Bundle / cache offline | API | In-app attribution required |
-|---|---|---|---|---|---|---|---|
-| **Rowwad** ⭐ | Rowwad Translation Center | QuranEnc | Not restricted | **Yes** | **Yes** | Yes | Publisher + QuranEnc.com + version |
-| Sablukov | G. S. Sablukov (d. 1880) | public domain | Yes | Yes | Yes (re-typeset) | via Tanzil only | None legally |
-| Kuliev | Elmir Kuliev (b. 1975) | Tanzil | **No** | Non-commercial only | Permitted non-commercially | Yes | Translator name |
-| Kuliev + as-Saadi | Kuliev / as-Saadi | Tanzil | **No** | Non-commercial only | Permitted non-commercially | Yes | Translator name |
-| Abu Adel | Abu Adel | Tanzil | **No** | Non-commercial only | Permitted non-commercially | Yes | Translator name |
-| Osmanov | M.-N. Osmanov (d. 2015) | Tanzil | **No** | Non-commercial only | Permitted non-commercially | Yes | Translator name |
-| Porokhova | V. Porokhova (d. 2019) | Tanzil | **No** | Non-commercial only | Permitted non-commercially | Yes | Translator name |
-| Krachkovsky | I. Krachkovsky (d. 1951) | Tanzil | **No** | Non-commercial only | Permitted non-commercially | Yes | Translator name |
-| Al-Muntahab | Ministry of Awqaf, Egypt | Tanzil | **No** | Non-commercial only | Permitted non-commercially | Yes | Publisher name |
-| *(any via quran.com)* | — | quran.com API | **No** | **No** | **No** | Yes | — |
-| *(any via fawazahmed0)* | — | CDN JSON | Unresolved | Unresolved | Unresolved | Yes | — |
+| Translation             | Translator                | Source        | Commercial     | Free-app distribution | Bundle / cache offline     | API             | In-app attribution required        |
+| ----------------------- | ------------------------- | ------------- | -------------- | --------------------- | -------------------------- | --------------- | ---------------------------------- |
+| **Rowwad** ⭐           | Rowwad Translation Center | QuranEnc      | Not restricted | **Yes**               | **Yes**                    | Yes             | Publisher + QuranEnc.com + version |
+| Sablukov                | G. S. Sablukov (d. 1880)  | public domain | Yes            | Yes                   | Yes (re-typeset)           | via Tanzil only | None legally                       |
+| Kuliev                  | Elmir Kuliev (b. 1975)    | Tanzil        | **No**         | Non-commercial only   | Permitted non-commercially | Yes             | Translator name                    |
+| Kuliev + as-Saadi       | Kuliev / as-Saadi         | Tanzil        | **No**         | Non-commercial only   | Permitted non-commercially | Yes             | Translator name                    |
+| Abu Adel                | Abu Adel                  | Tanzil        | **No**         | Non-commercial only   | Permitted non-commercially | Yes             | Translator name                    |
+| Osmanov                 | M.-N. Osmanov (d. 2015)   | Tanzil        | **No**         | Non-commercial only   | Permitted non-commercially | Yes             | Translator name                    |
+| Porokhova               | V. Porokhova (d. 2019)    | Tanzil        | **No**         | Non-commercial only   | Permitted non-commercially | Yes             | Translator name                    |
+| Krachkovsky             | I. Krachkovsky (d. 1951)  | Tanzil        | **No**         | Non-commercial only   | Permitted non-commercially | Yes             | Translator name                    |
+| Al-Muntahab             | Ministry of Awqaf, Egypt  | Tanzil        | **No**         | Non-commercial only   | Permitted non-commercially | Yes             | Publisher name                     |
+| _(any via quran.com)_   | —                         | quran.com API | **No**         | **No**                | **No**                     | Yes             | —                                  |
+| _(any via fawazahmed0)_ | —                         | CDN JSON      | Unresolved     | Unresolved            | Unresolved                 | Yes             | —                                  |
 
 "Non-commercial only" above is Tanzil's blanket condition on its translations
 page; it applies to every translation distributed from there regardless of who
@@ -296,6 +296,7 @@ translated it.
 
 > Contents of the translations can be downloaded and re-published, with the
 > following terms and conditions:
+>
 > 1. No modification, addition, or deletion of the content.
 > 2. Clearly referring to the publisher and the source (QuranEnc.com).
 > 3. Mentioning the version number when re-publishing the translation.
@@ -307,7 +308,7 @@ translated it.
 >    translations of the meanings of the Noble Quran.
 
 This is the only Russian option found whose licence **affirmatively grants
-re-publication**. Note what is *absent*: no non-commercial clause. Every
+re-publication**. Note what is _absent_: no non-commercial clause. Every
 condition is satisfiable by an app that displays credits and ships no ads.
 
 QuranEnc ("Encyclopedia of the Noble Quran") is run by the Rowwad Translation
@@ -350,7 +351,7 @@ worldwide by any calculation.
 Two caveats:
 
 - **Public domain in the work ≠ free use of someone's file.** Tanzil's
-  non-commercial terms still attach to *Tanzil's* copy. To rely on public domain
+  non-commercial terms still attach to _Tanzil's_ copy. To rely on public domain
   status the text must come from a source that asserts no rights over it, or be
   re-typeset from the original edition.
 - **The language is 1870s Russian.** Archaic and hard going for a modern reader.
@@ -363,12 +364,12 @@ reading would have expired in 2022. Two statutory provisions say otherwise.
 Article 1281 of the Civil Code, verbatim:
 
 > 3. Исключительное право на произведение, обнародованное после смерти автора,
-> действует в течение семидесяти лет после обнародования произведения, считая с
-> 1 января года, следующего за годом его обнародования […]
+>    действует в течение семидесяти лет после обнародования произведения, считая с
+>    1 января года, следующего за годом его обнародования […]
 
 > 5. Если автор работал во время Великой Отечественной войны или участвовал в
-> ней, срок действия исключительного права, установленный настоящей статьей,
-> увеличивается на четыре года.
+>    ней, срок действия исключительного права, установленный настоящей статьей,
+>    увеличивается на четыре года.
 
 Krachkovsky (1883–1951) had his translation published **posthumously, in 1963**.
 Paragraph 3 therefore runs the term from publication, not death: 70 years from
@@ -380,22 +381,22 @@ Paragraph 3 therefore runs the term from publication, not death: 70 years from
 ### Sources that cannot launder a licence
 
 **quran.com API.** Free to call, but its terms forbid exactly what we would need.
-Section 5.1: *"the Service, and any Content…are the sole property of
-Quran.com"*. Section 1.4 permits use *"for individual, noncommercial,
-informational purposes only"*, and section 2.3 forbids reproducing or
+Section 5.1: _"the Service, and any Content…are the sole property of
+Quran.com"_. Section 1.4 permits use _"for individual, noncommercial,
+informational purposes only"_, and section 2.3 forbids reproducing or
 distributing content without written permission. **Usable for metadata lookups;
 not a redistribution source for translation text.** (Our surah index came from
 its `chapters` endpoint — factual metadata such as ayah counts, not creative
 text, and independently cross-checked. Worth revisiting if we ever redistribute
 more than facts.)
 
-**fawazahmed0/quran-api.** Published under the Unlicense, which reads *"This is
-free and unencumbered **software** released into the public domain."* It
+**fawazahmed0/quran-api.** Published under the Unlicense, which reads _"This is
+free and unencumbered **software** released into the public domain."_ It
 dedicates the author's rights **in the software** — it cannot dedicate rights in
 third-party translations he does not own. His own References list includes
-`tanzil.net/trans`, and he writes that donations should go *"directly to the
+`tanzil.net/trans`, and he writes that donations should go _"directly to the
 authors and Islamic/dawah publishers who have worked so hard to make these
-translations"*, acknowledging the texts are not his. **The Unlicense does not
+translations"_, acknowledging the texts are not his. **The Unlicense does not
 override Tanzil's non-commercial terms or any translator's copyright.** This is
 the clearest illustration of the rule at the top of this section.
 
@@ -407,8 +408,8 @@ the clearest illustration of the rule at the top of this section.
   unsuitable as a default.
 - **Must not be bundled in a public release:** Kuliev and every other
   Tanzil-sourced translation, all quran.com-sourced text, and Krachkovsky.
-- **A free app can ship legally today** on Tanzil terms *provided it is genuinely
-  non-commercial* — no paid tier, no ads, nothing sold — and credits each
+- **A free app can ship legally today** on Tanzil terms _provided it is genuinely
+  non-commercial_ — no paid tier, no ads, nothing sold — and credits each
   translator. That forecloses monetisation permanently, which is why Rowwad is
   the better foundation.
 
@@ -431,12 +432,18 @@ out-of-range surah (115, 0) and an unknown translation key.
 ### Response structure
 
 ```json
-{ "result": [
-  { "id": "1", "sura": "1", "aya": "1",
-    "arabic_text": "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ",
-    "translation": "С именем Аллаха, Всемилостивого, Милующего[1].",
-    "footnotes": "[1] Здесь и далее Имена Аллаха пишутся…" }
-] }
+{
+  "result": [
+    {
+      "id": "1",
+      "sura": "1",
+      "aya": "1",
+      "arabic_text": "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ",
+      "translation": "С именем Аллаха, Всемилостивого, Милующего[1].",
+      "footnotes": "[1] Здесь и далее Имена Аллаха пишутся…"
+    }
+  ]
+}
 ```
 
 **Every field is a string, including `sura` and `aya`** — the adapter converts
@@ -444,7 +451,7 @@ and then checks the result is sequential. `footnotes` is present on every ayah
 but empty on most.
 
 Both an Arabic text and a translation arrive in one response, so QuranEnc is a
-*pair* source. Its Arabic is **not** Tanzil's: it writes sukun as U+06E1 where
+_pair_ source. Its Arabic is **not** Tanzil's: it writes sukun as U+06E1 where
 Tanzil uses U+0652. It is therefore given its own edition identity
 (`ARABIC_QURANENC`), and the adapter refuses any request that pairs Tanzil's
 Arabic with the Rowwad translation rather than quietly substituting one for the
@@ -455,12 +462,12 @@ Unlike AlQuran.cloud, this source needs **no Bismillah correction** — 2:1 is
 
 ### Publisher, source, version
 
-| | |
-|---|---|
-| Translator | Rowwad Translation Center |
-| Publisher / source | QuranEnc.com (Encyclopedia of the Noble Quran) |
-| Version | **None published** |
-| Distribution status | `permission-required` |
+|                     |                                                |
+| ------------------- | ---------------------------------------------- |
+| Translator          | Rowwad Translation Center                      |
+| Publisher / source  | QuranEnc.com (Encyclopedia of the Noble Quran) |
+| Version             | **None published**                             |
+| Distribution status | `permission-required`                          |
 
 **The version is the blocker.** QuranEnc's condition 3 requires the version
 number to be shown when republishing, and condition 6 requires staying current
@@ -514,12 +521,12 @@ above. Usable for development and evaluation today.
 separate systems, and changing the interface language never changes which Quran
 edition is displayed.
 
-| | |
-|---|---|
-| Supported | `ru` (Русский), `ky` (Кыргызча), `en` (English) |
-| Default | `ru` — the interface was written in Russian first |
-| Storage key | `noor-quran:language` |
-| Dependencies | none — a small typed layer, no i18n library |
+|              |                                                   |
+| ------------ | ------------------------------------------------- |
+| Supported    | `ru` (Русский), `ky` (Кыргызча), `en` (English)   |
+| Default      | `ru` — the interface was written in Russian first |
+| Storage key  | `noor-quran:language`                             |
+| Dependencies | none — a small typed layer, no i18n library       |
 
 Strings live in `locales/{ru,ky,en}/common.ts` and are read through
 `useTranslation()`. `AppStrings` in `locales/types.ts` declares every key as an
@@ -552,11 +559,11 @@ missing, or holds anything invalid.
 `locales/ru/surahs.ts` remains the single reviewed Russian table and was not
 modified. `locales/surahName.ts` only chooses which existing source to read:
 
-| Language | Source | Example |
-|---|---|---|
-| `ru` | The reviewed Cyrillic table | Аль-Фатиха |
-| `ky` | **The same Russian Cyrillic table** | Аль-Фатиха |
-| `en` | Verified Latin transliteration from `SURAH_INDEX` | Al-Fatihah |
+| Language | Source                                            | Example    |
+| -------- | ------------------------------------------------- | ---------- |
+| `ru`     | The reviewed Cyrillic table                       | Аль-Фатиха |
+| `ky`     | **The same Russian Cyrillic table**               | Аль-Фатиха |
+| `en`     | Verified Latin transliteration from `SURAH_INDEX` | Al-Fatihah |
 
 **Kyrgyz surah names are a documented placeholder, not a Kyrgyz translation.**
 No reviewed Kyrgyz name table exists, and inventing 114 transliterations is
@@ -580,12 +587,12 @@ translations of their meaning ("Открывающая Коран").
 It is the only content in the project not derived from a verified source,
 because **no source provides it** — verified absent, not merely unsearched:
 
-| Source | What it gives |
-|---|---|
-| quran.com `chapters?language=ru` | Russian *meaning* — "Открывающая Коран" |
-| AlQuran.cloud `/surah` | Latin transliteration + English meaning |
-| QuranEnc | no surah-name endpoint |
-| fawazahmed0 `info.json` | Latin transliteration |
+| Source                           | What it gives                           |
+| -------------------------------- | --------------------------------------- |
+| quran.com `chapters?language=ru` | Russian _meaning_ — "Открывающая Коран" |
+| AlQuran.cloud `/surah`           | Latin transliteration + English meaning |
+| QuranEnc                         | no surah-name endpoint                  |
+| fawazahmed0 `info.json`          | Latin transliteration                   |
 
 Conventions followed, matching Russian Islamic literature:
 
@@ -631,20 +638,20 @@ next to the text it governs instead of in a document that has to be remembered.
 
 `Edition` (in `types/quran.ts`) gained three fields:
 
-| Field | Meaning |
-|---|---|
-| `distribution` | `'redistributable'` · `'non-commercial-only'` · `'permission-required'` |
-| `version?` | Text version where the source publishes one. Undefined is normal — never guess |
-| `sourceUrl?` | URL to link where the licence requires a link, not just a name |
+| Field          | Meaning                                                                        |
+| -------------- | ------------------------------------------------------------------------------ |
+| `distribution` | `'redistributable'` · `'non-commercial-only'` · `'permission-required'`        |
+| `version?`     | Text version where the source publishes one. Undefined is normal — never guess |
+| `sourceUrl?`   | URL to link where the licence requires a link, not just a name                 |
 
 Current values:
 
-| Edition | `distribution` | `version` | `sourceUrl` |
-|---|---|---|---|
-| `quran-uthmani` | `redistributable` | — | `https://tanzil.net` |
-| `ru.kuliev` | `non-commercial-only` | — | `https://tanzil.net/trans/` |
-| `quranenc-arabic` | `permission-required` | — | `https://quranenc.com` |
-| `russian_rwwad` | `permission-required` | — | `https://quranenc.com` |
+| Edition           | `distribution`        | `version` | `sourceUrl`                 |
+| ----------------- | --------------------- | --------- | --------------------------- |
+| `quran-uthmani`   | `redistributable`     | —         | `https://tanzil.net`        |
+| `ru.kuliev`       | `non-commercial-only` | —         | `https://tanzil.net/trans/` |
+| `quranenc-arabic` | `permission-required` | —         | `https://quranenc.com`      |
+| `russian_rwwad`   | `permission-required` | —         | `https://quranenc.com`      |
 
 No source publishes a version identifier, so all four are undefined. `version`
 exists because QuranEnc's terms require the version to be shown when
@@ -657,7 +664,7 @@ exhaustive `switch` rather than an equality check so that adding a new
 distribution status fails to compile until someone decides what it means —
 verified: a fourth value produces `TS2366` under `strict`. A `default` branch
 would answer silently, and the safe-looking answer is not always right; a
-public-domain status, for instance, *would* be redistributable.
+public-domain status, for instance, _would_ be redistributable.
 
 Today `isProductionRedistributable(DEFAULT_EDITIONS.translation)` returns
 **false**, which is the correct and intended answer while Kuliev is the bundled

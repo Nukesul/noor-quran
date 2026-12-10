@@ -2,6 +2,7 @@ import type { EditionPair, Surah, SurahSummary } from '../../types/quran';
 import { DEFAULT_EDITIONS } from './editions';
 import { alQuranCloudSource } from './sources/alQuranCloudSource';
 import { bundledSource } from './sources/bundledSource';
+import { withCache } from './sources/cachedSource';
 import { quranEncSource } from './sources/quranEncSource';
 import { QuranDataError, type QuranDataSource, type SurahRequest } from './types';
 
@@ -11,12 +12,12 @@ import { QuranDataError, type QuranDataSource, type SurahRequest } from './types
  * Sources are tried in order and the first one holding the surah wins. Today
  * that is:
  *
- *   bundled  →  alquran.cloud
+ *   bundled  →  alquran.cloud  →  quranenc
  *
- * An offline cache slots in between them as a third source implementing the
- * same interface, with no change to this class or to the Reader:
+ * Each remote source is wrapped with the on-device cache (`withCache`), so a
+ * surah read once opens offline afterwards:
  *
- *   bundled  →  cache  →  alquran.cloud
+ *   bundled  →  cache + alquran.cloud  →  cache + quranenc
  *
  * A source returning `null` means "not mine"; a source that genuinely fails
  * throws, and the failure is surfaced rather than silently falling through —
@@ -82,6 +83,6 @@ export class QuranService {
  */
 export const quranService = new QuranService([
   bundledSource,
-  alQuranCloudSource,
-  quranEncSource,
+  withCache(alQuranCloudSource),
+  withCache(quranEncSource),
 ]);

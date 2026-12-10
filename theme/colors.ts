@@ -1,10 +1,15 @@
 /**
- * Noor Quran — color tokens (light).
+ * Noor Quran — color tokens.
  *
  * Green is an accent, never a surface. The Quran text is the only element
  * allowed to carry full contrast; everything else recedes.
+ *
+ * Both palettes share the same keys so consumers never branch on scheme —
+ * they ask for `colors.background` and get the right one.
  */
-export const colors = {
+
+/** Light palette — warm, soft, low glare. */
+const lightColors = {
   /** Page background — warm, soft, low glare. */
   background: '#F8F7F3',
 
@@ -28,6 +33,53 @@ export const colors = {
    * page slightly deepening under the verse, not as a UI selection chip.
    */
   verseSelected: '#F1EEE5',
+
+  /** Shadow colour for floating panels (ReadingControls). */
+  shadow: '#1C1C1C',
 } as const;
 
-export type Colors = typeof colors;
+/** Dark palette — deep, calm, easy on the eyes in low light. */
+const darkColors = {
+  /** Page background — deep warm charcoal, not pure black. */
+  background: '#16140F',
+
+  /** Quran text — warm off-white, not pure white (pure white burns at night). */
+  textPrimary: '#E8E4D9',
+  /** Translation, labels, metadata — muted warm grey. */
+  textSecondary: '#8E887C',
+
+  /** Hairline separators — subtle, barely visible. */
+  divider: '#2A2720',
+
+  /** Accent green — slightly brighter to read against the dark surface. */
+  accent: '#7BAF84',
+  /** Soft green — the verse-number badge fill, darker for night reading. */
+  accentSoft: '#1E2D22',
+
+  /** Selected verse — a warm dark tone, the page deepening further. */
+  verseSelected: '#211E17',
+
+  /** Shadow colour — darker and more opaque for dark mode depth. */
+  shadow: '#000000',
+} as const;
+
+export interface Colors {
+  /** Page background. */
+  background: string;
+  /** Quran text and surah name — the only full-contrast ink. */
+  textPrimary: string;
+  /** Translation, labels, metadata. */
+  textSecondary: string;
+  /** Hairline separators. */
+  divider: string;
+  /** Accent green — small marks only. */
+  accent: string;
+  /** Soft green — verse-number badge fill. */
+  accentSoft: string;
+  /** Selected verse background. */
+  verseSelected: string;
+  /** Shadow colour for floating panels. */
+  shadow: string;
+}
+
+export { lightColors, darkColors };

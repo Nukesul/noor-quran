@@ -5,7 +5,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { APP_LANGUAGES, LANGUAGE_LABELS, useTranslation } from '../../locales';
 import type { ReadingPosition } from '../../services/quran/readingProgress';
-import { colors, iconSize, pressedOpacity, screenPadding, spacing, typography } from '../../theme';
+import {
+  iconSize,
+  pressedOpacity,
+  screenPadding,
+  spacing,
+  typography,
+  useColors,
+} from '../../theme';
 
 interface HomeScreenProps {
   /** Saved reading position. Al-Fatihah 1:1 until something else is opened. */
@@ -22,16 +29,22 @@ export function HomeScreen({
   onOpenSettings,
 }: HomeScreenProps) {
   const { t, surahName, language, setLanguage } = useTranslation();
+  const colors = useColors();
 
   // SURAH_INDEX is ordered 1..114 and bundled, so this is a direct hit.
   const surah = SURAH_INDEX[position.surahNumber - 1] ?? SURAH_INDEX[0];
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      edges={['top', 'bottom']}
+    >
       <View style={styles.content}>
-        <Text style={styles.title}>Noor Quran</Text>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>Noor Quran</Text>
 
-        <Text style={styles.sectionLabel}>{t('home.continueReading')}</Text>
+        <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
+          {t('home.continueReading')}
+        </Text>
 
         <Pressable
           onPress={onContinueReading}
@@ -42,11 +55,16 @@ export function HomeScreen({
             surah: surah.number,
             ayah: position.ayahNumber,
           })}
-          style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+          style={({ pressed }) => [
+            styles.row,
+            pressed && { backgroundColor: colors.verseSelected },
+          ]}
         >
           <View style={styles.rowText}>
-            <Text style={styles.surahName}>{surahName(surah)}</Text>
-            <Text style={styles.surahMeta}>
+            <Text style={[styles.surahName, { color: colors.textPrimary }]}>
+              {surahName(surah)}
+            </Text>
+            <Text style={[styles.surahMeta, { color: colors.textSecondary }]}>
               {t('home.positionMeta', { surah: surah.number, ayah: position.ayahNumber })}
             </Text>
           </View>
@@ -54,16 +72,21 @@ export function HomeScreen({
           <Feather name="chevron-right" size={iconSize.navigation} color={colors.textSecondary} />
         </Pressable>
 
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: colors.divider }]} />
 
         <Pressable
           onPress={onOpenSurahList}
           android_ripple={null}
           accessibilityRole="button"
           accessibilityLabel={t('home.allSurahsA11y')}
-          style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+          style={({ pressed }) => [
+            styles.row,
+            pressed && { backgroundColor: colors.verseSelected },
+          ]}
         >
-          <Text style={styles.linkText}>{t('home.allSurahs')}</Text>
+          <Text style={[styles.linkText, { color: colors.textPrimary }]}>
+            {t('home.allSurahs')}
+          </Text>
           <Feather name="chevron-right" size={iconSize.navigation} color={colors.textSecondary} />
         </Pressable>
 
@@ -72,9 +95,12 @@ export function HomeScreen({
           android_ripple={null}
           accessibilityRole="button"
           accessibilityLabel={t('home.settingsA11y')}
-          style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+          style={({ pressed }) => [
+            styles.row,
+            pressed && { backgroundColor: colors.verseSelected },
+          ]}
         >
-          <Text style={styles.linkText}>{t('home.settings')}</Text>
+          <Text style={[styles.linkText, { color: colors.textPrimary }]}>{t('home.settings')}</Text>
           <Feather name="chevron-right" size={iconSize.navigation} color={colors.textSecondary} />
         </Pressable>
 
@@ -100,7 +126,12 @@ export function HomeScreen({
                 accessibilityLabel={LANGUAGE_LABELS[option]}
                 style={({ pressed }) => [styles.languageOption, pressed && styles.languagePressed]}
               >
-                <Text style={[styles.languageText, isActive && styles.languageTextActive]}>
+                <Text
+                  style={[
+                    styles.languageText,
+                    { color: isActive ? colors.textPrimary : colors.textSecondary },
+                  ]}
+                >
                   {LANGUAGE_LABELS[option]}
                 </Text>
               </Pressable>
@@ -115,7 +146,6 @@ export function HomeScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   content: {
     flex: 1,
@@ -124,14 +154,12 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.surahName,
-    color: colors.textPrimary,
     // The one large gap on the screen: the title should feel like a cover page,
     // not a header bolted to a list.
     marginBottom: spacing.xxl + spacing.xl,
   },
   sectionLabel: {
     ...typography.surahLabel,
-    color: colors.textSecondary,
     marginBottom: spacing.md,
   },
   row: {
@@ -144,9 +172,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
   },
-  rowPressed: {
-    backgroundColor: colors.verseSelected,
-  },
   rowText: {
     flex: 1,
     paddingRight: spacing.md,
@@ -155,21 +180,17 @@ const styles = StyleSheet.create({
     ...typography.surahName,
     fontSize: 22,
     lineHeight: 30,
-    color: colors.textPrimary,
     marginBottom: spacing.xs,
   },
   surahMeta: {
     ...typography.surahMeta,
-    color: colors.textSecondary,
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.divider,
     marginVertical: spacing.lg,
   },
   linkText: {
     ...typography.translation,
-    color: colors.textPrimary,
   },
   /** Pushes the language row to the foot of the page. */
   spacer: {
@@ -192,9 +213,5 @@ const styles = StyleSheet.create({
   },
   languageText: {
     ...typography.surahMeta,
-    color: colors.textSecondary,
-  },
-  languageTextActive: {
-    color: colors.textPrimary,
   },
 });

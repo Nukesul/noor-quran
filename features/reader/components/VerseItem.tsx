@@ -4,12 +4,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from '../../../locales';
 import {
   arabicSize,
-  colors,
   MAX_READING_WIDTH,
   screenPadding,
   spacing,
   translationSize,
   typography,
+  useColors,
 } from '../../../theme';
 import type { Verse } from '../../../types/quran';
 import { toArabicNumber } from '../../../utils/toArabicNumber';
@@ -40,6 +40,7 @@ function VerseItemComponent({
   translationStep,
 }: VerseItemProps) {
   const { t } = useTranslation();
+  const colors = useColors();
 
   const handlePress = useCallback(() => {
     onSelect(verse.id);
@@ -49,7 +50,7 @@ function VerseItemComponent({
   const translation = translationSize(translationStep);
 
   return (
-    <View style={[styles.verse, isSelected && styles.verseSelected]}>
+    <View style={[styles.verse, isSelected && { backgroundColor: colors.verseSelected }]}>
       {/*
         The tint stays full-bleed while the text sits in a column. Constraining
         the whole row instead would turn a selected verse into an inset card
@@ -80,27 +81,37 @@ function VerseItemComponent({
             the one mark on the row small enough to carry the accent at full
             strength without the colour competing with the Quran.
           */}
-          <View style={[styles.numberBadge, isSelected && styles.numberBadgeSelected]}>
+          <View
+            style={[
+              styles.numberBadge,
+              { backgroundColor: colors.accentSoft },
+              isSelected && { backgroundColor: colors.accent },
+            ]}
+          >
             <Text
-              style={[styles.numberText, isSelected && styles.numberTextSelected]}
+              style={[
+                styles.numberText,
+                { color: colors.accent },
+                isSelected && { color: colors.background },
+              ]}
               maxFontSizeMultiplier={1.2}
             >
               {toArabicNumber(verse.numberInSurah)}
             </Text>
           </View>
 
-          <Text style={[styles.arabic, arabic]}>{verse.arabic}</Text>
+          <Text style={[styles.arabic, arabic, { color: colors.textPrimary }]}>{verse.arabic}</Text>
 
-          <Text style={[styles.translation, translation]}>{verse.translation}</Text>
+          <Text style={[styles.translation, translation, { color: colors.textSecondary }]}>
+            {verse.translation}
+          </Text>
         </Pressable>
 
         {/*
           Siblings of the Pressable, not children: nested, every tap on them
           would also land on the verse and toggle its selection.
         */}
-        {verse.footnotes && (
-          <VerseFootnotes footnotes={verse.footnotes} textSize={translation} />
-        )}
+        {verse.footnotes && <VerseFootnotes footnotes={verse.footnotes} textSize={translation} />}
 
         {isSelected && <VerseToolbar />}
       </View>
@@ -131,41 +142,25 @@ const styles = StyleSheet.create({
     // the text is measured against.
     paddingHorizontal: screenPadding + spacing.xs,
   },
-  verseSelected: {
-    // Full-bleed and square-cornered on purpose. A rounded, inset block reads
-    // as a card sitting on the page; edge-to-edge with no radius reads as the
-    // page itself changing tone under the verse — which is the intent.
-    backgroundColor: colors.verseSelected,
-  },
   numberBadge: {
     alignSelf: 'flex-end',
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.md,
   },
-  numberBadgeSelected: {
-    backgroundColor: colors.accent,
-  },
   numberText: {
     ...typography.verseNumber,
-    color: colors.accent,
-  },
-  numberTextSelected: {
-    color: colors.background,
   },
   arabic: {
     ...typography.arabic,
-    color: colors.textPrimary,
     textAlign: 'right',
     writingDirection: 'rtl',
   },
   translation: {
     ...typography.translation,
-    color: colors.textSecondary,
     marginTop: spacing.md + spacing.xs,
   },
 });

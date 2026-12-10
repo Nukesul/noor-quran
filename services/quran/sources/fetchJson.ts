@@ -32,7 +32,11 @@ export async function fetchJson(
 
     if (!response.ok) {
       const reason =
-        response.status === 404 ? 'not-found' : response.status === 429 ? 'rate-limited' : 'network';
+        response.status === 404
+          ? 'not-found'
+          : response.status === 429
+            ? 'rate-limited'
+            : 'network';
 
       throw new QuranDataError(reason, sourceId, `Request failed with status ${response.status}`);
     }

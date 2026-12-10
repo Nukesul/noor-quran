@@ -1,5 +1,7 @@
-export { colors } from './colors';
+export { lightColors, darkColors } from './colors';
 export type { Colors } from './colors';
+
+export { ThemeProvider, useTheme, useColors, type ThemeMode } from './ThemeProvider';
 
 export { iconSize, pressedOpacity, touchTarget } from './controls';
 export type { IconSize } from './controls';

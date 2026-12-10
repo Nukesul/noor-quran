@@ -2,14 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import {
-  colors,
-  iconSize,
-  pressedOpacity,
-  screenPadding,
-  spacing,
-  touchTarget,
-} from '../theme';
+import { iconSize, pressedOpacity, screenPadding, spacing, touchTarget, useColors } from '../theme';
 
 interface BackButtonProps {
   onPress: () => void;
@@ -33,6 +26,7 @@ interface BackButtonProps {
  * first.
  */
 function BackButtonComponent({ onPress, accessibilityLabel }: BackButtonProps) {
+  const colors = useColors();
   return (
     <View style={styles.bar}>
       <Pressable

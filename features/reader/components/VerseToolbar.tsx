@@ -4,7 +4,7 @@ import { Animated, Easing, Pressable, StyleSheet } from 'react-native';
 
 import { useTranslation } from '../../../locales';
 import type { TranslationKey } from '../../../locales';
-import { colors, iconSize, pressedOpacity, spacing, touchTarget } from '../../../theme';
+import { iconSize, pressedOpacity, spacing, touchTarget, useColors } from '../../../theme';
 
 type FeatherIconName = ComponentProps<typeof Feather>['name'];
 
@@ -30,9 +30,9 @@ const ACTIONS: readonly ToolbarAction[] = [
   { key: 'more', icon: 'more-horizontal', labelKey: 'reader.toolbar.more' },
 ] as const;
 
-
 function VerseToolbarComponent() {
   const { t } = useTranslation();
+  const colors = useColors();
 
   // Fade the toolbar in rather than letting it pop. It mounts only while a
   // verse is selected, so animating on mount is enough.
@@ -53,9 +53,7 @@ function VerseToolbarComponent() {
   });
 
   return (
-    <Animated.View
-      style={[styles.container, { opacity: progress, transform: [{ translateY }] }]}
-    >
+    <Animated.View style={[styles.container, { opacity: progress, transform: [{ translateY }] }]}>
       {ACTIONS.map((action) => (
         <Pressable
           key={action.key}

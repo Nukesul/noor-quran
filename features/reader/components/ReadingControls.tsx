@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReaderSettings } from '../../../hooks/ReaderSettingsProvider';
 import { useTranslation, type TranslationKey } from '../../../locales';
 import {
-  colors,
   iconSize,
   MAX_SIZE_STEP,
   MIN_SIZE_STEP,
@@ -16,6 +15,7 @@ import {
   spacing,
   touchTarget,
   typography,
+  useColors,
   type ReadingMode,
 } from '../../../theme';
 
@@ -57,13 +57,14 @@ function SizeRow({
   onStep: (delta: number) => void;
 }) {
   const { t } = useTranslation();
+  const colors = useColors();
 
   const isSmallest = step <= MIN_SIZE_STEP;
   const isLargest = step >= MAX_SIZE_STEP;
 
   return (
     <View style={styles.sizeRow}>
-      <Text style={styles.sizeLabel}>{label}</Text>
+      <Text style={[styles.sizeLabel, { color: colors.textSecondary }]}>{label}</Text>
 
       <View style={styles.sizeButtons}>
         <Pressable
@@ -81,7 +82,14 @@ function SizeRow({
         </Pressable>
 
         <View style={styles.sizePreviewBox}>
-          <Text style={[styles.sizePreview, { fontSize: SIZE_PREVIEW[step] }]}>Aa</Text>
+          <Text
+            style={[
+              styles.sizePreview,
+              { fontSize: SIZE_PREVIEW[step], color: colors.textPrimary },
+            ]}
+          >
+            Aa
+          </Text>
         </View>
 
         <Pressable
@@ -111,6 +119,7 @@ function SizeRow({
  */
 function ReadingControlsComponent({ onClose }: ReadingControlsProps) {
   const { t } = useTranslation();
+  const colors = useColors();
   const {
     mode,
     arabicStep,
@@ -155,13 +164,20 @@ function ReadingControlsComponent({ onClose }: ReadingControlsProps) {
       <Animated.View
         style={[
           styles.panel,
-          // Hangs just under the "Aa" control that opened it.
-          { top: insets.top + touchTarget + spacing.xs },
-          { opacity: progress, transform: [{ translateY }] },
+          {
+            backgroundColor: colors.background,
+            borderColor: colors.divider,
+            shadowColor: colors.shadow,
+            top: insets.top + touchTarget + spacing.xs,
+            opacity: progress,
+            transform: [{ translateY }],
+          },
         ]}
         accessibilityLabel={t('reader.readingControls')}
       >
-        <Text style={styles.sectionLabel}>{t('reader.readingStyle')}</Text>
+        <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
+          {t('reader.readingStyle')}
+        </Text>
 
         {READING_MODES.map((option) => {
           const isActive = option === mode;
@@ -175,17 +191,15 @@ function ReadingControlsComponent({ onClose }: ReadingControlsProps) {
               accessibilityLabel={t(MODE_LABEL_KEY[option])}
               style={({ pressed }) => [styles.modeRow, pressed && styles.pressed]}
             >
-              <Text style={[styles.modeText, isActive && styles.modeTextActive]}>
+              <Text style={[styles.modeText, isActive && { color: colors.textPrimary }]}>
                 {t(MODE_LABEL_KEY[option])}
               </Text>
-              {isActive && (
-                <Feather name="check" size={iconSize.action} color={colors.accent} />
-              )}
+              {isActive && <Feather name="check" size={iconSize.action} color={colors.accent} />}
             </Pressable>
           );
         })}
 
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: colors.divider }]} />
 
         <SizeRow label={t('reader.arabicSize')} step={arabicStep} onStep={stepArabic} />
 
@@ -195,7 +209,7 @@ function ReadingControlsComponent({ onClose }: ReadingControlsProps) {
           onStep={stepTranslation}
         />
 
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: colors.divider }]} />
 
         {/*
           One quiet row rather than a switch: turning the page over is a thing
@@ -209,11 +223,11 @@ function ReadingControlsComponent({ onClose }: ReadingControlsProps) {
           accessibilityLabel={t('reader.flip')}
           style={({ pressed }) => [styles.flipRow, pressed && styles.pressed]}
         >
-          <Text style={[styles.sizeLabel, isFlipped && styles.flipLabelActive]}>
+          <Text style={[styles.sizeLabel, isFlipped && { color: colors.textPrimary }]}>
             {t('reader.flip')}
           </Text>
 
-          <View style={[styles.flipButton, isFlipped && styles.flipButtonActive]}>
+          <View style={[styles.flipButton, isFlipped && { backgroundColor: colors.accentSoft }]}>
             <Feather
               name="rotate-cw"
               size={iconSize.action}
@@ -234,14 +248,11 @@ const styles = StyleSheet.create({
     right: screenPadding - spacing.md,
     // The one place in the app that floats above the page, so it needs an
     // edge — but a hairline and a soft shadow, not a card.
-    backgroundColor: colors.background,
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.divider,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
     minWidth: 232,
-    shadowColor: '#000',
     shadowOpacity: 0.08,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 4 },
@@ -249,7 +260,6 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     ...typography.surahLabel,
-    color: colors.textSecondary,
     marginBottom: spacing.xs,
   },
   modeRow: {
@@ -260,14 +270,9 @@ const styles = StyleSheet.create({
   },
   modeText: {
     ...typography.translation,
-    color: colors.textSecondary,
-  },
-  modeTextActive: {
-    color: colors.textPrimary,
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.divider,
     marginVertical: spacing.sm,
   },
   sizeRow: {
@@ -278,7 +283,6 @@ const styles = StyleSheet.create({
   },
   sizeLabel: {
     ...typography.surahMeta,
-    color: colors.textSecondary,
     flex: 1,
   },
   sizeButtons: {
@@ -303,18 +307,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: spacing.xs,
   },
-  flipLabelActive: {
-    color: colors.textPrimary,
-  },
   flipButton: {
     width: touchTarget,
     height: touchTarget,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  flipButtonActive: {
-    // The same soft green the verse-number badge uses — a mark, not a surface.
-    backgroundColor: colors.accentSoft,
     borderRadius: touchTarget / 2,
   },
   sizePreviewBox: {
@@ -323,7 +320,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sizePreview: {
-    color: colors.textPrimary,
-  },
+  sizePreview: {},
 });

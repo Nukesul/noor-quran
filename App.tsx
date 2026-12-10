@@ -12,6 +12,7 @@ import { QuranTranslationProvider } from './hooks/QuranTranslationProvider';
 import { ReaderSettingsProvider } from './hooks/ReaderSettingsProvider';
 import { useReadingProgress } from './hooks/useReadingProgress';
 import { LanguageProvider } from './locales';
+import { ThemeProvider, useTheme } from './theme';
 
 /**
  * Navigation.
@@ -51,7 +52,15 @@ function screenForOrigin(origin: ReaderOrigin): Screen {
   return origin === 'home' ? { name: 'home' } : { name: 'surahList' };
 }
 
-export default function App() {
+/**
+ * The app's content, separated so it can read the theme for the status bar.
+ *
+ * StatusBar style must be "light" on a dark background and "dark" on a light
+ * one, so it has to live inside the ThemeProvider.
+ */
+function AppContent() {
+  const { isDark } = useTheme();
+
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
 
   // Where storage lives. This component knows a position exists and how to
@@ -68,18 +77,18 @@ export default function App() {
     });
   }, [position]);
 
-  const openSurahFromList = useCallback(
-    (surahNumber: number) => {
-      updatePosition({ surahNumber, ayahNumber: FIRST_AYAH });
-      setScreen({
-        name: 'reader',
-        surahNumber,
-        from: 'surahList',
-        initialAyahNumber: FIRST_AYAH,
-      });
-    },
-    [updatePosition],
-  );
+  // Opening a surah does not touch the saved place. It used to overwrite it
+  // with the surah's first ayah on the spot, so a stray tap in the list erased
+  // where the reader had stopped. The Reader saves its own position once they
+  // actually read or select something.
+  const openSurahFromList = useCallback((surahNumber: number) => {
+    setScreen({
+      name: 'reader',
+      surahNumber,
+      from: 'surahList',
+      initialAyahNumber: FIRST_AYAH,
+    });
+  }, []);
 
   const handleAyahChange = useCallback(
     (surahNumber: number, ayahNumber: number) => {
@@ -136,8 +145,8 @@ export default function App() {
   }, []);
 
   return (
-    <SafeAreaProvider>
-      <StatusBar style="dark" />
+    <>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
 
       {/*
         Both gates read their own AsyncStorage key and neither blocks the other:
@@ -148,39 +157,49 @@ export default function App() {
       <LanguageProvider>
         <QuranTranslationProvider>
           <ReaderSettingsProvider>
-          {isReady && (
-            <>
-          {screen.name === 'home' && (
-            <HomeScreen
-              position={position}
-              onContinueReading={continueReading}
-              onOpenSurahList={openSurahList}
-              onOpenSettings={openSettings}
-            />
-          )}
+            {isReady && (
+              <>
+                {screen.name === 'home' && (
+                  <HomeScreen
+                    position={position}
+                    onContinueReading={continueReading}
+                    onOpenSurahList={openSurahList}
+                    onOpenSettings={openSettings}
+                  />
+                )}
 
-          {screen.name === 'surahList' && (
-            <SurahListScreen onSelectSurah={openSurahFromList} onBack={openHome} />
-          )}
+                {screen.name === 'surahList' && (
+                  <SurahListScreen onSelectSurah={openSurahFromList} onBack={openHome} />
+                )}
 
-          {screen.name === 'settings' && <SettingsScreen onBack={openHome} />}
+                {screen.name === 'settings' && <SettingsScreen onBack={openHome} />}
 
-          {screen.name === 'reader' && (
-            <ReaderScreen
-              // Remount on surah change so scroll position and verse selection
-              // do not carry over from the previous surah.
-              key={screen.surahNumber}
-              surahNumber={screen.surahNumber}
-              initialAyahNumber={screen.initialAyahNumber}
-              onAyahChange={(ayahNumber) => handleAyahChange(screen.surahNumber, ayahNumber)}
-              onBack={() => setScreen(screenForOrigin(screen.from))}
-            />
-          )}
-            </>
-          )}
+                {screen.name === 'reader' && (
+                  <ReaderScreen
+                    // Remount on surah change so scroll position and verse selection
+                    // do not carry over from the previous surah.
+                    key={screen.surahNumber}
+                    surahNumber={screen.surahNumber}
+                    initialAyahNumber={screen.initialAyahNumber}
+                    onAyahChange={(ayahNumber) => handleAyahChange(screen.surahNumber, ayahNumber)}
+                    onBack={() => setScreen(screenForOrigin(screen.from))}
+                  />
+                )}
+              </>
+            )}
           </ReaderSettingsProvider>
         </QuranTranslationProvider>
       </LanguageProvider>
+    </>
+  );
+}
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <AppContent />
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

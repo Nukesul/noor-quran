@@ -52,12 +52,19 @@ export interface AppStrings {
   'settings.sourceTranslation': string;
   'settings.version': string;
 
+  'settings.theme': string;
+  'settings.themeLight': string;
+  'settings.themeDark': string;
+  'settings.themeSystem': string;
+
   'surahList.title': string;
+  'surahList.searchPlaceholder': string;
   /** "Сура {surah}, {name}, {verses}, {revelation}" */
   'surahList.itemA11y': string;
 
   'reader.backToList': string;
   'reader.loadFailed': string;
+  'reader.retry': string;
   /** "Аят {ayah}. {translation}" */
   'reader.verseA11y': string;
   'reader.bismillahA11y': string;

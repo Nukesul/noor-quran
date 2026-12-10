@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useTranslation } from '../../../locales';
-import { colors, MAX_READING_WIDTH, screenPadding, spacing, typography } from '../../../theme';
+import { MAX_READING_WIDTH, screenPadding, spacing, typography, useColors } from '../../../theme';
 import type { Surah } from '../../../types/quran';
 
 interface SurahHeaderProps {
@@ -11,12 +11,15 @@ interface SurahHeaderProps {
 
 function SurahHeaderComponent({ surah }: SurahHeaderProps) {
   const { t, surahName, versesLabel, revelationLabel } = useTranslation();
+  const colors = useColors();
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>{t('surah.numberLabel', { number: surah.number })}</Text>
-      <Text style={styles.name}>{surahName(surah)}</Text>
-      <Text style={styles.meta}>
+      <Text style={[styles.label, { color: colors.textSecondary }]}>
+        {t('surah.numberLabel', { number: surah.number })}
+      </Text>
+      <Text style={[styles.name, { color: colors.textPrimary }]}>{surahName(surah)}</Text>
+      <Text style={[styles.meta, { color: colors.textSecondary }]}>
         {versesLabel(surah.versesCount)} · {revelationLabel(surah.revelationPlace)}
       </Text>
     </View>
@@ -40,16 +43,13 @@ const styles = StyleSheet.create({
   },
   label: {
     ...typography.surahLabel,
-    color: colors.textSecondary,
     marginBottom: spacing.xs,
   },
   name: {
     ...typography.surahName,
-    color: colors.textPrimary,
     marginBottom: spacing.xs + 2,
   },
   meta: {
     ...typography.surahMeta,
-    color: colors.textSecondary,
   },
 });

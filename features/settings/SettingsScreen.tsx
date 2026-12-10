@@ -8,7 +8,15 @@ import { APP_VERSION } from '../../constants/appVersion';
 import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
 import { APP_LANGUAGES, LANGUAGE_LABELS, useTranslation, type TranslationKey } from '../../locales';
 import type { Edition } from '../../types/quran';
-import { colors, iconSize, screenPadding, spacing, typography } from '../../theme';
+import {
+  iconSize,
+  screenPadding,
+  spacing,
+  typography,
+  useColors,
+  useTheme,
+  type ThemeMode,
+} from '../../theme';
 
 interface SettingsScreenProps {
   onBack: () => void;
@@ -16,9 +24,10 @@ interface SettingsScreenProps {
 
 /** A labelled group of rows. Plain heading and spacing — no card, no border. */
 function Section({ title, children }: { title: string; children: ReactNode }) {
+  const colors = useColors();
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionLabel}>{title}</Text>
+      <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>{title}</Text>
       {children}
     </View>
   );
@@ -35,8 +44,18 @@ const TRANSLATION_LABEL_KEY: Readonly<Record<string, TranslationKey>> = {
   ky: 'settings.translationKyrgyz',
 };
 
+const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark'];
+
+const THEME_LABEL_KEY: Record<ThemeMode, TranslationKey> = {
+  system: 'settings.themeSystem',
+  light: 'settings.themeLight',
+  dark: 'settings.themeDark',
+};
+
 export function SettingsScreen({ onBack }: SettingsScreenProps) {
   const { t, language, setLanguage } = useTranslation();
+  const { mode: themeMode, setMode: setThemeMode } = useTheme();
+  const colors = useColors();
   const { selected, options, selectTranslation } = useQuranTranslation();
 
   /**
@@ -47,20 +66,54 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
   function renderSource(title: string, edition: Edition) {
     return (
       <>
-        <Text style={styles.itemLabel}>{title}</Text>
-        <Text style={styles.body}>{edition.attribution}</Text>
-        {edition.version && <Text style={styles.body}>v{edition.version}</Text>}
-        {edition.sourceUrl && <Text style={styles.url}>{edition.sourceUrl}</Text>}
+        <Text style={[styles.itemLabel, { color: colors.textPrimary }]}>{title}</Text>
+        <Text style={[styles.body, { color: colors.textSecondary }]}>{edition.attribution}</Text>
+        {edition.version && (
+          <Text style={[styles.body, { color: colors.textSecondary }]}>v{edition.version}</Text>
+        )}
+        {edition.sourceUrl && (
+          <Text style={[styles.url, { color: colors.accent }]}>{edition.sourceUrl}</Text>
+        )}
       </>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      edges={['top', 'bottom']}
+    >
       <BackButton onPress={onBack} accessibilityLabel={t('common.back')} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>{t('settings.title')}</Text>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>{t('settings.title')}</Text>
+
+        <Section title={t('settings.theme')}>
+          {THEME_MODES.map((option) => {
+            const isActive = option === themeMode;
+
+            return (
+              <Pressable
+                key={option}
+                onPress={() => setThemeMode(option)}
+                android_ripple={null}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isActive }}
+                accessibilityLabel={t(THEME_LABEL_KEY[option])}
+                style={({ pressed }) => [
+                  styles.row,
+                  pressed && { backgroundColor: colors.verseSelected },
+                ]}
+              >
+                <Text style={[styles.rowText, isActive && { color: colors.textPrimary }]}>
+                  {t(THEME_LABEL_KEY[option])}
+                </Text>
+
+                {isActive && <Feather name="check" size={iconSize.action} color={colors.accent} />}
+              </Pressable>
+            );
+          })}
+        </Section>
 
         <Section title={t('settings.language')}>
           {APP_LANGUAGES.map((option) => {
@@ -74,15 +127,16 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
                 accessibilityRole="button"
                 accessibilityState={{ selected: isActive }}
                 accessibilityLabel={LANGUAGE_LABELS[option]}
-                style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+                style={({ pressed }) => [
+                  styles.row,
+                  pressed && { backgroundColor: colors.verseSelected },
+                ]}
               >
-                <Text style={[styles.rowText, isActive && styles.rowTextActive]}>
+                <Text style={[styles.rowText, isActive && { color: colors.textPrimary }]}>
                   {LANGUAGE_LABELS[option]}
                 </Text>
 
-                {isActive && (
-                  <Feather name="check" size={iconSize.action} color={colors.accent} />
-                )}
+                {isActive && <Feather name="check" size={iconSize.action} color={colors.accent} />}
               </Pressable>
             );
           })}
@@ -102,21 +156,26 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
                 accessibilityRole="button"
                 accessibilityState={{ selected: isActive }}
                 accessibilityLabel={label}
-                style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+                style={({ pressed }) => [
+                  styles.row,
+                  pressed && { backgroundColor: colors.verseSelected },
+                ]}
               >
-                <Text style={[styles.rowText, isActive && styles.rowTextActive]}>{label}</Text>
+                <Text style={[styles.rowText, isActive && { color: colors.textPrimary }]}>
+                  {label}
+                </Text>
 
-                {isActive && (
-                  <Feather name="check" size={iconSize.action} color={colors.accent} />
-                )}
+                {isActive && <Feather name="check" size={iconSize.action} color={colors.accent} />}
               </Pressable>
             );
           })}
         </Section>
 
         <Section title={t('settings.about')}>
-          <Text style={styles.bodyStrong}>Noor Quran</Text>
-          <Text style={styles.body}>{t('settings.aboutDescription')}</Text>
+          <Text style={[styles.bodyStrong, { color: colors.textPrimary }]}>Noor Quran</Text>
+          <Text style={[styles.body, { color: colors.textSecondary }]}>
+            {t('settings.aboutDescription')}
+          </Text>
         </Section>
 
         {/*
@@ -134,7 +193,7 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
         </Section>
 
         <Section title={t('settings.version')}>
-          <Text style={styles.body}>{APP_VERSION}</Text>
+          <Text style={[styles.body, { color: colors.textSecondary }]}>{APP_VERSION}</Text>
         </Section>
       </ScrollView>
     </SafeAreaView>
@@ -144,7 +203,6 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   content: {
     paddingHorizontal: screenPadding,
@@ -152,7 +210,6 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.surahName,
-    color: colors.textPrimary,
     paddingTop: spacing.lg,
     marginBottom: spacing.xl,
   },
@@ -161,7 +218,6 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     ...typography.surahLabel,
-    color: colors.textSecondary,
     marginBottom: spacing.sm,
   },
   row: {
@@ -174,19 +230,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
   },
-  rowPressed: {
-    backgroundColor: colors.verseSelected,
-  },
   rowText: {
     ...typography.translation,
-    color: colors.textSecondary,
-  },
-  rowTextActive: {
-    color: colors.textPrimary,
   },
   itemLabel: {
     ...typography.translation,
-    color: colors.textPrimary,
     marginBottom: spacing.xs,
   },
   itemSpaced: {
@@ -194,17 +242,14 @@ const styles = StyleSheet.create({
   },
   bodyStrong: {
     ...typography.translation,
-    color: colors.textPrimary,
     marginBottom: spacing.xs,
   },
   body: {
     ...typography.surahMeta,
-    color: colors.textSecondary,
     lineHeight: 20,
   },
   url: {
     ...typography.surahMeta,
-    color: colors.accent,
     marginTop: 2,
   },
 });

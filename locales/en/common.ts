@@ -26,11 +26,18 @@ export const en: LanguagePack = {
     'settings.sourceTranslation': 'Translation',
     'settings.version': 'Version',
 
+    'settings.theme': 'Theme',
+    'settings.themeLight': 'Light',
+    'settings.themeDark': 'Dark',
+    'settings.themeSystem': 'System',
+
     'surahList.title': 'Surahs',
+    'surahList.searchPlaceholder': 'Search surahs…',
     'surahList.itemA11y': 'Surah {surah}, {name}, {verses}, {revelation}',
 
     'reader.backToList': 'Back to surah list',
     'reader.loadFailed': 'Could not load the surah.\nCheck your internet connection.',
+    'reader.retry': 'Try again',
     'reader.verseA11y': 'Ayah {ayah}. {translation}',
     'reader.bismillahA11y': 'Bismillahi-r-Rahmani-r-Rahim',
     'reader.footnotes': 'Notes',

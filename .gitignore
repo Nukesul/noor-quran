@@ -39,3 +39,9 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# VS Code personal files
+.vscode/launch.json
+
+# Prettier cache
+.prettiercache

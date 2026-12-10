@@ -3,11 +3,11 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import {
   bookArabicSize,
-  colors,
   MAX_READING_WIDTH,
   screenPadding,
   spacing,
   translationSize,
+  useColors,
 } from '../../../theme';
 import type { Verse } from '../../../types/quran';
 import { toArabicNumber } from '../../../utils/toArabicNumber';
@@ -37,7 +37,7 @@ const END_OF_AYAH = '۝';
  * and the next.
  */
 function ayahMarker(numberInSurah: number): string {
-  return ` ${END_OF_AYAH}${toArabicNumber(numberInSurah)} `;
+  return ` ${END_OF_AYAH}${toArabicNumber(numberInSurah)} `;
 }
 
 /**
@@ -62,6 +62,8 @@ function BookChunkComponent({
   arabicStep,
   translationStep,
 }: BookChunkProps) {
+  const colors = useColors();
+
   // Book metrics, not Verse metrics: the same level, measured for a page whose
   // lines run on rather than standing alone.
   const arabic = bookArabicSize(arabicStep);
@@ -83,7 +85,7 @@ function BookChunkComponent({
 
   return (
     <View style={styles.chunk}>
-      <Text style={[styles.arabicFlow, arabic]}>
+      <Text style={[styles.arabicFlow, arabic, { color: colors.textPrimary }]}>
         {verses.map((verse) => {
           const isSelected = verse.id === selectedVerseId;
 
@@ -92,11 +94,17 @@ function BookChunkComponent({
               key={verse.id}
               onPress={() => onSelect(verse.id)}
               suppressHighlighting
-              style={isSelected ? styles.arabicSelected : undefined}
+              style={
+                isSelected
+                  ? [styles.arabicSelected, { backgroundColor: colors.verseSelected }]
+                  : undefined
+              }
               accessibilityRole="button"
             >
               {verse.arabic}
-              <Text style={[styles.marker, markerSize]}>{ayahMarker(verse.numberInSurah)}</Text>
+              <Text style={[styles.marker, markerSize, { color: colors.accent }]}>
+                {ayahMarker(verse.numberInSurah)}
+              </Text>
             </Text>
           );
         })}
@@ -107,7 +115,7 @@ function BookChunkComponent({
         print under the body text this way; a rule running edge to edge reads as
         the top of a card instead.
       */}
-      <View style={styles.rule} />
+      <View style={[styles.rule, { backgroundColor: colors.divider }]} />
 
       <View style={styles.gloss}>
         {verses.map((verse) => {
@@ -116,10 +124,10 @@ function BookChunkComponent({
           return (
             <View
               key={verse.id}
-              style={[styles.glossEntry, isSelected && styles.glossEntrySelected]}
+              style={[styles.glossEntry, isSelected && { backgroundColor: colors.verseSelected }]}
             >
-              <Text style={[styles.glossText, translation]}>
-                <Text style={[styles.glossNumber, numberSize]}>
+              <Text style={[styles.glossText, translation, { color: colors.textSecondary }]}>
+                <Text style={[styles.glossNumber, numberSize, { color: colors.accent }]}>
                   {`${verse.numberInSurah}. `}
                 </Text>
                 {verse.translation}
@@ -160,7 +168,6 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   arabicFlow: {
-    color: colors.textPrimary,
     // Right-aligned, not justified. React Native justifies by stretching the
     // spaces between words, and Arabic has no kashida elongation to absorb it —
     // so a justified line pulled its words apart into disconnected islands. A
@@ -168,17 +175,10 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     writingDirection: 'rtl',
   },
-  arabicSelected: {
-    // The same warm tone a selected verse takes in Verse mode, applied to the
-    // span rather than a block.
-    backgroundColor: colors.verseSelected,
-  },
-  marker: {
-    color: colors.accent,
-  },
+  arabicSelected: {},
+  marker: {},
   rule: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.divider,
     // A third of the measure, hard against the margin — the proportion a
     // printed footnote rule takes.
     width: '32%',
@@ -193,16 +193,8 @@ const styles = StyleSheet.create({
     // reading as a list of rows.
     marginBottom: spacing.sm,
   },
-  glossEntrySelected: {
-    // Ties the gloss to the highlighted Arabic span above it, so a selection
-    // reads as one ayah across both halves of the page.
-    backgroundColor: colors.verseSelected,
-  },
-  glossText: {
-    color: colors.textSecondary,
-  },
+  glossText: {},
   glossNumber: {
-    color: colors.accent,
     fontWeight: '600',
     // No `lineHeight` here on purpose: a nested span carrying its own leading
     // makes Android re-space the whole line it lands on, so the gloss would

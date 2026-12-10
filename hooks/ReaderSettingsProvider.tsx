@@ -108,9 +108,7 @@ export function ReaderSettingsProvider({ children }: { children: ReactNode }) {
   // size and then reflows to the saved one.
   if (!isReady) return null;
 
-  return (
-    <ReaderSettingsContext.Provider value={value}>{children}</ReaderSettingsContext.Provider>
-  );
+  return <ReaderSettingsContext.Provider value={value}>{children}</ReaderSettingsContext.Provider>;
 }
 
 export function useReaderSettings(): ReaderSettingsValue {
