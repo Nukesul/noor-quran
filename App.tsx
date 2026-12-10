@@ -183,6 +183,7 @@ function AppContent() {
     dhikr: () => (
       <DhikrScreen
         request={dhikrRequest}
+        onStudy={(id) => study({ kind: 'item', id }, tabScreen)}
         onOpenHadith={(collection, book, number) =>
           openHadithAt(tabScreen, collection, book, number)
         }

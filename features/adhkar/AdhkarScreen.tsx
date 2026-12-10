@@ -25,6 +25,8 @@ import {
 } from '../../services/adhkar/adhkarProgress';
 import { firstUnfinished } from '../../services/gestures/swipe';
 import { hadithMatn } from '../../services/hadith/hadithService';
+import { hadithStudyId } from '../../services/study/queue';
+import { isShortHadith } from '../../services/study/shortHadith';
 import { dayNumber } from '../../services/hifz/schedule';
 import { LONG_CHAIN, splitNarration } from '../../services/text/presentation';
 import { ARABIC_FONT, screenPadding, spacing, typography, useColors } from '../../theme';
@@ -36,6 +38,8 @@ interface AdhkarScreenProps {
   initialCategory?: AdhkarCategoryId;
   onCategoryChange?: (category: AdhkarCategoryId) => void;
   onOpenHadith: (collection: HadithCollection['id'], book: number, number: number) => void;
+  /** Opens the study screen for this text, when it can be learned. */
+  onStudy?: (id: string) => void;
   /** Absent at the root of a tab. */
   onBack?: () => void;
   /** Inside the Dhikr tab, under its own switch: no title, no safe area of its own. */
@@ -68,6 +72,7 @@ export function AdhkarScreen({
   initialCategory,
   onCategoryChange,
   onOpenHadith,
+  onStudy,
   onBack,
   embedded,
 }: AdhkarScreenProps) {
@@ -226,6 +231,7 @@ export function AdhkarScreen({
             onTap={tap}
             onReset={() => setCount(key, 0)}
             onOpenHadith={onOpenHadith}
+            onStudy={onStudy}
           />
         </SwipeCard>
       )}
@@ -300,12 +306,14 @@ function DhikrCard({
   onTap,
   onReset,
   onOpenHadith,
+  onStudy,
 }: {
   dhikr: Dhikr;
   count: number;
   onTap: () => void;
   onReset: () => void;
   onOpenHadith: AdhkarScreenProps['onOpenHadith'];
+  onStudy?: (id: string) => void;
 }) {
   const { t, language, surahName } = useTranslation();
   const colors = useColors();
@@ -314,6 +322,17 @@ function DhikrCard({
   const [showChain, setShowChain] = useState(false);
 
   const complete = count >= dhikr.count;
+  // Learnable once its text is here: Quran ayahs, or a hadith short enough to learn.
+  const studyId =
+    state.status !== 'ready'
+      ? null
+      : dhikr.source.kind === 'quran'
+        ? dhikr.source.from === dhikr.source.to
+          ? `${dhikr.source.surah}:${dhikr.source.from}`
+          : `dua:${dhikr.source.surah}:${dhikr.source.from}-${dhikr.source.to}`
+        : state.content.kind === 'hadith' && isShortHadith(state.content.hadith.arabic)
+          ? hadithStudyId(dhikr.source.collection, dhikr.source.book, dhikr.source.number)
+          : null;
   const title = language === 'en' ? dhikr.titleEn : dhikr.titleRu;
   const countNote = language === 'en' ? dhikr.countNoteEn : dhikr.countNoteRu;
   const source = dhikr.source;
@@ -414,6 +433,18 @@ function DhikrCard({
           {body}
         </Pressable>
         <View style={styles.links}>
+          {studyId && onStudy && (
+            <Pressable
+              onPress={() => onStudy(studyId)}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
+            >
+              <Feather name="target" size={13} color={colors.accent} />
+              <Text style={[styles.linkText, styles.learn, { color: colors.accent }]}>
+                {t('study.learn')}
+              </Text>
+            </Pressable>
+          )}
           {source.kind === 'hadith' && (
             <LinkButton
               label={t('adhkar.openSource')}
@@ -561,6 +592,7 @@ const styles = StyleSheet.create({
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.md, marginTop: spacing.sm },
   link: { flexDirection: 'row', alignItems: 'center', columnGap: 5, minHeight: 36 },
   linkText: { fontSize: 13 },
+  learn: { fontWeight: '600' },
   counterRow: {
     flexDirection: 'row',
     alignItems: 'center',

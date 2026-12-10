@@ -15,13 +15,14 @@ interface DhikrScreenProps {
   /** Set when something opened this tab for a purpose (Today line, a reminder). */
   request?: { mode: DhikrMode; category?: AdhkarCategoryId; nonce: number };
   onOpenHadith: (collection: HadithCollection['id'], book: number, number: number) => void;
+  onStudy: (id: string) => void;
 }
 
 /**
  * The Dhikr tab: the tasbih, and the adhkar of the day. Two quiet words at the
  * top switch between them; both keep their place while the other is open.
  */
-export function DhikrScreen({ request, onOpenHadith }: DhikrScreenProps) {
+export function DhikrScreen({ request, onOpenHadith, onStudy }: DhikrScreenProps) {
   const { t } = useTranslation();
   const colors = useColors();
   const edges = useScreenEdges();
@@ -72,6 +73,7 @@ export function DhikrScreen({ request, onOpenHadith }: DhikrScreenProps) {
           key={request?.nonce ?? 0}
           initialCategory={request?.category}
           onOpenHadith={onOpenHadith}
+          onStudy={onStudy}
           embedded
         />
       </View>
