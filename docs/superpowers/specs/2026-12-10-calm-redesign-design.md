@@ -1,6 +1,6 @@
 # Calm redesign: bottom navigation, tasbih, gestures
 
-Status: draft, waiting for Nursultan's approval.
+Status: approved by Nursultan (2026-12-10), with visual direction: minimalism + flat design, light skeuomorphism only where it is thought through (calm, not overdone).
 
 ## Intent
 
@@ -78,6 +78,10 @@ Two modes at the top, quiet segmented text: **Тасбих · Азкары**.
   larger than now. Russian: system font, regular weight, generous line height.
 - Colours: existing soft palettes (light, sepia, dark, night) with lower contrast
   between surfaces; one accent green; no shadows, hairlines only.
+- Skeuomorphism, lightly: tasbih beads with a soft rounded fill, a card that lifts and
+  tilts slightly under the finger. Everything else flat.
+- Swiping between tabs is dropped: it would fight the tasbih and rating gestures. Tabs
+  change by tap.
 - Icons: Feather, one stroke weight, used only where they carry meaning.
 - Motion: short (150–250 ms) and calm; respects reduce motion.
 
