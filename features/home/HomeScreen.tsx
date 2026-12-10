@@ -20,8 +20,8 @@ interface HomeScreenProps {
   onContinueReading: () => void;
   /** Opens memorization. */
   onOpenHifz: () => void;
-  /** Ayahs to review today and never-learned ayahs, for the row's subtitle. */
-  hifzCounts: { due: number; fresh: number };
+  /** Ayahs to review today and ayahs already learned, for the row's subtitle. */
+  hifzCounts: { due: number; learned: number };
   onOpenSurahList: () => void;
   onOpenSettings: () => void;
 }
@@ -93,7 +93,7 @@ export function HomeScreen({
           <View style={styles.rowText}>
             <Text style={[styles.linkText, { color: colors.textPrimary }]}>{t('home.hifz')}</Text>
             <Text style={[styles.surahMeta, { color: colors.textSecondary }]}>
-              {t('home.hifzMeta', { due: hifzCounts.due, fresh: hifzCounts.fresh })}
+              {t('home.hifzMeta', { due: hifzCounts.due, learned: hifzCounts.learned })}
             </Text>
           </View>
           <Feather name="chevron-right" size={iconSize.navigation} color={colors.textSecondary} />

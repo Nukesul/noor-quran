@@ -15,7 +15,7 @@ import { useHifzProgress } from './hooks/useHifzProgress';
 import { useReadingProgress } from './hooks/useReadingProgress';
 import { LanguageProvider } from './locales';
 import { SURAH_INDEX } from './constants/surahIndex';
-import { dueIds, newIds } from './services/hifz/queue';
+import { dueIds } from './services/hifz/queue';
 import { dayNumber } from './services/hifz/schedule';
 import { ThemeProvider, useTheme } from './theme';
 
@@ -46,10 +46,11 @@ type Screen =
     };
 
 /**
- * The surah memorization is built on for now. Al-Falaq: five short ayahs, so a
- * whole surah can be learned in a few days and the review loop seen working.
+ * Surahs offered for memorization: Al-Fatihah and the short surahs at the end of
+ * the Quran, where people usually start. Progress is stored per ayah, so more
+ * surahs can be added here without touching storage.
  */
-const HIFZ_SURAH = 113;
+const HIFZ_SURAHS: readonly number[] = [1, 114, 113, 112, 111, 110, 109, 108, 107, 106, 105];
 
 /** Opening a surah fresh always starts at its first ayah. */
 const FIRST_AYAH = 1;
@@ -80,10 +81,14 @@ function AppContent() {
   const { position, isReady, updatePosition } = useReadingProgress();
 
   const hifz = useHifzProgress();
-  const hifzSurah = SURAH_INDEX[HIFZ_SURAH - 1];
+  const today = dayNumber(new Date());
   const hifzCounts = {
-    due: dueIds(hifz.progress, HIFZ_SURAH, hifzSurah.versesCount, dayNumber(new Date())).length,
-    fresh: newIds(hifz.progress, HIFZ_SURAH, hifzSurah.versesCount).length,
+    due: HIFZ_SURAHS.reduce(
+      (sum, number) =>
+        sum + dueIds(hifz.progress, number, SURAH_INDEX[number - 1].versesCount, today).length,
+      0,
+    ),
+    learned: Object.keys(hifz.progress).length,
   };
 
   /** Resuming keeps the saved ayah; opening from the list starts at the top. */
@@ -201,7 +206,7 @@ function AppContent() {
 
                 {screen.name === 'hifz' && hifz.isReady && (
                   <HifzScreen
-                    surahNumber={HIFZ_SURAH}
+                    surahNumbers={HIFZ_SURAHS}
                     progress={hifz.progress}
                     onRate={hifz.rate}
                     onBack={openHome}

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SURAH_INDEX } from '../../constants/surahIndex';
@@ -15,7 +15,8 @@ import { ActionButton } from './ActionButton';
 import { HifzSessionScreen } from './HifzSessionScreen';
 
 interface HifzScreenProps {
-  surahNumber: number;
+  /** Surahs that can be chosen, in the order shown. */
+  surahNumbers: readonly number[];
   progress: HifzProgressMap;
   onRate: (verseId: string, rating: Rating) => void;
   onBack: () => void;
@@ -28,7 +29,8 @@ interface HifzScreenProps {
  * progress underneath, and a queue recomputed on every render would reshuffle
  * the cards while someone is in the middle of them.
  */
-export function HifzScreen({ surahNumber, progress, onRate, onBack }: HifzScreenProps) {
+export function HifzScreen({ surahNumbers, progress, onRate, onBack }: HifzScreenProps) {
+  const [surahNumber, setSurahNumber] = useState(surahNumbers[0]);
   const { t, surahName } = useTranslation();
   const colors = useColors();
   const { editions } = useQuranTranslation();
@@ -53,7 +55,10 @@ export function HifzScreen({ surahNumber, progress, onRate, onBack }: HifzScreen
     [progress, summary, today],
   );
 
-  if (session && surah) {
+  // useSurah keeps the previous surah until the next one arrives.
+  const isLoaded = surah?.number === summary.number;
+
+  if (session && surah && isLoaded) {
     const byId = new Map(surah.verses.map((verse) => [verse.id, verse]));
     const queue = session.ids.flatMap((id) => {
       const verse = byId.get(id);
@@ -86,13 +91,46 @@ export function HifzScreen({ surahNumber, progress, onRate, onBack }: HifzScreen
           {surahName(summary)} · {summary.arabicName}
         </Text>
 
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.chipScroll}
+          contentContainerStyle={styles.chips}
+        >
+          {surahNumbers.map((number) => {
+            const item = SURAH_INDEX[number - 1];
+            const active = number === summary.number;
+
+            return (
+              <Pressable
+                key={number}
+                onPress={() => setSurahNumber(number)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                style={({ pressed }) => [
+                  styles.chip,
+                  {
+                    borderColor: active ? colors.textPrimary : colors.divider,
+                    backgroundColor: active ? colors.verseSelected : 'transparent',
+                  },
+                  pressed && { opacity: 0.6 },
+                ]}
+              >
+                <Text style={[styles.chipText, { color: colors.textPrimary }]}>
+                  {number} · {surahName(item)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
         <View style={styles.stats}>
           <Stat label={t('hifz.review')} value={counts.review} />
           <Stat label={t('hifz.new')} value={counts.fresh} />
           <Stat label={t('hifz.learned')} value={counts.learned} />
         </View>
 
-        {error && !surah ? (
+        {error && !isLoaded ? (
           <View style={styles.error}>
             <Text style={[styles.note, { color: colors.textSecondary }]}>
               {t('hifz.loadError')}
@@ -111,7 +149,7 @@ export function HifzScreen({ surahNumber, progress, onRate, onBack }: HifzScreen
           <ActionButton
             variant="primary"
             label={t('hifz.start')}
-            disabled={!surah}
+            disabled={!isLoaded}
             onPress={() => {
               const ids = buildQueue(progress, summary.number, summary.versesCount, today);
               setSession({
@@ -155,6 +193,16 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
     marginBottom: spacing.xxl,
   },
+  chipScroll: { flexGrow: 0, marginHorizontal: -screenPadding, marginBottom: spacing.xl },
+  chips: { paddingHorizontal: screenPadding, columnGap: spacing.sm },
+  chip: {
+    minHeight: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    paddingHorizontal: spacing.md,
+    justifyContent: 'center',
+  },
+  chipText: { fontSize: 16, lineHeight: 22 },
   stats: {
     flexDirection: 'row',
     columnGap: spacing.lg,

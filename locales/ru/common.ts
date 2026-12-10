@@ -72,7 +72,7 @@ export const ru: LanguagePack = {
 
     'home.hifz': 'Заучивание',
     'home.hifzA11y': 'Открыть заучивание',
-    'home.hifzMeta': 'Повторить: {due} · новых: {fresh}',
+    'home.hifzMeta': 'Повторить: {due} · в памяти: {learned}',
     'hifz.back': 'Назад',
     'hifz.review': 'На повторение',
     'hifz.new': 'Новых аятов',

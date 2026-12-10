@@ -73,7 +73,7 @@ export const ky: LanguagePack = {
 
     'home.hifz': 'Жаттоо',
     'home.hifzA11y': 'Жаттоону ачуу',
-    'home.hifzMeta': 'Кайталоо: {due} · жаңы: {fresh}',
+    'home.hifzMeta': 'Кайталоо: {due} · эсте: {learned}',
     'hifz.back': 'Артка',
     'hifz.review': 'Кайталоо керек',
     'hifz.new': 'Жаңы аяттар',

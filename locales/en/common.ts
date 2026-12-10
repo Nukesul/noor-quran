@@ -66,7 +66,7 @@ export const en: LanguagePack = {
 
     'home.hifz': 'Memorization',
     'home.hifzA11y': 'Open memorization',
-    'home.hifzMeta': 'To review: {due} · new: {fresh}',
+    'home.hifzMeta': 'To review: {due} · learned: {learned}',
     'hifz.back': 'Back',
     'hifz.review': 'To review',
     'hifz.new': 'New ayahs',
