@@ -162,6 +162,7 @@ export const ru: LanguagePack = {
     'home.adhkar': 'Азкары',
     'home.adhkarMeta': '{category} · {done} из {total}',
     'home.hadithOfDay': 'Хадис дня',
+    'home.today': 'Сегодня',
     'reminders.title': 'Напоминания',
     'reminders.morning': 'Утренние азкары',
     'reminders.evening': 'Вечерние азкары',

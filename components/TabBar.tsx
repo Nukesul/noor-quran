@@ -26,7 +26,16 @@ export function useScreenEdges(): Edge[] {
 }
 
 /** Four sections, always one tap away. Flat: a hairline, icons, the accent on the open one. */
-export function TabBar({ tab, onChange }: { tab: Tab; onChange: (tab: Tab) => void }) {
+export function TabBar({
+  tab,
+  onChange,
+  dots,
+}: {
+  tab: Tab;
+  onChange: (tab: Tab) => void;
+  /** A small accent dot: something waits there (e.g. ayahs due for review). */
+  dots?: Partial<Record<Tab, boolean>>;
+}) {
   const { t } = useTranslation();
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -58,7 +67,17 @@ export function TabBar({ tab, onChange }: { tab: Tab; onChange: (tab: Tab) => vo
             accessibilityLabel={t(LABEL[item])}
             style={({ pressed }) => [styles.item, pressed && { opacity: 0.6 }]}
           >
-            <TabIcon tab={item} color={color} />
+            <View>
+              <TabIcon tab={item} color={color} />
+              {dots?.[item] && (
+                <View
+                  style={[
+                    styles.dot,
+                    { backgroundColor: colors.accent, borderColor: colors.background },
+                  ]}
+                />
+              )}
+            </View>
             <Text style={[styles.label, { color }, active && styles.labelActive]}>
               {t(LABEL[item])}
             </Text>
@@ -115,6 +134,15 @@ const styles = StyleSheet.create({
   item: { flex: 1, alignItems: 'center', justifyContent: 'center', rowGap: 3, minHeight: 48 },
   label: { fontSize: 11, lineHeight: 14, letterSpacing: 0.1 },
   labelActive: { fontWeight: '600' },
+  dot: {
+    position: 'absolute',
+    right: -5,
+    top: -2,
+    width: 9,
+    height: 9,
+    borderRadius: 4.5,
+    borderWidth: 1.5,
+  },
   beads: { width: 22, height: 22 },
   bead: { position: 'absolute', width: 4, height: 4, borderRadius: 2 },
   tassel: { position: 'absolute', left: 10.25, top: 18, width: 1.5, height: 4, borderRadius: 1 },

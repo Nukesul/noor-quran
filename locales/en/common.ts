@@ -155,6 +155,7 @@ export const en: LanguagePack = {
     'home.adhkar': 'Adhkar',
     'home.adhkarMeta': '{category} · {done} of {total}',
     'home.hadithOfDay': 'Hadith of the day',
+    'home.today': 'Today',
     'reminders.title': 'Reminders',
     'reminders.morning': 'Morning adhkar',
     'reminders.evening': 'Evening adhkar',

@@ -72,10 +72,8 @@ function AppContent() {
 
   const hifz = useHifzProgress();
   const today = dayNumber(new Date());
-  const hifzCounts = {
-    due: Object.values(hifz.progress).filter((entry) => isDue(entry, today)).length,
-    learned: Object.keys(hifz.progress).length,
-  };
+  // A quiet dot on the Memorize tab when something is due today.
+  const hifzDue = Object.values(hifz.progress).some((entry) => isDue(entry, today));
 
   const go = useCallback((next: Screen) => {
     setScreen(next);
@@ -180,17 +178,11 @@ function AppContent() {
       <HomeScreen
         position={position}
         onContinueReading={continueReading}
-        onOpenHifz={() => goTab('hifz')}
-        hifzCounts={hifzCounts}
         onOpenSurahList={() => go({ name: 'surahList', back: tabScreen })}
         onOpenSettings={() => go({ name: 'settings', back: tabScreen })}
         onOpenBookmarks={() => go({ name: 'bookmarks', back: tabScreen })}
-        onOpenHadith={() => goTab('hadith')}
         onOpenSearch={() => go({ name: 'search', back: tabScreen })}
-        onOpenAdhkar={() => openDhikr({ mode: 'adhkar' })}
-        onOpenHadithAt={(collection, book, number) =>
-          openHadithAt(tabScreen, collection, book, number)
-        }
+        onOpenToday={() => openDhikr({ mode: 'adhkar' })}
       />
     ),
     dhikr: () => (
@@ -248,7 +240,7 @@ function AppContent() {
 
                     {!onTab && <View style={styles.fill}>{renderPushed()}</View>}
 
-                    {onTab && <TabBar tab={tab} onChange={goTab} />}
+                    {onTab && <TabBar tab={tab} onChange={goTab} dots={{ hifz: hifzDue }} />}
                   </View>
                 )}
               </MemoTextsProvider>

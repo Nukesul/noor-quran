@@ -183,6 +183,7 @@ export interface AppStrings {
   'home.adhkar': string;
   'home.adhkarMeta': string;
   'home.hadithOfDay': string;
+  'home.today': string;
   'reminders.title': string;
   'reminders.morning': string;
   'reminders.evening': string;

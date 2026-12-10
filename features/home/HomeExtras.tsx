@@ -20,8 +20,8 @@ const CATEGORY_LABEL: Record<string, TranslationKey> = {
   day: 'adhkar.cat.day',
 };
 
-/** The adhkar for this hour of the day, and how many are done today. */
-export function AdhkarCard({ onOpen }: { onOpen: () => void }) {
+/** One quiet line: today's adhkar for this hour, and how many are done. */
+export function TodayLine({ onOpen }: { onOpen: () => void }) {
   const { t } = useTranslation();
   const colors = useColors();
   const today = dayNumber(new Date());
@@ -52,35 +52,22 @@ export function AdhkarCard({ onOpen }: { onOpen: () => void }) {
       onPress={onOpen}
       android_ripple={null}
       accessibilityRole="button"
-      accessibilityLabel={t('home.adhkar')}
-      style={({ pressed }) => [
-        styles.card,
-        { backgroundColor: colors.verseSelected },
-        pressed && styles.pressed,
-      ]}
+      accessibilityLabel={`${t('home.today')}: ${t(CATEGORY_LABEL[category.id] ?? 'adhkar.cat.day')}`}
+      style={({ pressed }) => [styles.today, pressed && styles.pressed]}
     >
-      <View style={styles.head}>
-        <View style={[styles.icon, { backgroundColor: colors.accentSoft }]}>
-          <Feather name={complete ? 'check' : category.icon} size={20} color={colors.accent} />
-        </View>
-        <View style={styles.text}>
-          <Text style={[styles.title, { color: colors.textPrimary }]}>{t('home.adhkar')}</Text>
-          <Text
-            style={[
-              styles.meta,
-              { color: complete ? colors.accent : colors.textSecondary },
-              complete && styles.emphasis,
-            ]}
-          >
-            {t('home.adhkarMeta', {
-              category: t(CATEGORY_LABEL[category.id] ?? 'adhkar.cat.day'),
-              done,
-              total,
-            })}
-          </Text>
-        </View>
-        <Feather name="chevron-right" size={iconSize.navigation} color={colors.textSecondary} />
+      <View style={[styles.icon, { backgroundColor: colors.surface }]}>
+        <Feather name={complete ? 'check' : category.icon} size={18} color={colors.accent} />
       </View>
+      <Text style={[styles.todayText, { color: colors.textSecondary }]} numberOfLines={1}>
+        <Text style={{ color: colors.textPrimary }}>{t('home.today')}</Text>
+        {'  ·  '}
+        {t('home.adhkarMeta', {
+          category: t(CATEGORY_LABEL[category.id] ?? 'adhkar.cat.day'),
+          done,
+          total,
+        })}
+      </Text>
+      <Feather name="chevron-right" size={iconSize.navigation} color={colors.textSecondary} />
     </Pressable>
   );
 }
@@ -141,9 +128,17 @@ export function DailyHadithCard({
 
 const styles = StyleSheet.create({
   card: { borderRadius: 20, padding: spacing.lg, marginBottom: spacing.md },
+  today: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: spacing.md,
+    minHeight: 56,
+    paddingHorizontal: spacing.sm,
+  },
+  todayText: { flex: 1, fontSize: 16, lineHeight: 22 },
   pressed: { opacity: pressedOpacity + 0.4 },
   head: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.md },
-  icon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1 },
   title: { fontSize: 20, lineHeight: 26, fontWeight: '600' },
   meta: { fontSize: 15, lineHeight: 21 },

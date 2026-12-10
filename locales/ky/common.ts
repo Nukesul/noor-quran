@@ -163,6 +163,7 @@ export const ky: LanguagePack = {
     'home.adhkar': 'Зикирлер',
     'home.adhkarMeta': '{category} · {total} ичинен {done}',
     'home.hadithOfDay': 'Күндүн хадиси',
+    'home.today': 'Бүгүн',
     'reminders.title': 'Эскертмелер',
     'reminders.morning': 'Эртеңки зикирлер',
     'reminders.evening': 'Кечки зикирлер',
