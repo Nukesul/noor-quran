@@ -2,7 +2,7 @@
 
 ## Version
 
-v0.2 Dark Mode & Search
+v0.4 Calm redesign (tabs, tasbih, adhkar, reminders)
 
 ---
 
@@ -28,6 +28,13 @@ Foundation → Reader
 - [x] Surah list search — by number, transliteration, Arabic name, translated
       name
 - [x] Settings — theme mode selector (System / Light / Dark)
+- [x] Calm redesign (Dec 2026): bottom tabs Коран · Зикр · Хадисы · Заучивание;
+      Arabic in Amiri Quran; tasbih (bead ring, tap/swipe down, swipe to change,
+      hold to reset + undo); known dhikr as verified slices of their hadiths
+      (`npm run verify:dhikr`); prophets' supplications from the Quran source;
+      adhkar as a one-card pager; swipe-to-rate memorization with undo;
+      local reminders (expo-notifications); hadith of the day.
+      Unit tests: `npm test` (node:test). Spec and plan in docs/superpowers/.
 - [x] app.json — userInterfaceStyle set to "automatic" for native dark mode
 
 ---

@@ -203,7 +203,9 @@ export function HifzScreen({
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.titleRow}>
-          <Text style={[styles.title, { color: colors.textPrimary }]}>{t('home.hifz')}</Text>
+          <Text style={[styles.title, !onBack && styles.titleRoot, { color: colors.textPrimary }]}>
+            {t('home.hifz')}
+          </Text>
           {streak > 0 && (
             <View
               style={[styles.streak, { backgroundColor: colors.accentSoft }]}
@@ -492,6 +494,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   title: { ...typography.surahName },
+  // At the root of the tab there is no back button above the title to give it air.
+  titleRoot: { marginTop: spacing.lg },
   streak: {
     flexDirection: 'row',
     alignItems: 'center',
