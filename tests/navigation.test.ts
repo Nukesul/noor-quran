@@ -21,12 +21,24 @@ test('back from the Quran tab leaves the app', () => {
 test('back inside a hadith book goes up to the collection', () => {
   const hadithTab: Screen = { name: 'tab', tab: 'hadith' };
   const book: Screen = { name: 'hadith', collectionId: 'bukhari', book: 80, back: hadithTab };
-  assert.deepEqual(backFrom(book), { name: 'hadith', collectionId: 'bukhari', book: undefined, back: hadithTab });
+  assert.deepEqual(backFrom(book), {
+    name: 'hadith',
+    collectionId: 'bukhari',
+    book: undefined,
+    back: hadithTab,
+  });
 });
 
 test('a hadith opened directly goes straight back', () => {
   const dhikr: Screen = { name: 'tab', tab: 'dhikr' };
-  const opened: Screen = { name: 'hadith', collectionId: 'bukhari', book: 80, focus: 6306, direct: true, back: dhikr };
+  const opened: Screen = {
+    name: 'hadith',
+    collectionId: 'bukhari',
+    book: 80,
+    focus: 6306,
+    direct: true,
+    back: dhikr,
+  };
   assert.deepEqual(backFrom(opened), dhikr);
 });
 

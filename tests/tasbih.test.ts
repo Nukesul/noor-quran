@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { increment, milestone, wrapIndex, type TasbihCounts } from '../services/dhikr/tasbihLogic.ts';
+import {
+  increment,
+  milestone,
+  wrapIndex,
+  type TasbihCounts,
+} from '../services/dhikr/tasbihLogic.ts';
 
 test('counting adds one to today and to the total', () => {
   const next = increment({}, 'subhanallah', 100);
@@ -10,7 +15,11 @@ test('counting adds one to today and to the total', () => {
 
 test('a new day starts today from zero and keeps the total', () => {
   const before: TasbihCounts = { subhanallah: { today: 40, day: 99, total: 500 } };
-  assert.deepEqual(increment(before, 'subhanallah', 100).subhanallah, { today: 1, day: 100, total: 501 });
+  assert.deepEqual(increment(before, 'subhanallah', 100).subhanallah, {
+    today: 1,
+    day: 100,
+    total: 501,
+  });
 });
 
 test('forty quick counts give forty', () => {
