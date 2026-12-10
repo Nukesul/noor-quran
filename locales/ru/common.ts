@@ -75,7 +75,7 @@ export const ru: LanguagePack = {
     'home.hifzMeta': 'Повторить: {due} · в памяти: {learned}',
     'hifz.back': 'Назад',
     'hifz.review': 'На повторение',
-    'hifz.new': 'Новых аятов',
+    'hifz.new': 'Новых в сессии',
     'hifz.learned': 'В памяти',
     'hifz.start': 'Начать',
     'hifz.nothingToday': 'На сегодня всё. Возвращайтесь завтра.',
@@ -99,6 +99,11 @@ export const ru: LanguagePack = {
     'hifz.doneTitle': 'Готово на сегодня',
     'hifz.doneSummary': 'Пройдено аятов: {count}',
     'hifz.close': 'Закрыть',
+    'surahList.filterAll': 'Все',
+    'surahList.filterMeccan': 'Мекканские',
+    'surahList.filterMedinan': 'Мединские',
+    'hifz.newPerSession': 'Новых за сессию',
+    'hifz.heard': 'Прослушано: {n}',
   },
 
   /** Three forms: 1 аят / 2 аята / 5 аятов, with 11–14 taking the last. */

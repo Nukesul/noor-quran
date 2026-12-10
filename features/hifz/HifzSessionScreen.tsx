@@ -155,8 +155,6 @@ export function HifzSessionScreen({
     ],
   };
 
-  const canAdvanceFromListen = audio.hasFinished || audio.failed;
-
   return (
     <SafeAreaView
       style={[styles.container, { backgroundColor: colors.background }]}
@@ -221,6 +219,12 @@ export function HifzSessionScreen({
           </Text>
         )}
 
+        {step !== 'recall' && !audio.failed && (
+          <Text style={[styles.note, { color: colors.textSecondary }]}>
+            {t('hifz.heard', { n: audio.playCount })}
+          </Text>
+        )}
+
         {step === 'listen' && (
           <>
             <ActionButton
@@ -231,7 +235,6 @@ export function HifzSessionScreen({
             <ActionButton
               label={t('hifz.next')}
               variant="primary"
-              disabled={!canAdvanceFromListen}
               onPress={() => {
                 audio.stop();
                 setStep('repeat');

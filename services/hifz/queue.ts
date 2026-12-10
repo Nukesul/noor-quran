@@ -1,8 +1,9 @@
 import type { HifzProgressMap } from './hifzStorage';
 import { isDue } from './schedule';
 
-/** How many never-learned ayahs one session adds after the reviews. */
-export const NEW_PER_SESSION = 3;
+/** Choices for how many never-learned ayahs one session adds after the reviews. */
+export const NEW_PER_SESSION_OPTIONS = [3, 5, 10] as const;
+export const DEFAULT_NEW_PER_SESSION = NEW_PER_SESSION_OPTIONS[0];
 
 /** Canonical ayah id, e.g. "113:1". */
 export function verseId(surahNumber: number, ayahNumber: number): string {
@@ -50,9 +51,10 @@ export function buildQueue(
   surahNumber: number,
   versesCount: number,
   today: number,
+  newCount: number = DEFAULT_NEW_PER_SESSION,
 ): string[] {
   return [
     ...dueIds(progress, surahNumber, versesCount, today),
-    ...newIds(progress, surahNumber, versesCount).slice(0, NEW_PER_SESSION),
+    ...newIds(progress, surahNumber, versesCount).slice(0, newCount),
   ];
 }

@@ -124,6 +124,11 @@ export interface AppStrings {
   'hifz.doneTitle': string;
   'hifz.doneSummary': string;
   'hifz.close': string;
+  'surahList.filterAll': string;
+  'surahList.filterMeccan': string;
+  'surahList.filterMedinan': string;
+  'hifz.newPerSession': string;
+  'hifz.heard': string;
 }
 
 export type TranslationKey = keyof AppStrings;

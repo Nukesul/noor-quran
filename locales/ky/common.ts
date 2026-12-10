@@ -76,7 +76,7 @@ export const ky: LanguagePack = {
     'home.hifzMeta': 'Кайталоо: {due} · эсте: {learned}',
     'hifz.back': 'Артка',
     'hifz.review': 'Кайталоо керек',
-    'hifz.new': 'Жаңы аяттар',
+    'hifz.new': 'Бул сессияда жаңы',
     'hifz.learned': 'Эсте',
     'hifz.start': 'Баштоо',
     'hifz.nothingToday': 'Бүгүнкү иш бүттү. Эртең кайра келиңиз.',
@@ -100,6 +100,11 @@ export const ky: LanguagePack = {
     'hifz.doneTitle': 'Бүгүнкү иш бүттү',
     'hifz.doneSummary': 'Өтүлгөн аяттар: {count}',
     'hifz.close': 'Жабуу',
+    'surahList.filterAll': 'Баары',
+    'surahList.filterMeccan': 'Мекке',
+    'surahList.filterMedinan': 'Медине',
+    'hifz.newPerSession': 'Бир сессияда жаңы',
+    'hifz.heard': 'Угулду: {n}',
   },
 
   /** Kyrgyz nouns take no plural ending after a numeral: 1 аят, 7 аят. */

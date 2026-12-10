@@ -37,16 +37,25 @@ interface SurahListScreenProps {
  * translated name — so typing "2", "Al-Baqarah", "البقرة", or "Корова" all
  * find surah 2.
  */
+type Filter = 'all' | 'meccan' | 'medinan';
+
+const FILTERS: readonly Filter[] = ['all', 'meccan', 'medinan'];
+
 export function SurahListScreen({ onSelectSurah, onBack }: SurahListScreenProps) {
   const { t } = useTranslation();
   const colors = useColors();
   const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
 
   const filtered = useMemo(() => {
     const trimmed = query.trim().toLowerCase();
-    if (!trimmed) return SURAH_INDEX;
+    const pool =
+      filter === 'all'
+        ? SURAH_INDEX
+        : SURAH_INDEX.filter((surah) => surah.revelationPlace === filter);
+    if (!trimmed) return pool;
 
-    return SURAH_INDEX.filter((surah) => {
+    return pool.filter((surah) => {
       // By number — exact or prefix match.
       if (String(surah.number).startsWith(trimmed)) return true;
       // By transliteration (Latin).
@@ -57,7 +66,7 @@ export function SurahListScreen({ onSelectSurah, onBack }: SurahListScreenProps)
       if (surah.translatedName.toLowerCase().includes(trimmed)) return true;
       return false;
     });
-  }, [query]);
+  }, [query, filter]);
 
   const renderItem: ListRenderItem<SurahSummary> = useCallback(
     ({ item }) => <SurahListItem surah={item} onSelect={onSelectSurah} />,
@@ -109,6 +118,37 @@ export function SurahListScreen({ onSelectSurah, onBack }: SurahListScreenProps)
                 </Pressable>
               )}
             </View>
+
+            <View style={styles.filters}>
+              {FILTERS.map((option) => {
+                const active = option === filter;
+                const label =
+                  option === 'all'
+                    ? t('surahList.filterAll')
+                    : option === 'meccan'
+                      ? t('surahList.filterMeccan')
+                      : t('surahList.filterMedinan');
+
+                return (
+                  <Pressable
+                    key={option}
+                    onPress={() => setFilter(option)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    style={({ pressed }) => [
+                      styles.filter,
+                      {
+                        borderColor: active ? colors.textPrimary : colors.divider,
+                        backgroundColor: active ? colors.verseSelected : 'transparent',
+                      },
+                      pressed && { opacity: 0.6 },
+                    ]}
+                  >
+                    <Text style={[styles.filterText, { color: colors.textPrimary }]}>{label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
         }
         ItemSeparatorComponent={() => (
@@ -151,6 +191,22 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: spacing.md,
     height: 44,
+  },
+  filters: {
+    flexDirection: 'row',
+    columnGap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  filter: {
+    minHeight: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    paddingHorizontal: spacing.md,
+    justifyContent: 'center',
+  },
+  filterText: {
+    fontSize: 15,
+    lineHeight: 20,
   },
   searchInput: {
     flex: 1,

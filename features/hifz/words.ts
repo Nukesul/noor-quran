@@ -35,12 +35,16 @@ export function splitWords(arabic: string): string[] {
 /**
  * Which words are hidden in Recall.
  *
- * The first word stays as a cue — starting is where most people stall — and the
- * rest are hidden. A one-word ayah has nothing to spare, so it is hidden whole;
+ * The opening words stay as a cue — starting is where most people stall — and
+ * the rest are hidden. A long ayah keeps more of its start, because hiding
+ * nearly everything of a twenty-word ayah is a test of the whole at once rather
+ * than of recall. A one-word ayah has nothing to spare, so it is hidden whole;
  * otherwise there would be nothing to recall.
  */
 export function wordsToHide(wordCount: number): number[] {
   if (wordCount <= 1) return wordCount === 1 ? [0] : [];
 
-  return Array.from({ length: wordCount - 1 }, (_, index) => index + 1);
+  const kept = wordCount >= 12 ? 3 : wordCount >= 7 ? 2 : 1;
+
+  return Array.from({ length: wordCount - kept }, (_, index) => index + kept);
 }

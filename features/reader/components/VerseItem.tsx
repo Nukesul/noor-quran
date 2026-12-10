@@ -102,7 +102,15 @@ function VerseItemComponent({
 
           <Text style={[styles.arabic, arabic, { color: colors.textPrimary }]}>{verse.arabic}</Text>
 
-          <Text style={[styles.translation, translation, { color: colors.textSecondary }]}>
+          <Text
+            style={[
+              styles.translation,
+              translation,
+              // Darker than the labels around it: the translation is read, not
+              // glanced at, and secondary grey tired the eye over a whole surah.
+              { color: colors.textPrimary, opacity: 0.8 },
+            ]}
+          >
             {verse.translation}
           </Text>
         </Pressable>
@@ -149,7 +157,7 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm,
   },
   numberText: {
     ...typography.verseNumber,
@@ -161,6 +169,6 @@ const styles = StyleSheet.create({
   },
   translation: {
     ...typography.translation,
-    marginTop: spacing.md + spacing.xs,
+    marginTop: spacing.md,
   },
 });

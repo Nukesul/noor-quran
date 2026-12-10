@@ -25,6 +25,8 @@ export interface AyahAudio {
   isPlaying: boolean;
   /** True once the current ayah has played to the end at least once. */
   hasFinished: boolean;
+  /** How many times the current ayah has played to the end. */
+  playCount: number;
   /** No source answered. The card must stay completable without sound. */
   failed: boolean;
   /** Plays from the start. Waits for the audio to load if it has not yet. */
@@ -44,7 +46,7 @@ export function useAyahAudio(surahNumber: number, ayahNumber: number): AyahAudio
 
   const [sourceIndex, setSourceIndex] = useState(0);
   const [failed, setFailed] = useState(false);
-  const [hasFinished, setHasFinished] = useState(false);
+  const [playCount, setPlayCount] = useState(0);
 
   // Set when play() is asked for before the audio has loaded.
   const playWhenLoaded = useRef(false);
@@ -58,7 +60,7 @@ export function useAyahAudio(surahNumber: number, ayahNumber: number): AyahAudio
   useEffect(() => {
     setSourceIndex(0);
     setFailed(false);
-    setHasFinished(false);
+    setPlayCount(0);
     playWhenLoaded.current = false;
   }, [surahNumber, ayahNumber]);
 
@@ -94,7 +96,7 @@ export function useAyahAudio(surahNumber: number, ayahNumber: number): AyahAudio
   }, [status.isLoaded, player]);
 
   useEffect(() => {
-    if (status.didJustFinish) setHasFinished(true);
+    if (status.didJustFinish) setPlayCount((count) => count + 1);
   }, [status.didJustFinish]);
 
   const play = useCallback(() => {
@@ -117,5 +119,5 @@ export function useAyahAudio(surahNumber: number, ayahNumber: number): AyahAudio
     }
   }, [player]);
 
-  return { isPlaying: status.playing, hasFinished, failed, play, stop };
+  return { isPlaying: status.playing, hasFinished: playCount > 0, playCount, failed, play, stop };
 }

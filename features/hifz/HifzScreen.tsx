@@ -8,7 +8,13 @@ import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
 import { useSurah } from '../../hooks/useSurah';
 import { useTranslation } from '../../locales';
 import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
-import { buildQueue, dueIds, newIds } from '../../services/hifz/queue';
+import {
+  buildQueue,
+  DEFAULT_NEW_PER_SESSION,
+  dueIds,
+  NEW_PER_SESSION_OPTIONS,
+  newIds,
+} from '../../services/hifz/queue';
 import { dayNumber, type Rating } from '../../services/hifz/schedule';
 import { screenPadding, spacing, typography, useColors } from '../../theme';
 import { ActionButton } from './ActionButton';
@@ -31,6 +37,7 @@ interface HifzScreenProps {
  */
 export function HifzScreen({ surahNumbers, progress, onRate, onBack }: HifzScreenProps) {
   const [surahNumber, setSurahNumber] = useState(surahNumbers[0]);
+  const [newCount, setNewCount] = useState<number>(DEFAULT_NEW_PER_SESSION);
   const { t, surahName } = useTranslation();
   const colors = useColors();
   const { editions } = useQuranTranslation();
@@ -126,8 +133,36 @@ export function HifzScreen({ surahNumbers, progress, onRate, onBack }: HifzScree
 
         <View style={styles.stats}>
           <Stat label={t('hifz.review')} value={counts.review} />
-          <Stat label={t('hifz.new')} value={counts.fresh} />
+          <Stat label={t('hifz.new')} value={Math.min(counts.fresh, newCount)} />
           <Stat label={t('hifz.learned')} value={counts.learned} />
+        </View>
+
+        <Text style={[styles.optionLabel, { color: colors.textSecondary }]}>
+          {t('hifz.newPerSession')}
+        </Text>
+        <View style={styles.options}>
+          {NEW_PER_SESSION_OPTIONS.map((option) => {
+            const active = option === newCount;
+
+            return (
+              <Pressable
+                key={option}
+                onPress={() => setNewCount(option)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                style={({ pressed }) => [
+                  styles.option,
+                  {
+                    borderColor: active ? colors.textPrimary : colors.divider,
+                    backgroundColor: active ? colors.verseSelected : 'transparent',
+                  },
+                  pressed && { opacity: 0.6 },
+                ]}
+              >
+                <Text style={[styles.chipText, { color: colors.textPrimary }]}>{option}</Text>
+              </Pressable>
+            );
+          })}
         </View>
 
         {error && !isLoaded ? (
@@ -151,7 +186,13 @@ export function HifzScreen({ surahNumbers, progress, onRate, onBack }: HifzScree
             label={t('hifz.start')}
             disabled={!isLoaded}
             onPress={() => {
-              const ids = buildQueue(progress, summary.number, summary.versesCount, today);
+              const ids = buildQueue(
+                progress,
+                summary.number,
+                summary.versesCount,
+                today,
+                newCount,
+              );
               setSession({
                 ids,
                 reviewIds: new Set(ids.filter((id) => progress[id] !== undefined)),
@@ -200,6 +241,16 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     borderWidth: 1,
     paddingHorizontal: spacing.md,
+    justifyContent: 'center',
+  },
+  optionLabel: { fontSize: 16, lineHeight: 22, marginBottom: spacing.sm },
+  options: { flexDirection: 'row', columnGap: spacing.sm, marginBottom: spacing.xl },
+  option: {
+    minWidth: 64,
+    minHeight: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    alignItems: 'center',
     justifyContent: 'center',
   },
   chipText: { fontSize: 16, lineHeight: 22 },

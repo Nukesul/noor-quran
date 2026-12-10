@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SURAH_INDEX } from '../../constants/surahIndex';
-import { APP_LANGUAGES, LANGUAGE_LABELS, useTranslation } from '../../locales';
+import { useTranslation } from '../../locales';
 import type { ReadingPosition } from '../../services/quran/readingProgress';
 import {
   iconSize,
@@ -20,12 +20,20 @@ interface HomeScreenProps {
   onContinueReading: () => void;
   /** Opens memorization. */
   onOpenHifz: () => void;
-  /** Ayahs to review today and ayahs already learned, for the row's subtitle. */
+  /** Ayahs to review today and ayahs already learned. */
   hifzCounts: { due: number; learned: number };
   onOpenSurahList: () => void;
   onOpenSettings: () => void;
 }
 
+/**
+ * The start screen.
+ *
+ * Two cards for the two things people come to do — pick up reading, and
+ * memorize — then plain rows for everything else. The interface language lives
+ * in Settings only: it is changed once, and a permanent row for it here spent
+ * space on the screen opened most often.
+ */
 export function HomeScreen({
   position,
   onContinueReading,
@@ -34,11 +42,12 @@ export function HomeScreen({
   onOpenSurahList,
   onOpenSettings,
 }: HomeScreenProps) {
-  const { t, surahName, language, setLanguage } = useTranslation();
+  const { t, surahName } = useTranslation();
   const colors = useColors();
 
   // SURAH_INDEX is ordered 1..114 and bundled, so this is a direct hit.
   const surah = SURAH_INDEX[position.surahNumber - 1] ?? SURAH_INDEX[0];
+  const progress = Math.min(1, Math.max(0, position.ayahNumber / surah.versesCount));
 
   return (
     <SafeAreaView
@@ -47,10 +56,6 @@ export function HomeScreen({
     >
       <View style={styles.content}>
         <Text style={[styles.title, { color: colors.textPrimary }]}>Noor Quran</Text>
-
-        <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
-          {t('home.continueReading')}
-        </Text>
 
         <Pressable
           onPress={onContinueReading}
@@ -62,23 +67,39 @@ export function HomeScreen({
             ayah: position.ayahNumber,
           })}
           style={({ pressed }) => [
-            styles.row,
-            pressed && { backgroundColor: colors.verseSelected },
+            styles.card,
+            { backgroundColor: colors.verseSelected },
+            pressed && styles.pressed,
           ]}
         >
-          <View style={styles.rowText}>
-            <Text style={[styles.surahName, { color: colors.textPrimary }]}>
-              {surahName(surah)}
-            </Text>
-            <Text style={[styles.surahMeta, { color: colors.textSecondary }]}>
-              {t('home.positionMeta', { surah: surah.number, ayah: position.ayahNumber })}
+          <Text style={[styles.cardLabel, { color: colors.textSecondary }]}>
+            {t('home.continueReading')}
+          </Text>
+
+          <View style={styles.cardHead}>
+            <View style={styles.cardText}>
+              <Text style={[styles.surahName, { color: colors.textPrimary }]}>
+                {surahName(surah)}
+              </Text>
+              <Text style={[styles.meta, { color: colors.textSecondary }]}>
+                {t('home.positionMeta', { surah: surah.number, ayah: position.ayahNumber })}
+              </Text>
+            </View>
+            <Text style={[styles.arabicName, { color: colors.textPrimary }]}>
+              {surah.arabicName}
             </Text>
           </View>
 
-          <Feather name="chevron-right" size={iconSize.navigation} color={colors.textSecondary} />
+          <View
+            style={[styles.track, { backgroundColor: colors.divider }]}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <View
+              style={[styles.fill, { backgroundColor: colors.accent, width: `${progress * 100}%` }]}
+            />
+          </View>
         </Pressable>
-
-        <View style={[styles.divider, { backgroundColor: colors.divider }]} />
 
         <Pressable
           onPress={onOpenHifz}
@@ -86,85 +107,57 @@ export function HomeScreen({
           accessibilityRole="button"
           accessibilityLabel={t('home.hifzA11y')}
           style={({ pressed }) => [
-            styles.row,
-            pressed && { backgroundColor: colors.verseSelected },
+            styles.card,
+            { backgroundColor: colors.verseSelected },
+            pressed && styles.pressed,
           ]}
         >
-          <View style={styles.rowText}>
-            <Text style={[styles.linkText, { color: colors.textPrimary }]}>{t('home.hifz')}</Text>
-            <Text style={[styles.surahMeta, { color: colors.textSecondary }]}>
-              {t('home.hifzMeta', { due: hifzCounts.due, learned: hifzCounts.learned })}
-            </Text>
-          </View>
-          <Feather name="chevron-right" size={iconSize.navigation} color={colors.textSecondary} />
-        </Pressable>
-
-        <Pressable
-          onPress={onOpenSurahList}
-          android_ripple={null}
-          accessibilityRole="button"
-          accessibilityLabel={t('home.allSurahsA11y')}
-          style={({ pressed }) => [
-            styles.row,
-            pressed && { backgroundColor: colors.verseSelected },
-          ]}
-        >
-          <Text style={[styles.linkText, { color: colors.textPrimary }]}>
-            {t('home.allSurahs')}
-          </Text>
-          <Feather name="chevron-right" size={iconSize.navigation} color={colors.textSecondary} />
-        </Pressable>
-
-        <Pressable
-          onPress={onOpenSettings}
-          android_ripple={null}
-          accessibilityRole="button"
-          accessibilityLabel={t('home.settingsA11y')}
-          style={({ pressed }) => [
-            styles.row,
-            pressed && { backgroundColor: colors.verseSelected },
-          ]}
-        >
-          <Text style={[styles.linkText, { color: colors.textPrimary }]}>{t('home.settings')}</Text>
-          <Feather name="chevron-right" size={iconSize.navigation} color={colors.textSecondary} />
-        </Pressable>
-
-        {/*
-          Language selector. Deliberately a quiet row of words at the foot of
-          the page rather than a settings card: all three options are visible at
-          once, switching is one tap, and nothing competes with the reading
-          actions above it.
-        */}
-        <View style={styles.spacer} />
-
-        <View style={styles.languageRow} accessibilityLabel={t('language.a11y')}>
-          {APP_LANGUAGES.map((option) => {
-            const isActive = option === language;
-
-            return (
-              <Pressable
-                key={option}
-                onPress={() => setLanguage(option)}
-                android_ripple={null}
-                accessibilityRole="button"
-                accessibilityState={{ selected: isActive }}
-                accessibilityLabel={LANGUAGE_LABELS[option]}
-                style={({ pressed }) => [styles.languageOption, pressed && styles.languagePressed]}
+          <View style={styles.cardHead}>
+            <View style={styles.cardText}>
+              <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+                {t('home.hifz')}
+              </Text>
+              <Text
+                style={[
+                  styles.meta,
+                  { color: hifzCounts.due > 0 ? colors.accent : colors.textSecondary },
+                  hifzCounts.due > 0 && styles.emphasis,
+                ]}
               >
-                <Text
-                  style={[
-                    styles.languageText,
-                    { color: isActive ? colors.textPrimary : colors.textSecondary },
-                  ]}
-                >
-                  {LANGUAGE_LABELS[option]}
-                </Text>
-              </Pressable>
-            );
-          })}
+                {t('home.hifzMeta', { due: hifzCounts.due, learned: hifzCounts.learned })}
+              </Text>
+            </View>
+            <Feather name="chevron-right" size={iconSize.navigation} color={colors.textSecondary} />
+          </View>
+        </Pressable>
+
+        <View style={styles.rows}>
+          <Row
+            label={t('home.allSurahs')}
+            a11y={t('home.allSurahsA11y')}
+            onPress={onOpenSurahList}
+          />
+          <Row label={t('home.settings')} a11y={t('home.settingsA11y')} onPress={onOpenSettings} />
         </View>
       </View>
     </SafeAreaView>
+  );
+}
+
+function Row({ label, a11y, onPress }: { label: string; a11y: string; onPress: () => void }) {
+  const colors = useColors();
+
+  return (
+    <Pressable
+      onPress={onPress}
+      android_ripple={null}
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.verseSelected }]}
+    >
+      <Text style={[styles.linkText, { color: colors.textPrimary }]}>{label}</Text>
+      <Feather name="chevron-right" size={iconSize.navigation} color={colors.textSecondary} />
+    </Pressable>
   );
 }
 
@@ -175,17 +168,66 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     paddingHorizontal: screenPadding,
-    paddingTop: spacing.xxl,
+    paddingTop: spacing.xl,
   },
   title: {
     ...typography.surahName,
-    // The one large gap on the screen: the title should feel like a cover page,
-    // not a header bolted to a list.
-    marginBottom: spacing.xxl + spacing.xl,
+    marginBottom: spacing.xl,
   },
-  sectionLabel: {
-    ...typography.surahLabel,
+  card: {
+    borderRadius: 20,
+    padding: spacing.lg,
     marginBottom: spacing.md,
+  },
+  pressed: {
+    opacity: pressedOpacity + 0.4,
+  },
+  cardLabel: {
+    ...typography.surahLabel,
+    marginBottom: spacing.sm,
+  },
+  cardHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  cardText: {
+    flex: 1,
+    paddingRight: spacing.md,
+  },
+  cardTitle: {
+    fontSize: 22,
+    lineHeight: 30,
+    fontWeight: '600',
+    marginBottom: spacing.xs,
+  },
+  surahName: {
+    ...typography.surahName,
+    marginBottom: spacing.xs,
+  },
+  arabicName: {
+    fontSize: 28,
+    lineHeight: 44,
+  },
+  meta: {
+    fontSize: 15,
+    lineHeight: 21,
+  },
+  emphasis: {
+    fontWeight: '600',
+  },
+  track: {
+    height: 4,
+    borderRadius: 2,
+    overflow: 'hidden',
+    marginTop: spacing.lg,
+  },
+  fill: {
+    height: 4,
+    borderRadius: 2,
+  },
+  rows: {
+    marginTop: spacing.lg,
   },
   row: {
     flexDirection: 'row',
@@ -195,48 +237,10 @@ const styles = StyleSheet.create({
     // deepening, the same way a selected verse does in the Reader.
     marginHorizontal: -spacing.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-  },
-  rowText: {
-    flex: 1,
-    paddingRight: spacing.md,
-  },
-  surahName: {
-    ...typography.surahName,
-    fontSize: 22,
-    lineHeight: 30,
-    marginBottom: spacing.xs,
-  },
-  surahMeta: {
-    ...typography.surahMeta,
-  },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    marginVertical: spacing.lg,
+    minHeight: 56,
   },
   linkText: {
     ...typography.translation,
-  },
-  /** Pushes the language row to the foot of the page. */
-  spacer: {
-    flex: 1,
-  },
-  languageRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    // Same optical pull-back as the rows above, so the first word lines up with
-    // the page margin rather than its touch target.
-    marginHorizontal: -spacing.md,
-    paddingBottom: spacing.md,
-  },
-  languageOption: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + spacing.xs,
-  },
-  languagePressed: {
-    opacity: pressedOpacity,
-  },
-  languageText: {
-    ...typography.surahMeta,
+    fontSize: 18,
   },
 });

@@ -33,7 +33,7 @@ const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
     paddingHorizontal: screenPadding,
-    marginBottom: spacing.xl + spacing.sm,
+    marginBottom: spacing.lg,
   },
   text: {
     ...typography.bismillah,
