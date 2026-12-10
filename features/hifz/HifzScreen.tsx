@@ -19,6 +19,10 @@ import {
 } from '../../services/hifz/queue';
 import { dayNumber, MASTERED_STAGE, streakDays, type Rating } from '../../services/hifz/schedule';
 import { screenPadding, spacing, typography, useColors } from '../../theme';
+import type { MemoText } from '../../services/memo/texts';
+import { ChainSessionScreen, type ChainItem } from '../memo/ChainSessionScreen';
+import { DuaList } from '../memo/DuaList';
+import { TextList } from '../memo/TextList';
 import { ActionButton } from './ActionButton';
 import { HifzSessionScreen } from './HifzSessionScreen';
 
@@ -38,8 +42,15 @@ interface HifzScreenProps {
   activeDays: readonly number[];
   onRate: (verseId: string, rating: Rating) => void;
   onOpenReader: (surahNumber: number, ayahNumber: number) => void;
+  /** Which list opens first. */
+  initialTab?: HifzTab;
+  onAddText: () => void;
+  onEditText: (text: MemoText) => void;
   onBack: () => void;
 }
+
+export type HifzTab = 'quran' | 'duas' | 'texts';
+const TABS: readonly HifzTab[] = ['quran', 'duas', 'texts'];
 
 /** Above this many ayahs, one bar segment per ayah gets too thin to read. */
 const MAX_SEGMENTS = 60;
@@ -60,8 +71,13 @@ export function HifzScreen({
   activeDays,
   onRate,
   onOpenReader,
+  initialTab = 'quran',
+  onAddText,
+  onEditText,
   onBack,
 }: HifzScreenProps) {
+  const [tab, setTab] = useState<HifzTab>(initialTab);
+  const [chainItem, setChainItem] = useState<ChainItem | null>(null);
   const { t, surahName } = useTranslation();
   const colors = useColors();
   const { editions } = useQuranTranslation();
@@ -118,6 +134,17 @@ export function HifzScreen({
       .slice(0, Math.max(0, newCount - 1));
     setSession({ round: Date.now(), ids: [first, ...following], before: progress });
   }, [autoStart, isLoaded, fromAyah, summary, progress, newCount]);
+
+  if (chainItem) {
+    return (
+      <ChainSessionScreen
+        item={chainItem}
+        before={progress[chainItem.id]}
+        onRate={onRate}
+        onClose={() => setChainItem(null)}
+      />
+    );
+  }
 
   if (session && surah && isLoaded) {
     const byId = new Map(surah.verses.map((verse) => [verse.id, verse]));
@@ -181,148 +208,194 @@ export function HifzScreen({
           )}
         </View>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.chipScroll}
-          contentContainerStyle={styles.chips}
-        >
-          {surahNumbers.map((number) => {
-            const item = SURAH_INDEX[number - 1];
-            const active = number === summary.number;
-
+        {/* Three kinds of text, one way of learning. */}
+        <View style={[styles.tabs, { backgroundColor: colors.verseSelected }]}>
+          {TABS.map((option) => {
+            const active = option === tab;
             return (
               <Pressable
-                key={number}
-                onPress={() => setSurahNumber(number)}
-                accessibilityRole="button"
+                key={option}
+                onPress={() => setTab(option)}
+                accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
-                style={({ pressed }) => [
-                  styles.chip,
-                  {
-                    borderColor: active ? colors.textPrimary : colors.divider,
-                    backgroundColor: active ? colors.verseSelected : 'transparent',
-                  },
-                  pressed && { opacity: 0.6 },
-                ]}
+                style={[styles.tab, active && { backgroundColor: colors.background }]}
               >
-                <Text style={[styles.chipText, { color: colors.textPrimary }]}>
-                  {number} · {surahName(item)}
+                <Text
+                  style={[
+                    styles.tabText,
+                    { color: active ? colors.textPrimary : colors.textSecondary },
+                    active && styles.tabActive,
+                  ]}
+                >
+                  {t(`memo.tab.${option}` as const)}
                 </Text>
               </Pressable>
             );
           })}
-        </ScrollView>
-
-        {/* Where this surah stands: the headline people come back for. */}
-        <View style={[styles.card, { backgroundColor: colors.verseSelected }]}>
-          <View style={styles.cardHead}>
-            <Text style={[styles.cardSurah, { color: colors.textPrimary }]}>
-              {surahName(summary)}
-            </Text>
-            <Text style={[styles.cardArabic, { color: colors.textPrimary }]}>
-              {summary.arabicName}
-            </Text>
-          </View>
-
-          <Text style={[styles.mastered, { color: colors.textPrimary }]}>
-            {t('hifz.surahProgress', { mastered: stats.mastered, total: summary.versesCount })}
-          </Text>
-
-          <SurahBar surahNumber={summary.number} total={summary.versesCount} progress={progress} />
-
-          <Text style={[styles.legend, { color: colors.textSecondary }]}>
-            {t('hifz.legend', { learning: stats.learning, fresh: stats.fresh })}
-          </Text>
         </View>
 
-        <View style={styles.stats}>
-          <Stat label={t('hifz.review')} value={stats.review} highlight={stats.review > 0} />
-          <Stat label={t('hifz.new')} value={freshThisSession} />
-        </View>
+        {tab === 'duas' && <DuaList progress={progress} today={today} onOpen={setChainItem} />}
 
-        <Text style={[styles.optionLabel, { color: colors.textSecondary }]}>
-          {t('hifz.newPerSession')}
-        </Text>
-        <View style={styles.options}>
-          {NEW_PER_SESSION_OPTIONS.map((option) => {
-            const active = option === newCount;
-
-            return (
-              <Pressable
-                key={option}
-                onPress={() => setNewCount(option)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                style={({ pressed }) => [
-                  styles.option,
-                  {
-                    borderColor: active ? colors.textPrimary : colors.divider,
-                    backgroundColor: active ? colors.verseSelected : 'transparent',
-                  },
-                  pressed && { opacity: 0.6 },
-                ]}
-              >
-                <Text style={[styles.chipText, { color: colors.textPrimary }]}>{option}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {startAyah > 1 && stats.fresh > 0 && (
-          <Text style={[styles.note, styles.fromNote, { color: colors.textSecondary }]}>
-            {t('hifz.fromAyah', { n: startAyah })}
-          </Text>
+        {tab === 'texts' && (
+          <TextList
+            progress={progress}
+            today={today}
+            onOpen={setChainItem}
+            onAdd={onAddText}
+            onEdit={onEditText}
+          />
         )}
 
-        {error && !isLoaded ? (
-          <View style={styles.error}>
-            <Text style={[styles.note, { color: colors.textSecondary }]}>
-              {t('hifz.loadError')}
-            </Text>
-            <Pressable
-              onPress={retry}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.link, pressed && { opacity: 0.45 }]}
+        {tab === 'quran' && (
+          <>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.chipScroll}
+              contentContainerStyle={styles.chips}
             >
-              <Text style={[styles.linkText, { color: colors.textPrimary }]}>
-                {t('reader.retry')}
+              {surahNumbers.map((number) => {
+                const item = SURAH_INDEX[number - 1];
+                const active = number === summary.number;
+
+                return (
+                  <Pressable
+                    key={number}
+                    onPress={() => setSurahNumber(number)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    style={({ pressed }) => [
+                      styles.chip,
+                      {
+                        borderColor: active ? colors.textPrimary : colors.divider,
+                        backgroundColor: active ? colors.verseSelected : 'transparent',
+                      },
+                      pressed && { opacity: 0.6 },
+                    ]}
+                  >
+                    <Text style={[styles.chipText, { color: colors.textPrimary }]}>
+                      {number} · {surahName(item)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            {/* Where this surah stands: the headline people come back for. */}
+            <View style={[styles.card, { backgroundColor: colors.verseSelected }]}>
+              <View style={styles.cardHead}>
+                <Text style={[styles.cardSurah, { color: colors.textPrimary }]}>
+                  {surahName(summary)}
+                </Text>
+                <Text style={[styles.cardArabic, { color: colors.textPrimary }]}>
+                  {summary.arabicName}
+                </Text>
+              </View>
+
+              <Text style={[styles.mastered, { color: colors.textPrimary }]}>
+                {t('hifz.surahProgress', { mastered: stats.mastered, total: summary.versesCount })}
+              </Text>
+
+              <SurahBar
+                surahNumber={summary.number}
+                total={summary.versesCount}
+                progress={progress}
+              />
+
+              <Text style={[styles.legend, { color: colors.textSecondary }]}>
+                {t('hifz.legend', { learning: stats.learning, fresh: stats.fresh })}
+              </Text>
+            </View>
+
+            <View style={styles.stats}>
+              <Stat label={t('hifz.review')} value={stats.review} highlight={stats.review > 0} />
+              <Stat label={t('hifz.new')} value={freshThisSession} />
+            </View>
+
+            <Text style={[styles.optionLabel, { color: colors.textSecondary }]}>
+              {t('hifz.newPerSession')}
+            </Text>
+            <View style={styles.options}>
+              {NEW_PER_SESSION_OPTIONS.map((option) => {
+                const active = option === newCount;
+
+                return (
+                  <Pressable
+                    key={option}
+                    onPress={() => setNewCount(option)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    style={({ pressed }) => [
+                      styles.option,
+                      {
+                        borderColor: active ? colors.textPrimary : colors.divider,
+                        backgroundColor: active ? colors.verseSelected : 'transparent',
+                      },
+                      pressed && { opacity: 0.6 },
+                    ]}
+                  >
+                    <Text style={[styles.chipText, { color: colors.textPrimary }]}>{option}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {startAyah > 1 && stats.fresh > 0 && (
+              <Text style={[styles.note, styles.fromNote, { color: colors.textSecondary }]}>
+                {t('hifz.fromAyah', { n: startAyah })}
+              </Text>
+            )}
+
+            {error && !isLoaded ? (
+              <View style={styles.error}>
+                <Text style={[styles.note, { color: colors.textSecondary }]}>
+                  {t('hifz.loadError')}
+                </Text>
+                <Pressable
+                  onPress={retry}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.link, pressed && { opacity: 0.45 }]}
+                >
+                  <Text style={[styles.linkText, { color: colors.textPrimary }]}>
+                    {t('reader.retry')}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : hasWork ? (
+              <ActionButton
+                variant="primary"
+                label={t('hifz.start')}
+                disabled={!isLoaded}
+                onPress={() => {
+                  const ids = buildQueue(
+                    progress,
+                    summary.number,
+                    summary.versesCount,
+                    today,
+                    newCount,
+                    startAyah,
+                  );
+                  setSession({ round: Date.now(), ids, before: progress });
+                }}
+              />
+            ) : (
+              <Text style={[styles.note, { color: colors.textSecondary }]}>
+                {t('hifz.nothingToday')}
+              </Text>
+            )}
+
+            <Pressable
+              onPress={() => onOpenReader(summary.number, startAyah)}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.link, styles.readLink, pressed && { opacity: 0.45 }]}
+            >
+              <Feather name="book-open" size={18} color={colors.textSecondary} />
+              <Text style={[styles.linkText, { color: colors.textSecondary }]}>
+                {t('hifz.readSurah')}
               </Text>
             </Pressable>
-          </View>
-        ) : hasWork ? (
-          <ActionButton
-            variant="primary"
-            label={t('hifz.start')}
-            disabled={!isLoaded}
-            onPress={() => {
-              const ids = buildQueue(
-                progress,
-                summary.number,
-                summary.versesCount,
-                today,
-                newCount,
-                startAyah,
-              );
-              setSession({ round: Date.now(), ids, before: progress });
-            }}
-          />
-        ) : (
-          <Text style={[styles.note, { color: colors.textSecondary }]}>
-            {t('hifz.nothingToday')}
-          </Text>
+          </>
         )}
-
-        <Pressable
-          onPress={() => onOpenReader(summary.number, startAyah)}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.link, styles.readLink, pressed && { opacity: 0.45 }]}
-        >
-          <Feather name="book-open" size={18} color={colors.textSecondary} />
-          <Text style={[styles.linkText, { color: colors.textSecondary }]}>
-            {t('hifz.readSurah')}
-          </Text>
-        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );
@@ -418,6 +491,21 @@ const styles = StyleSheet.create({
     height: 28,
   },
   streakText: { fontSize: 14, fontWeight: '600' },
+  tabs: {
+    flexDirection: 'row',
+    borderRadius: 14,
+    padding: 3,
+    marginBottom: spacing.lg,
+  },
+  tab: {
+    flex: 1,
+    minHeight: 40,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabText: { fontSize: 15 },
+  tabActive: { fontWeight: '700' },
   chipScroll: { flexGrow: 0, marginHorizontal: -screenPadding, marginBottom: spacing.lg },
   chips: { paddingHorizontal: screenPadding, columnGap: spacing.sm },
   chip: {

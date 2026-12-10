@@ -25,6 +25,7 @@ interface HomeScreenProps {
   onOpenSurahList: () => void;
   onOpenSettings: () => void;
   onOpenBookmarks: () => void;
+  onOpenHadith: () => void;
 }
 
 /**
@@ -43,6 +44,7 @@ export function HomeScreen({
   onOpenSurahList,
   onOpenSettings,
   onOpenBookmarks,
+  onOpenHadith,
 }: HomeScreenProps) {
   const { t, surahName } = useTranslation();
   const colors = useColors();
@@ -135,6 +137,7 @@ export function HomeScreen({
         </Pressable>
 
         <View style={styles.rows}>
+          <Row label={t('hadith.title')} a11y={t('hadith.title')} onPress={onOpenHadith} />
           <Row
             label={t('home.allSurahs')}
             a11y={t('home.allSurahsA11y')}

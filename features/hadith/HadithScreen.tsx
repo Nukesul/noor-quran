@@ -1,0 +1,417 @@
+import Feather from '@expo/vector-icons/Feather';
+import * as Clipboard from 'expo-clipboard';
+import * as Haptics from 'expo-haptics';
+import { memo, useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  Share,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { BackButton } from '../../components/BackButton';
+import { HADITH_COLLECTIONS, type HadithCollection } from '../../constants/hadithCollections';
+import { useTranslation } from '../../locales';
+import { hadithMatn, loadHadithBook, type Hadith } from '../../services/hadith/hadithService';
+import type { MemoTextDraft } from '../../services/memo/texts';
+import { screenPadding, spacing, typography, useColors } from '../../theme';
+
+interface HadithScreenProps {
+  collectionId?: HadithCollection['id'];
+  book?: number;
+  onOpenCollection: (id: HadithCollection['id']) => void;
+  onOpenBook: (book: number) => void;
+  onMemorize: (draft: MemoTextDraft) => void;
+  onBack: () => void;
+}
+
+/** Collections → books → hadiths, one screen with three depths. */
+export function HadithScreen(props: HadithScreenProps) {
+  const { collectionId, book } = props;
+  const collection = HADITH_COLLECTIONS.find((item) => item.id === collectionId);
+
+  if (collection && book !== undefined) {
+    return <BookView {...props} collection={collection} book={book} />;
+  }
+  if (collection) return <CollectionView {...props} collection={collection} />;
+  return <CollectionsView {...props} />;
+}
+
+function useCollectionName() {
+  const { language } = useTranslation();
+  return (collection: HadithCollection) =>
+    language === 'en' ? collection.nameEn : collection.nameRu;
+}
+
+function CollectionsView({ onOpenCollection, onBack }: HadithScreenProps) {
+  const { t } = useTranslation();
+  const colors = useColors();
+  const nameOf = useCollectionName();
+
+  return (
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+      <BackButton onPress={onBack} accessibilityLabel={t('common.back')} />
+      <FlatList
+        data={HADITH_COLLECTIONS}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.content}
+        ListHeaderComponent={
+          <>
+            <Text style={[styles.heading, { color: colors.textPrimary }]}>{t('hadith.title')}</Text>
+            <Text style={[styles.intro, { color: colors.textSecondary }]}>{t('hadith.intro')}</Text>
+          </>
+        }
+        renderItem={({ item }) => {
+          const total = item.books[item.books.length - 1]?.last ?? 0;
+          return (
+            <Pressable
+              onPress={() => onOpenCollection(item.id)}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.collection,
+                { backgroundColor: colors.verseSelected },
+                pressed && styles.pressed,
+              ]}
+            >
+              <View style={styles.collectionHead}>
+                <Text style={[styles.collectionName, { color: colors.textPrimary }]}>
+                  {nameOf(item)}
+                </Text>
+                <Text style={[styles.collectionArabic, { color: colors.textPrimary }]}>
+                  {item.nameAr}
+                </Text>
+              </View>
+              <Text style={[styles.meta, { color: colors.textSecondary }]}>
+                {t('hadith.collectionMeta', { books: item.books.length, hadiths: total })}
+              </Text>
+            </Pressable>
+          );
+        }}
+        ListFooterComponent={
+          <Text style={[styles.footnote, { color: colors.textSecondary }]}>
+            {t('hadith.sourceNote')}
+          </Text>
+        }
+      />
+    </SafeAreaView>
+  );
+}
+
+function CollectionView({
+  collection,
+  onOpenBook,
+  onBack,
+}: HadithScreenProps & { collection: HadithCollection }) {
+  const { t } = useTranslation();
+  const colors = useColors();
+  const nameOf = useCollectionName();
+
+  return (
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+      <BackButton onPress={onBack} accessibilityLabel={t('common.back')} />
+      <FlatList
+        data={collection.books}
+        keyExtractor={(item) => String(item.number)}
+        contentContainerStyle={styles.content}
+        ListHeaderComponent={
+          <View style={styles.headerBlock}>
+            <Text style={[styles.heading, { color: colors.textPrimary }]}>
+              {nameOf(collection)}
+            </Text>
+            <Text style={[styles.collectionArabic, { color: colors.textPrimary }]}>
+              {collection.nameAr}
+            </Text>
+          </View>
+        }
+        ItemSeparatorComponent={() => (
+          <View style={[styles.separator, { backgroundColor: colors.divider }]} />
+        )}
+        renderItem={({ item }) => (
+          <Pressable
+            onPress={() => onOpenBook(item.number)}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.bookRow, pressed && styles.pressed]}
+          >
+            <Text style={[styles.bookNumber, { color: colors.accent }]}>{item.number}</Text>
+            <View style={styles.bookText}>
+              <Text style={[styles.bookTitle, { color: colors.textPrimary }]}>{item.title}</Text>
+              <Text style={[styles.meta, { color: colors.textSecondary }]}>
+                {t('hadith.range', { first: item.first, last: item.last })}
+              </Text>
+            </View>
+            <Feather name="chevron-right" size={20} color={colors.textSecondary} />
+          </Pressable>
+        )}
+      />
+    </SafeAreaView>
+  );
+}
+
+function BookView({
+  collection,
+  book,
+  onMemorize,
+  onBack,
+}: HadithScreenProps & { collection: HadithCollection; book: number }) {
+  const { t, language } = useTranslation();
+  const colors = useColors();
+  const nameOf = useCollectionName();
+  const meta = collection.books.find((item) => item.number === book);
+
+  const [hadiths, setHadiths] = useState<Hadith[] | null>(null);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setError(false);
+    loadHadithBook(collection.id, book, language === 'en' ? 'eng' : 'rus', controller.signal)
+      .then((items) => {
+        if (!controller.signal.aborted) setHadiths(items);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setError(true);
+      });
+    return () => controller.abort();
+  }, [collection.id, book, language, attempt]);
+
+  const sourceOf = useCallback(
+    (hadith: Hadith) => `${nameOf(collection)}, ${hadith.number}`,
+    [collection, nameOf],
+  );
+
+  const renderItem = useCallback(
+    ({ item }: { item: Hadith }) => (
+      <HadithCard hadith={item} source={sourceOf(item)} onMemorize={onMemorize} />
+    ),
+    [sourceOf, onMemorize],
+  );
+
+  return (
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+      <BackButton onPress={onBack} accessibilityLabel={t('common.back')} />
+      {hadiths ? (
+        <FlatList
+          data={hadiths}
+          keyExtractor={(item) => String(item.number)}
+          renderItem={renderItem}
+          contentContainerStyle={styles.content}
+          initialNumToRender={6}
+          windowSize={7}
+          ListHeaderComponent={
+            <View style={styles.headerBlock}>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>
+                {nameOf(collection)} · {t('hadith.book', { n: book })}
+              </Text>
+              <Text style={[styles.heading, { color: colors.textPrimary }]}>{meta?.title}</Text>
+            </View>
+          }
+        />
+      ) : (
+        <View style={styles.centered}>
+          {error ? (
+            <>
+              <Text style={[styles.intro, { color: colors.textSecondary }]}>
+                {t('hadith.loadError')}
+              </Text>
+              <Pressable onPress={() => setAttempt((n) => n + 1)} style={styles.retry}>
+                <Text style={[styles.retryText, { color: colors.textPrimary }]}>
+                  {t('reader.retry')}
+                </Text>
+              </Pressable>
+            </>
+          ) : (
+            <ActivityIndicator color={colors.textSecondary} />
+          )}
+        </View>
+      )}
+    </SafeAreaView>
+  );
+}
+
+const HadithCard = memo(function HadithCard({
+  hadith,
+  source,
+  onMemorize,
+}: {
+  hadith: Hadith;
+  source: string;
+  onMemorize: (draft: MemoTextDraft) => void;
+}) {
+  const { t } = useTranslation();
+  const colors = useColors();
+  const [showArabic, setShowArabic] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1400);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  const shareText = `${hadith.translation}\n\n— ${source}`;
+  const tap = () => void Haptics.selectionAsync().catch(() => undefined);
+
+  return (
+    <View style={[styles.card, { borderColor: colors.divider }]}>
+      <View style={styles.cardHead}>
+        <View style={[styles.numberChip, { backgroundColor: colors.accentSoft }]}>
+          <Text style={[styles.numberText, { color: colors.accent }]}>№ {hadith.number}</Text>
+        </View>
+        {hadith.grades.slice(0, 1).map((grade) => (
+          <Text key={grade.name} style={[styles.grade, { color: colors.textSecondary }]}>
+            {grade.grade} · {grade.name}
+          </Text>
+        ))}
+      </View>
+
+      <Text selectable style={[styles.translation, { color: colors.textPrimary }]}>
+        {hadith.translation}
+      </Text>
+
+      {!!hadith.arabic && (
+        <Pressable
+          onPress={() => setShowArabic((value) => !value)}
+          accessibilityRole="button"
+          style={styles.arabicToggle}
+        >
+          <Text style={[styles.arabicToggleText, { color: colors.accent }]}>
+            {showArabic ? t('hadith.hideArabic') : t('hadith.showArabic')}
+          </Text>
+          <Feather
+            name={showArabic ? 'chevron-up' : 'chevron-down'}
+            size={16}
+            color={colors.accent}
+          />
+        </Pressable>
+      )}
+      {showArabic && (
+        <Text selectable style={[styles.arabic, { color: colors.textPrimary }]}>
+          {hadith.arabic}
+        </Text>
+      )}
+
+      <View style={styles.actions}>
+        <Action
+          icon={copied ? 'check' : 'copy'}
+          label={copied ? t('reader.copied') : t('reader.toolbar.copy')}
+          onPress={() => {
+            tap();
+            void Clipboard.setStringAsync(shareText).then(() => setCopied(true));
+          }}
+        />
+        <Action
+          icon="share-2"
+          label={t('reader.toolbar.share')}
+          onPress={() => {
+            tap();
+            void Share.share({ message: shareText }).catch(() => undefined);
+          }}
+        />
+        <Action
+          icon="target"
+          label={t('reader.action.memorize')}
+          onPress={() => {
+            tap();
+            onMemorize({
+              title: source,
+              // Without the chain of narrators: the saying itself is what is
+              // learned. The form shows it, and it can still be edited there.
+              text: hadith.arabic ? hadithMatn(hadith.arabic) : hadith.translation,
+              translation: hadith.arabic ? hadith.translation : '',
+              source,
+            });
+          }}
+        />
+      </View>
+    </View>
+  );
+});
+
+function Action({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: 'copy' | 'check' | 'share-2' | 'target';
+  label: string;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.action, pressed && { backgroundColor: colors.verseSelected }]}
+    >
+      <Feather name={icon} size={17} color={colors.textSecondary} />
+      <Text style={[styles.actionText, { color: colors.textSecondary }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xxl },
+  heading: { ...typography.surahName, marginBottom: spacing.xs },
+  intro: { fontSize: 15, lineHeight: 22, marginBottom: spacing.lg, textAlign: 'left' },
+  label: { fontSize: 14, lineHeight: 20, marginBottom: spacing.xs },
+  headerBlock: { marginBottom: spacing.lg },
+  pressed: { opacity: 0.7 },
+  collection: { borderRadius: 20, padding: spacing.lg, marginBottom: spacing.md, rowGap: 6 },
+  collectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  collectionName: { fontSize: 20, lineHeight: 28, fontWeight: '600', flexShrink: 1 },
+  collectionArabic: { fontSize: 24, lineHeight: 40 },
+  meta: { fontSize: 14, lineHeight: 19 },
+  footnote: { fontSize: 13, lineHeight: 19, marginTop: spacing.md },
+  separator: { height: StyleSheet.hairlineWidth },
+  bookRow: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.md, minHeight: 60 },
+  bookNumber: { width: 28, fontSize: 15, fontWeight: '600' },
+  bookText: { flex: 1, paddingVertical: spacing.sm },
+  bookTitle: { fontSize: 16, lineHeight: 22 },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: screenPadding },
+  retry: { minHeight: 44, justifyContent: 'center' },
+  retryText: { fontSize: 17, fontWeight: '600' },
+  card: {
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
+  cardHead: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.sm, flexWrap: 'wrap' },
+  numberChip: { borderRadius: 10, paddingHorizontal: spacing.sm, paddingVertical: 3 },
+  numberText: { fontSize: 13, fontWeight: '700' },
+  grade: { fontSize: 13 },
+  translation: { fontSize: 17, lineHeight: 27, marginTop: spacing.sm },
+  arabicToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: 4,
+    minHeight: 40,
+    marginTop: spacing.xs,
+  },
+  arabicToggleText: { fontSize: 15, fontWeight: '600' },
+  arabic: {
+    ...typography.arabic,
+    fontSize: 22,
+    lineHeight: 42,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+  },
+  actions: { flexDirection: 'row', marginTop: spacing.sm, marginHorizontal: -spacing.xs },
+  action: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    columnGap: 6,
+  },
+  actionText: { fontSize: 14 },
+});

@@ -5,12 +5,17 @@ import { BackHandler } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { BookmarksScreen } from './features/bookmarks/BookmarksScreen';
-import { HifzScreen } from './features/hifz/HifzScreen';
+import { HadithScreen } from './features/hadith/HadithScreen';
+import { AddTextScreen } from './features/memo/AddTextScreen';
+import { HifzScreen, type HifzTab } from './features/hifz/HifzScreen';
 import { HomeScreen } from './features/home/HomeScreen';
 import { ReaderScreen } from './features/reader/ReaderScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
 import { SurahListScreen } from './features/surahList/SurahListScreen';
 import { BookmarksProvider } from './hooks/BookmarksProvider';
+import { MemoTextsProvider } from './hooks/MemoTextsProvider';
+import type { HadithCollection } from './constants/hadithCollections';
+import type { MemoText, MemoTextDraft } from './services/memo/texts';
 import { QuranTranslationProvider } from './hooks/QuranTranslationProvider';
 import { ReaderSettingsProvider } from './hooks/ReaderSettingsProvider';
 import { useHifzProgress } from './hooks/useHifzProgress';
@@ -37,6 +42,13 @@ type Screen =
   | { name: 'settings' }
   | { name: 'bookmarks' }
   | {
+      name: 'hadith';
+      collectionId?: HadithCollection['id'];
+      book?: number;
+      back: Screen;
+    }
+  | { name: 'addText'; draft?: MemoTextDraft; editing?: MemoText; back: Screen }
+  | {
       name: 'hifz';
       /** Surah to open on; the first of the list when absent. */
       surahNumber?: number;
@@ -44,6 +56,8 @@ type Screen =
       fromAyah?: number;
       /** Go straight into the cards for `fromAyah`. */
       autoStart?: boolean;
+      /** Which list opens: Quran, duas or own texts. */
+      tab?: HifzTab;
       back: Screen;
     }
   | {
@@ -144,6 +158,25 @@ function AppContent() {
     });
   }, []);
 
+  const openHadith = useCallback(() => {
+    setScreen({ name: 'hadith', back: HOME });
+  }, []);
+
+  /** Back inside the hadith screen goes up one level: book → collection → list. */
+  const hadithBack = useCallback(() => {
+    if (screen.name !== 'hadith') return;
+    if (screen.book !== undefined) setScreen({ ...screen, book: undefined });
+    else if (screen.collectionId) setScreen({ ...screen, collectionId: undefined });
+    else setScreen(screen.back);
+  }, [screen]);
+
+  const addTextFrom = useCallback(
+    (from: Screen, values: { draft?: MemoTextDraft; editing?: MemoText }) => {
+      setScreen({ name: 'addText', ...values, back: from });
+    },
+    [],
+  );
+
   const openHifz = useCallback(() => {
     setScreen({ name: 'hifz', back: HOME });
   }, []);
@@ -190,7 +223,12 @@ function AppContent() {
   // wherever it was opened from, the list returns Home, and Home falls through
   // to the system so back still closes the app from the top of the stack.
   const goBack = useCallback(() => {
-    if (screen.name === 'reader' || screen.name === 'hifz') {
+    if (screen.name === 'hadith') {
+      hadithBack();
+      return true;
+    }
+
+    if (screen.name === 'reader' || screen.name === 'hifz' || screen.name === 'addText') {
       setScreen(screen.back);
       return true;
     }
@@ -201,7 +239,7 @@ function AppContent() {
     }
 
     return false;
-  }, [screen, openHome]);
+  }, [screen, openHome, hadithBack]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', goBack);
@@ -235,68 +273,95 @@ function AppContent() {
         <QuranTranslationProvider>
           <ReaderSettingsProvider>
             <BookmarksProvider>
-              {isReady && (
-                <>
-                  {screen.name === 'home' && (
-                    <HomeScreen
-                      position={position}
-                      onContinueReading={continueReading}
-                      onOpenHifz={openHifz}
-                      hifzCounts={hifzCounts}
-                      onOpenSurahList={openSurahList}
-                      onOpenSettings={openSettings}
-                      onOpenBookmarks={openBookmarks}
-                    />
-                  )}
+              <MemoTextsProvider>
+                {isReady && (
+                  <>
+                    {screen.name === 'home' && (
+                      <HomeScreen
+                        position={position}
+                        onContinueReading={continueReading}
+                        onOpenHifz={openHifz}
+                        hifzCounts={hifzCounts}
+                        onOpenSurahList={openSurahList}
+                        onOpenSettings={openSettings}
+                        onOpenBookmarks={openBookmarks}
+                        onOpenHadith={openHadith}
+                      />
+                    )}
 
-                  {screen.name === 'surahList' && (
-                    <SurahListScreen onSelectSurah={openSurahFromList} onBack={openHome} />
-                  )}
+                    {screen.name === 'surahList' && (
+                      <SurahListScreen onSelectSurah={openSurahFromList} onBack={openHome} />
+                    )}
 
-                  {screen.name === 'settings' && <SettingsScreen onBack={openHome} />}
+                    {screen.name === 'settings' && <SettingsScreen onBack={openHome} />}
 
-                  {screen.name === 'bookmarks' && (
-                    <BookmarksScreen onOpen={openBookmark} onBack={openHome} />
-                  )}
+                    {screen.name === 'hadith' && (
+                      <HadithScreen
+                        collectionId={screen.collectionId}
+                        book={screen.book}
+                        onOpenCollection={(id) => setScreen({ ...screen, collectionId: id })}
+                        onOpenBook={(book) => setScreen({ ...screen, book })}
+                        onMemorize={(draft) => addTextFrom(screen, { draft })}
+                        onBack={hadithBack}
+                      />
+                    )}
 
-                  {screen.name === 'hifz' && hifz.isReady && (
-                    <HifzScreen
-                      // A new start point (from the Reader) starts a fresh screen.
-                      key={`${screen.surahNumber ?? ''}:${screen.fromAyah ?? ''}:${screen.autoStart ? 1 : 0}`}
-                      surahNumbers={
-                        screen.surahNumber && !HIFZ_SURAHS.includes(screen.surahNumber)
-                          ? [screen.surahNumber, ...HIFZ_SURAHS]
-                          : HIFZ_SURAHS
-                      }
-                      initialSurahNumber={screen.surahNumber}
-                      fromAyah={screen.fromAyah}
-                      autoStart={screen.autoStart}
-                      progress={hifz.progress}
-                      activeDays={hifz.activeDays}
-                      onRate={hifz.rate}
-                      onOpenReader={readFromHifz}
-                      onBack={() => setScreen(screen.back)}
-                    />
-                  )}
+                    {screen.name === 'addText' && (
+                      <AddTextScreen
+                        draft={screen.draft}
+                        editing={screen.editing}
+                        // Saved texts are found under "My texts" in memorization.
+                        onDone={() => setScreen({ name: 'hifz', tab: 'texts', back: HOME })}
+                        onBack={() => setScreen(screen.back)}
+                      />
+                    )}
 
-                  {screen.name === 'reader' && (
-                    <ReaderScreen
-                      // Remount on surah change so scroll position and verse selection
-                      // do not carry over from the previous surah.
-                      key={screen.surahNumber}
-                      surahNumber={screen.surahNumber}
-                      initialAyahNumber={screen.initialAyahNumber}
-                      onAyahChange={(ayahNumber) =>
-                        handleAyahChange(screen.surahNumber, ayahNumber)
-                      }
-                      onMemorize={(ayahNumber) =>
-                        memorizeFromReader(screen.surahNumber, ayahNumber)
-                      }
-                      onBack={() => setScreen(screen.back)}
-                    />
-                  )}
-                </>
-              )}
+                    {screen.name === 'bookmarks' && (
+                      <BookmarksScreen onOpen={openBookmark} onBack={openHome} />
+                    )}
+
+                    {screen.name === 'hifz' && hifz.isReady && (
+                      <HifzScreen
+                        // A new start point (from the Reader) starts a fresh screen.
+                        key={`${screen.surahNumber ?? ''}:${screen.fromAyah ?? ''}:${screen.autoStart ? 1 : 0}`}
+                        surahNumbers={
+                          screen.surahNumber && !HIFZ_SURAHS.includes(screen.surahNumber)
+                            ? [screen.surahNumber, ...HIFZ_SURAHS]
+                            : HIFZ_SURAHS
+                        }
+                        initialSurahNumber={screen.surahNumber}
+                        fromAyah={screen.fromAyah}
+                        autoStart={screen.autoStart}
+                        progress={hifz.progress}
+                        activeDays={hifz.activeDays}
+                        onRate={hifz.rate}
+                        onOpenReader={readFromHifz}
+                        initialTab={screen.tab}
+                        onAddText={() => addTextFrom(screen, {})}
+                        onEditText={(text) => addTextFrom(screen, { editing: text })}
+                        onBack={() => setScreen(screen.back)}
+                      />
+                    )}
+
+                    {screen.name === 'reader' && (
+                      <ReaderScreen
+                        // Remount on surah change so scroll position and verse selection
+                        // do not carry over from the previous surah.
+                        key={screen.surahNumber}
+                        surahNumber={screen.surahNumber}
+                        initialAyahNumber={screen.initialAyahNumber}
+                        onAyahChange={(ayahNumber) =>
+                          handleAyahChange(screen.surahNumber, ayahNumber)
+                        }
+                        onMemorize={(ayahNumber) =>
+                          memorizeFromReader(screen.surahNumber, ayahNumber)
+                        }
+                        onBack={() => setScreen(screen.back)}
+                      />
+                    )}
+                  </>
+                )}
+              </MemoTextsProvider>
             </BookmarksProvider>
           </ReaderSettingsProvider>
         </QuranTranslationProvider>
