@@ -48,11 +48,11 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      # arm64 only: every phone of the last several years, and about a quarter
-      # of the build time of the four-architecture default.
+      # arm64 for every phone of the last several years, x86_64 for the Android
+      # Studio emulator. Still half the build of the four-architecture default.
       - name: Build release APK
         working-directory: android
-        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 --no-daemon
 
       - name: Name the file
         run: cp android/app/build/outputs/apk/release/app-release.apk NoorQuran.apk
@@ -71,4 +71,4 @@ jobs:
             --target "$GITHUB_SHA" \
             --prerelease \
             --title "Noor Quran test APK" \
-            --notes "Test build from commit ${GITHUB_SHA::7}. Debug-signed, arm64. Enable installs from unknown sources to install."
+            --notes "Test build from commit ${GITHUB_SHA::7}. Debug-signed, arm64 + x86_64 (phones and the Android Studio emulator). Enable installs from unknown sources to install."
