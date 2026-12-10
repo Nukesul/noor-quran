@@ -37,7 +37,8 @@
     "lint": "tsc --noEmit",
     "format": "prettier --write \"**/*.{ts,tsx,json,md}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,json,md}\"",
-    "test": "node --test --experimental-strip-types tests/*.test.ts"
+    "test": "node --test --experimental-strip-types tests/*.test.ts",
+    "verify:dhikr": "node --experimental-strip-types scripts/verify-dhikr.ts"
   },
   "private": true
 }
