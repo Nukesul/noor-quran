@@ -15,7 +15,7 @@ import { useMemoTexts } from '../../hooks/MemoTextsProvider';
 import { useTranslation } from '../../locales';
 import { isArabicText, splitIntoParts } from '../../services/memo/parts';
 import type { MemoText, MemoTextDraft } from '../../services/memo/texts';
-import { screenPadding, spacing, typography, useColors } from '../../theme';
+import { ARABIC_FONT, screenPadding, spacing, typography, useColors } from '../../theme';
 import { ActionButton } from '../hifz/ActionButton';
 
 interface AddTextScreenProps {
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
     fontSize: 17,
   },
   multiline: { minHeight: 110, textAlignVertical: 'top' },
-  arabicInput: { fontSize: 24, lineHeight: 42, writingDirection: 'rtl' },
+  arabicInput: { fontFamily: ARABIC_FONT, fontSize: 24, lineHeight: 46, writingDirection: 'rtl' },
   preview: { borderRadius: 14, padding: spacing.md, marginBottom: spacing.md, rowGap: 4 },
   previewTitle: { fontSize: 14, fontWeight: '600', marginBottom: 2 },
   previewPart: { fontSize: 15, lineHeight: 22 },

@@ -1,3 +1,5 @@
+import { AmiriQuran_400Regular } from '@expo-google-fonts/amiri-quran';
+import { useFonts } from 'expo-font';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
@@ -462,7 +464,18 @@ function ReminderRefresh() {
   return null;
 }
 
+/** Longest the app waits for the Arabic font before drawing with the system one. */
+const FONT_WAIT_MS = 1500;
+
 export default function App() {
+  const [fontsLoaded, fontError] = useFonts({ AmiriQuran_400Regular });
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setWaited(true), FONT_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  if (!fontsLoaded && !fontError && !waited) return null;
+
   return (
     <SafeAreaProvider>
       <ThemeProvider>

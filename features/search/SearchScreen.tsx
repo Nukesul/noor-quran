@@ -21,7 +21,7 @@ import type { CorpusLanguage, HadithEntry, QuranEntry } from '../../services/sea
 import { parseQuery, toTerm, type Term } from '../../services/search/normalize';
 import { splitNarration } from '../../services/text/presentation';
 import { highlight, searchHadith, searchQuran, type MatchMode } from '../../services/search/search';
-import { screenPadding, spacing, touchTarget, useColors } from '../../theme';
+import { ARABIC_FONT, screenPadding, spacing, touchTarget, useColors } from '../../theme';
 import { useSearchCorpus, type CorpusState } from './useSearchCorpus';
 
 type Scope = 'all' | 'quran' | 'hadith';
@@ -575,7 +575,13 @@ const styles = StyleSheet.create({
   },
   ref: { fontSize: 14, fontWeight: '600' },
   snippet: { fontSize: 16, lineHeight: 24 },
-  arabicSnippet: { fontSize: 21, lineHeight: 38, textAlign: 'right', writingDirection: 'rtl' },
+  arabicSnippet: {
+    fontFamily: ARABIC_FONT,
+    fontSize: 22,
+    lineHeight: 42,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+  },
   hit: { fontWeight: '700', borderRadius: 4 },
   topicRow: { columnGap: spacing.sm },
   topic: {

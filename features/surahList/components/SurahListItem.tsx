@@ -2,7 +2,7 @@ import { memo, useCallback } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTranslation } from '../../../locales';
-import { screenPadding, spacing, typography, useColors } from '../../../theme';
+import { ARABIC_FONT, screenPadding, spacing, typography, useColors } from '../../../theme';
 import type { SurahSummary } from '../../../types/quran';
 
 interface SurahListItemProps {
@@ -85,6 +85,7 @@ const styles = StyleSheet.create({
     ...typography.surahMeta,
   },
   arabicName: {
+    fontFamily: ARABIC_FONT,
     ...typography.surahName,
     fontSize: 19,
     lineHeight: 30,

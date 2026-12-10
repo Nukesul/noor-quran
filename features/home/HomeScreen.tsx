@@ -7,6 +7,7 @@ import { AdhkarCard, DailyHadithCard } from './HomeExtras';
 import { useTranslation } from '../../locales';
 import type { ReadingPosition } from '../../services/quran/readingProgress';
 import {
+  ARABIC_FONT,
   iconSize,
   pressedOpacity,
   screenPadding,
@@ -254,6 +255,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   arabicName: {
+    fontFamily: ARABIC_FONT,
     fontSize: 28,
     lineHeight: 44,
   },

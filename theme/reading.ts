@@ -42,11 +42,12 @@ export interface TextSize {
  */
 /** small · normal · large · extraLarge · huge */
 export const ARABIC_SIZES: readonly TextSize[] = [
-  { fontSize: 24, lineHeight: 44 },
-  { fontSize: 29, lineHeight: 52 },
-  { fontSize: 34, lineHeight: 61 },
-  { fontSize: 40, lineHeight: 72 },
-  { fontSize: 46, lineHeight: 84 },
+  // Amiri Quran sets its marks high and low; it needs about 1.9× leading.
+  { fontSize: 26, lineHeight: 50 },
+  { fontSize: 31, lineHeight: 60 },
+  { fontSize: 36, lineHeight: 69 },
+  { fontSize: 42, lineHeight: 80 },
+  { fontSize: 48, lineHeight: 92 },
 ];
 
 /**
@@ -68,11 +69,11 @@ export const ARABIC_SIZES: readonly TextSize[] = [
  * different page.
  */
 export const BOOK_ARABIC_SIZES: readonly TextSize[] = [
-  { fontSize: 18, lineHeight: 36 },
-  { fontSize: 21, lineHeight: 42 },
-  { fontSize: 25, lineHeight: 49 },
-  { fontSize: 29, lineHeight: 57 },
-  { fontSize: 34, lineHeight: 66 },
+  { fontSize: 20, lineHeight: 40 },
+  { fontSize: 23, lineHeight: 46 },
+  { fontSize: 27, lineHeight: 53 },
+  { fontSize: 31, lineHeight: 60 },
+  { fontSize: 36, lineHeight: 69 },
 ];
 
 /**

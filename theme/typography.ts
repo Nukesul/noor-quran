@@ -7,16 +7,18 @@ import type { TextStyle } from 'react-native';
  * vertical room, and cramped leading is the fastest way to make a Quran app
  * feel like a generic list view.
  *
- * TODO (later phase): load a proper Uthmani face (KFGQPC / Amiri) via
- * expo-font and set `fontFamily` on `arabic` and `bismillah`.
+ * Arabic is set in Amiri Quran (SIL Open Font License), loaded in App with
+ * expo-font. Until it is loaded the system Arabic face is used.
  */
+export const ARABIC_FONT = 'AmiriQuran_400Regular';
+
 export const typography = {
   surahLabel: { fontSize: 13, lineHeight: 18 },
   surahName: { fontSize: 28, lineHeight: 36, fontWeight: '600' },
   surahMeta: { fontSize: 13, lineHeight: 18 },
 
-  bismillah: { fontSize: 34, lineHeight: 58 },
-  arabic: { fontSize: 29, lineHeight: 52 },
+  bismillah: { fontSize: 34, lineHeight: 66, fontFamily: ARABIC_FONT },
+  arabic: { fontSize: 31, lineHeight: 60, fontFamily: ARABIC_FONT },
   translation: { fontSize: 16, lineHeight: 27 },
 
   // Slightly heavier than its size suggests: Arabic-Indic digits are visually

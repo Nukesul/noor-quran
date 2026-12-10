@@ -12,6 +12,10 @@
 const lightColors = {
   /** Page background — warm, soft, low glare. */
   background: '#F8F7F3',
+  /** Fill of cards and quiet controls: one step off the page, never a contrast. */
+  surface: '#F0EEE7',
+  /** Text and icons on the accent. */
+  onAccent: '#FBFAF6',
 
   /** Quran text and surah name. The only full-contrast ink in the app. */
   textPrimary: '#1C1C1C',
@@ -45,6 +49,10 @@ const lightColors = {
 const darkColors = {
   /** Page background — deep warm charcoal, not pure black. */
   background: '#16140F',
+  /** Fill of cards and quiet controls: one step off the page, never a contrast. */
+  surface: '#1F1C16',
+  /** Text and icons on the accent. */
+  onAccent: '#16140F',
 
   /** Quran text — warm off-white, not pure white (pure white burns at night). */
   textPrimary: '#E8E4D9',
@@ -70,6 +78,10 @@ const darkColors = {
 export interface Colors {
   /** Page background. */
   background: string;
+  /** Fill of cards and quiet controls. */
+  surface: string;
+  /** Text and icons on the accent. */
+  onAccent: string;
   /** Quran text and surah name — the only full-contrast ink. */
   textPrimary: string;
   /** Translation, labels, metadata. */
@@ -95,6 +107,10 @@ export interface Colors {
  */
 const sepiaColors: Colors = {
   background: '#F4ECD8',
+  /** Fill of cards and quiet controls: one step off the page, never a contrast. */
+  surface: '#EDE3CA',
+  /** Text and icons on the accent. */
+  onAccent: '#FAF5E8',
   textPrimary: '#33291D',
   textSecondary: '#7A6A55',
   divider: '#E2D5B8',
@@ -111,6 +127,10 @@ const sepiaColors: Colors = {
  */
 const nightColors: Colors = {
   background: '#000000',
+  /** Fill of cards and quiet controls: one step off the page, never a contrast. */
+  surface: '#0E0D0B',
+  /** Text and icons on the accent. */
+  onAccent: '#000000',
   textPrimary: '#CBC4B4',
   textSecondary: '#7B7568',
   divider: '#1D1B17',

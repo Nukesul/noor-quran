@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
+  ARABIC_FONT,
   bookArabicSize,
   MAX_READING_WIDTH,
   screenPadding,
@@ -184,6 +185,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   arabicFlow: {
+    fontFamily: ARABIC_FONT,
     // Right-aligned, not justified. React Native justifies by stretching the
     // spaces between words, and Arabic has no kashida elongation to absorb it —
     // so a justified line pulled its words apart into disconnected islands. A
