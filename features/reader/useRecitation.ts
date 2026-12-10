@@ -17,7 +17,13 @@ export interface Recitation {
   rate: number;
   /** Repeat the current ayah instead of moving on. */
   repeat: boolean;
+  /** Seconds into the current ayah, and its length (0 until known). */
+  position: number;
+  duration: number;
   playFrom: (ayah: number) => void;
+  /** Plays one ayah over and over. */
+  playRepeating: (ayah: number) => void;
+  setRate: (rate: number) => void;
   toggle: () => void;
   next: () => void;
   previous: () => void;
@@ -186,6 +192,26 @@ export function useRecitation(surahNumber: number, versesCount: number): Recitat
     }
   }, [rate, player]);
 
+  const setRateDirect = useCallback(
+    (nextRate: number) => {
+      setRate(nextRate);
+      try {
+        player.setPlaybackRate(nextRate);
+      } catch {
+        // See above.
+      }
+    },
+    [player],
+  );
+
+  const playRepeating = useCallback(
+    (target: number) => {
+      setRepeat(true);
+      playFrom(target);
+    },
+    [playFrom],
+  );
+
   const toggleRepeat = useCallback(() => setRepeat((value) => !value), []);
 
   const stop = useCallback(() => {
@@ -205,7 +231,11 @@ export function useRecitation(surahNumber: number, versesCount: number): Recitat
     failed,
     rate,
     repeat,
+    position: ayah === null ? 0 : status.currentTime,
+    duration: ayah === null ? 0 : status.duration,
     playFrom,
+    playRepeating,
+    setRate: setRateDirect,
     toggle,
     next,
     previous,

@@ -104,6 +104,26 @@ export interface AppStrings {
   'reader.toolbar.copy': string;
   'reader.toolbar.share': string;
   'reader.copied': string;
+  'reader.action.listen': string;
+  'reader.action.memorize': string;
+  'reader.action.save': string;
+  'reader.action.saved': string;
+  'reader.action.more': string;
+  'reader.menu.repeat': string;
+  'reader.menu.save': string;
+  'reader.menu.unsave': string;
+  'reader.audio.collapse': string;
+  'reader.audio.repeatOn': string;
+  'reader.audio.repeatShort': string;
+  'reader.audio.failedShort': string;
+  'bookmarks.title': string;
+  'bookmarks.empty': string;
+  'hifz.heardShort': string;
+  'hifz.saidShort': string;
+  'hifz.saidAloud': string;
+  'hifz.newHint': string;
+  'hifz.masteredKeep': string;
+  'hifz.backToReading': string;
 
   /** "Сура {number}" */
   'surah.numberLabel': string;

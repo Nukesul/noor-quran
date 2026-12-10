@@ -24,6 +24,7 @@ interface HomeScreenProps {
   hifzCounts: { due: number; learned: number };
   onOpenSurahList: () => void;
   onOpenSettings: () => void;
+  onOpenBookmarks: () => void;
 }
 
 /**
@@ -41,6 +42,7 @@ export function HomeScreen({
   hifzCounts,
   onOpenSurahList,
   onOpenSettings,
+  onOpenBookmarks,
 }: HomeScreenProps) {
   const { t, surahName } = useTranslation();
   const colors = useColors();
@@ -137,6 +139,7 @@ export function HomeScreen({
             a11y={t('home.allSurahsA11y')}
             onPress={onOpenSurahList}
           />
+          <Row label={t('bookmarks.title')} a11y={t('bookmarks.title')} onPress={onOpenBookmarks} />
           <Row label={t('home.settings')} a11y={t('home.settingsA11y')} onPress={onOpenSettings} />
         </View>
       </View>

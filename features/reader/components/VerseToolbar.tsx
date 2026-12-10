@@ -1,12 +1,11 @@
 import Feather from '@expo/vector-icons/Feather';
-import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
-import { memo, useEffect, useRef, useState, type ComponentProps } from 'react';
-import { Animated, Easing, Pressable, Share, StyleSheet, Text } from 'react-native';
+import { memo, useEffect, useRef, type ComponentProps } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text } from 'react-native';
 
-import { SURAH_INDEX } from '../../../constants/surahIndex';
+import { useBookmarks } from '../../../hooks/BookmarksProvider';
 import { useTranslation } from '../../../locales';
-import { iconSize, pressedOpacity, spacing, touchTarget, useColors } from '../../../theme';
+import { spacing, useColors } from '../../../theme';
 import type { Verse } from '../../../types/quran';
 
 type FeatherIconName = ComponentProps<typeof Feather>['name'];
@@ -16,104 +15,112 @@ export interface VerseActions {
   onPlay: (ayah: number) => void;
   /** Open memorization at this ayah. */
   onMemorize: (ayah: number) => void;
+  /** Every action for this ayah, in a sheet. Also opened by a long press. */
+  onOpenMenu: (verse: Verse) => void;
 }
 
 interface VerseToolbarProps extends VerseActions {
   verse: Verse;
 }
 
+export function haptic() {
+  void Haptics.selectionAsync().catch(() => undefined);
+}
+
 /**
- * What can be done with one ayah. Every button here does something: a button
- * that looks live and does nothing teaches people not to trust the rest.
+ * The four things done most often with an ayah, each with a word under it: an
+ * icon alone left people guessing. Everything else is one tap further, under
+ * "More", or a long press on the ayah.
  */
-function VerseToolbarComponent({ verse, onPlay, onMemorize }: VerseToolbarProps) {
-  const { t, surahName } = useTranslation();
+function VerseToolbarComponent({ verse, onPlay, onMemorize, onOpenMenu }: VerseToolbarProps) {
+  const { t } = useTranslation();
   const colors = useColors();
-  const [copied, setCopied] = useState(false);
+  const { isBookmarked, toggle } = useBookmarks();
+  const saved = isBookmarked(verse.surahNumber, verse.numberInSurah);
 
   const progress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     Animated.timing(progress, {
       toValue: 1,
-      duration: 180,
+      duration: 160,
       easing: Easing.out(Easing.quad),
       useNativeDriver: true,
     }).start();
   }, [progress]);
 
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 1400);
-    return () => clearTimeout(timer);
-  }, [copied]);
-
-  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [4, 0] });
-
-  // Arabic and translation exactly as shown, with the reference people expect.
-  const shareText = () => {
-    const surah = SURAH_INDEX[verse.surahNumber - 1];
-    const name = surah ? surahName(surah) : '';
-    return `${verse.arabic}\n\n${verse.translation}\n\n— ${name} ${verse.surahNumber}:${verse.numberInSurah}`;
-  };
-
-  const actions: { key: string; icon: FeatherIconName; label: string; onPress: () => void }[] = [
+  const actions: {
+    key: string;
+    icon: FeatherIconName;
+    label: string;
+    active?: boolean;
+    onPress: () => void;
+  }[] = [
     {
       key: 'play',
       icon: 'play',
-      label: t('reader.toolbar.play'),
+      label: t('reader.action.listen'),
       onPress: () => onPlay(verse.numberInSurah),
     },
     {
       key: 'memorize',
       icon: 'target',
-      label: t('reader.toolbar.memorize'),
+      label: t('reader.action.memorize'),
       onPress: () => onMemorize(verse.numberInSurah),
     },
     {
-      key: 'copy',
-      icon: copied ? 'check' : 'copy',
-      label: t('reader.toolbar.copy'),
-      onPress: () => {
-        void Clipboard.setStringAsync(shareText())
-          .then(() => setCopied(true))
-          .catch(() => undefined);
-      },
+      key: 'bookmark',
+      icon: 'bookmark',
+      label: saved ? t('reader.action.saved') : t('reader.action.save'),
+      active: saved,
+      onPress: () => toggle(verse.surahNumber, verse.numberInSurah),
     },
     {
-      key: 'share',
-      icon: 'share-2',
-      label: t('reader.toolbar.share'),
-      onPress: () => {
-        void Share.share({ message: shareText() }).catch(() => undefined);
-      },
+      key: 'more',
+      icon: 'more-horizontal',
+      label: t('reader.action.more'),
+      onPress: () => onOpenMenu(verse),
     },
   ];
 
   return (
-    <Animated.View style={[styles.container, { opacity: progress, transform: [{ translateY }] }]}>
-      {actions.map((action) => (
-        <Pressable
-          key={action.key}
-          onPress={() => {
-            void Haptics.selectionAsync().catch(() => undefined);
-            action.onPress();
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={action.label}
-          style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
-        >
-          <Feather
-            name={action.icon}
-            size={iconSize.action}
-            color={action.key === 'copy' && copied ? colors.accent : colors.textSecondary}
-          />
-        </Pressable>
-      ))}
-
-      {copied && (
-        <Text style={[styles.copied, { color: colors.accent }]}>{t('reader.copied')}</Text>
-      )}
+    <Animated.View
+      style={[
+        styles.container,
+        {
+          opacity: progress,
+          transform: [
+            { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [4, 0] }) },
+          ],
+        },
+      ]}
+    >
+      {actions.map((action) => {
+        const tint = action.active ? colors.accent : colors.textSecondary;
+        return (
+          <Pressable
+            key={action.key}
+            onPress={() => {
+              haptic();
+              action.onPress();
+            }}
+            accessibilityRole="button"
+            accessibilityState={
+              action.active === undefined ? undefined : { selected: action.active }
+            }
+            accessibilityLabel={action.label}
+            style={({ pressed }) => [
+              styles.action,
+              pressed && { backgroundColor: colors.verseSelected },
+            ]}
+          >
+            <Feather name={action.icon} size={19} color={tint} />
+            <Text numberOfLines={1} style={[styles.label, { color: tint }]}>
+              {action.label}
+            </Text>
+          </Pressable>
+        );
+      })}
     </Animated.View>
   );
 }
@@ -123,24 +130,19 @@ export const VerseToolbar = memo(VerseToolbarComponent);
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: spacing.xs,
-    gap: spacing.xs,
-    // Pull the row back so the icons optically align with the translation text
-    // instead of the touch targets doing so.
-    marginLeft: -(touchTarget - iconSize.action) / 2,
+    marginTop: spacing.sm,
+    marginHorizontal: -spacing.xs,
   },
   action: {
-    width: touchTarget,
-    height: touchTarget,
+    flex: 1,
+    minHeight: 52,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
+    rowGap: 3,
   },
-  actionPressed: {
-    opacity: pressedOpacity,
-  },
-  copied: {
-    fontSize: 14,
-    marginLeft: spacing.xs,
+  label: {
+    fontSize: 12,
+    lineHeight: 15,
   },
 });

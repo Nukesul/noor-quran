@@ -18,6 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
 import { SURAH_INDEX } from '../../constants/surahIndex';
+import { useBookmarks } from '../../hooks/BookmarksProvider';
 import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
 import { useReaderSettings } from '../../hooks/ReaderSettingsProvider';
 import { useSurah } from '../../hooks/useSurah';
@@ -38,6 +39,7 @@ import { BookChunk } from './components/BookChunk';
 import { ReadingControls } from './components/ReadingControls';
 import { SurahHeader } from './components/SurahHeader';
 import { VerseItem } from './components/VerseItem';
+import { VerseMenu } from './components/VerseMenu';
 import { useRecitation } from './useRecitation';
 
 interface ReaderScreenProps {
@@ -123,6 +125,8 @@ export function ReaderScreen({
   const versesCount = SURAH_INDEX[surahNumber - 1]?.versesCount ?? 1;
   const recitation = useRecitation(surahNumber, versesCount);
   const [isPanelCollapsed, setIsPanelCollapsed] = useState(false);
+  const [menuVerse, setMenuVerse] = useState<Verse | null>(null);
+  const { isBookmarked, bookmarks } = useBookmarks();
 
   // When the reader last dragged the page. Following the recitation would
   // fight them while they are scrolling, so it waits until they have stopped.
@@ -212,6 +216,8 @@ export function ReaderScreen({
     (verseId: string) => {
       const isDeselecting = selectedVerseId === verseId;
       setSelectedVerseId(isDeselecting ? null : verseId);
+      // A tap on the text is reaching for something: show the audio controls.
+      setIsPanelCollapsed(false);
 
       // Only a selection moves the reading position. Clearing the toolbar means
       // the reader is done with that ayah, not that they left it.
@@ -260,6 +266,15 @@ export function ReaderScreen({
     canSavePositionRef.current = true;
     recitationRef.current.playFrom(ayahNumber);
   }, []);
+
+  const playRepeating = useCallback((ayahNumber: number) => {
+    setSelectedVerseId(null);
+    setIsPanelCollapsed(false);
+    lastDragAt.current = 0;
+    recitationRef.current.playRepeating(ayahNumber);
+  }, []);
+
+  const openMenu = useCallback((verse: Verse) => setMenuVerse(verse), []);
 
   const handleMemorize = useCallback((ayahNumber: number) => {
     recitationRef.current.stop();
@@ -443,9 +458,11 @@ export function ReaderScreen({
         verse={item}
         isSelected={item.id === selectedVerseId}
         isReciting={item.id === recitingVerseId}
+        isBookmarked={isBookmarked(item.surahNumber, item.numberInSurah)}
         onSelect={handleSelect}
         onPlay={playFrom}
         onMemorize={handleMemorize}
+        onOpenMenu={openMenu}
         arabicStep={arabicStep}
         translationStep={translationStep}
       />
@@ -453,9 +470,11 @@ export function ReaderScreen({
     [
       selectedVerseId,
       recitingVerseId,
+      isBookmarked,
       handleSelect,
       playFrom,
       handleMemorize,
+      openMenu,
       arabicStep,
       translationStep,
     ],
@@ -470,6 +489,7 @@ export function ReaderScreen({
         onSelect={handleSelect}
         onPlay={playFrom}
         onMemorize={handleMemorize}
+        onOpenMenu={openMenu}
         arabicStep={arabicStep}
         translationStep={translationStep}
       />
@@ -480,6 +500,7 @@ export function ReaderScreen({
       handleSelect,
       playFrom,
       handleMemorize,
+      openMenu,
       arabicStep,
       translationStep,
     ],
@@ -562,7 +583,7 @@ export function ReaderScreen({
             // FlatList bails out of re-rendering memoized rows unless told what
             // else changed. Typography belongs here for the same reason
             // selection does: it changes how every row draws.
-            extraData={`${selectedVerseId}|${recitingVerseId}|${mode}|${arabicStep}|${translationStep}`}
+            extraData={`${selectedVerseId}|${recitingVerseId}|${bookmarks.length}|${mode}|${arabicStep}|${translationStep}`}
             ListHeaderComponent={
               <View>
                 <SurahHeader surah={surah} />
@@ -608,6 +629,17 @@ export function ReaderScreen({
           versesCount={versesCount}
           collapsed={isPanelCollapsed}
           onExpand={() => setIsPanelCollapsed(false)}
+          onCollapse={() => setIsPanelCollapsed(true)}
+        />
+      )}
+
+      {menuVerse && (
+        <VerseMenu
+          verse={menuVerse}
+          onPlay={playFrom}
+          onRepeat={playRepeating}
+          onMemorize={handleMemorize}
+          onClose={() => setMenuVerse(null)}
         />
       )}
 

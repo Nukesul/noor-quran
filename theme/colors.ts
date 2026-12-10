@@ -34,6 +34,9 @@ const lightColors = {
    */
   verseSelected: '#F1EEE5',
 
+  /** The ayah being recited. A whisper of the accent, quieter than selection. */
+  recitingTint: '#F2F5F0',
+
   /** Shadow colour for floating panels (ReadingControls). */
   shadow: '#1C1C1C',
 } as const;
@@ -58,6 +61,7 @@ const darkColors = {
 
   /** Selected verse — a warm dark tone, the page deepening further. */
   verseSelected: '#211E17',
+  recitingTint: '#1B211B',
 
   /** Shadow colour — darker and more opaque for dark mode depth. */
   shadow: '#000000',
@@ -78,6 +82,8 @@ export interface Colors {
   accentSoft: string;
   /** Selected verse background. */
   verseSelected: string;
+  /** Background of the ayah being recited. */
+  recitingTint: string;
   /** Shadow colour for floating panels. */
   shadow: string;
 }

@@ -1,6 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
-import * as Haptics from 'expo-haptics';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ComponentProps } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -12,36 +11,44 @@ import {
 } from 'react-native';
 
 import { useTranslation } from '../../../locales';
-import { spacing, touchTarget, useColors } from '../../../theme';
+import { PLAYBACK_RATES } from '../../../services/audio/recitation';
+import { spacing, useColors } from '../../../theme';
 import type { Recitation } from '../useRecitation';
+import { haptic } from './VerseToolbar';
+
+type FeatherIconName = ComponentProps<typeof Feather>['name'];
 
 interface AudioPanelProps {
   recitation: Recitation;
   versesCount: number;
-  /** Collapsed to a small pill so it stays out of the text while reading. */
+  /** The compact bar, for while the page is being read. */
   collapsed: boolean;
   onExpand: () => void;
-}
-
-/** A light tick under the thumb for every control, so a press is felt. */
-function tap() {
-  void Haptics.selectionAsync().catch(() => undefined);
+  onCollapse: () => void;
 }
 
 /**
- * Audio controls that float over the page while a recitation is on.
+ * Audio controls floating over the page while a recitation is on.
  *
- * Absent until something is played. Full while the listener is reaching for
- * it; a small pill in the corner once they go back to scrolling, so the text
- * gets the screen. One tap on the pill brings the controls back.
+ * Two settled states, never in between:
+ * - a slim bar while reading — play/pause, where you are, speed, next — so the
+ *   essentials stay one tap away without covering the text;
+ * - the full panel when reached for — every control, speed as four plain
+ *   choices rather than a button to cycle.
+ * Scrolling the page brings the bar; tapping the bar, the headphones or an
+ * ayah brings the panel.
  */
-export function AudioPanel({ recitation, versesCount, collapsed, onExpand }: AudioPanelProps) {
+export function AudioPanel({
+  recitation,
+  versesCount,
+  collapsed,
+  onExpand,
+  onCollapse,
+}: AudioPanelProps) {
   const { t } = useTranslation();
   const colors = useColors();
 
   const appear = useRef(new Animated.Value(0)).current;
-  const expanded = useRef(new Animated.Value(collapsed ? 0 : 1)).current;
-
   useEffect(() => {
     Animated.spring(appear, {
       toValue: 1,
@@ -51,228 +58,256 @@ export function AudioPanel({ recitation, versesCount, collapsed, onExpand }: Aud
     }).start();
   }, [appear]);
 
+  // Each state fades and rises into place, so the switch reads as one surface
+  // changing size rather than two things swapping.
+  const morph = useRef(new Animated.Value(1)).current;
   useEffect(() => {
-    Animated.timing(expanded, {
-      toValue: collapsed ? 0 : 1,
-      duration: 200,
+    morph.setValue(0);
+    Animated.timing(morph, {
+      toValue: 1,
+      duration: 180,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();
-  }, [collapsed, expanded]);
+  }, [collapsed, morph]);
 
-  const { ayah, isPlaying, isLoading, failed, rate, repeat } = recitation;
+  const { ayah, isPlaying, isLoading, failed, rate, repeat, position, duration } = recitation;
   if (ayah === null) return null;
+
+  const fraction = duration > 0 ? Math.min(1, position / duration) : 0;
+  const playIcon: FeatherIconName = isPlaying ? 'pause' : 'play';
+  const playLabel = isPlaying ? t('reader.audio.pause') : t('reader.audio.play');
+  const surface = {
+    backgroundColor: colors.background,
+    borderColor: colors.divider,
+    shadowColor: colors.shadow,
+  };
+  const morphStyle = {
+    opacity: morph,
+    transform: [{ translateY: morph.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }],
+  };
+
+  const progressLine = (
+    <View style={[styles.track, { backgroundColor: colors.divider }]}>
+      <View
+        style={[styles.trackFill, { backgroundColor: colors.accent, width: `${fraction * 100}%` }]}
+      />
+    </View>
+  );
+
+  const playButton = (size: number) => (
+    <Pressable
+      onPress={() => {
+        haptic();
+        recitation.toggle();
+      }}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={playLabel}
+      style={({ pressed }) => [
+        { width: size, height: size, borderRadius: size / 2 },
+        styles.play,
+        { backgroundColor: colors.textPrimary },
+        pressed && styles.pressedScale,
+      ]}
+    >
+      {isLoading ? (
+        <ActivityIndicator size="small" color={colors.background} />
+      ) : (
+        <Feather
+          name={playIcon}
+          size={Math.round(size * 0.4)}
+          color={colors.background}
+          // The play triangle's visual centre sits left of its box.
+          style={isPlaying ? undefined : { marginLeft: size * 0.05 }}
+        />
+      )}
+    </Pressable>
+  );
 
   const enter = {
     opacity: appear,
     transform: [{ translateY: appear.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }],
   };
 
-  const playIcon = isPlaying ? 'pause' : 'play';
-  const playLabel = isPlaying ? t('reader.audio.pause') : t('reader.audio.play');
+  if (collapsed) {
+    return (
+      <Animated.View pointerEvents="box-none" style={[styles.layer, enter]}>
+        <Animated.View style={[styles.bar, surface, morphStyle]}>
+          {progressLine}
+          <View style={styles.barRow}>
+            {playButton(40)}
 
-  return (
-    <Animated.View pointerEvents="box-none" style={[styles.layer, enter]}>
-      {/* The pill: present only while collapsed. */}
-      {collapsed && (
-        <Animated.View
-          style={{
-            opacity: expanded.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
-          }}
-        >
-          <Pressable
-            onPress={() => {
-              tap();
-              onExpand();
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={t('reader.audio.expand')}
-            style={({ pressed }) => [
-              styles.pill,
-              {
-                backgroundColor: colors.background,
-                borderColor: colors.divider,
-                shadowColor: colors.shadow,
-              },
-              pressed && styles.pressed,
-            ]}
-          >
             <Pressable
               onPress={() => {
-                tap();
-                recitation.toggle();
+                haptic();
+                onExpand();
               }}
-              hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={playLabel}
-              style={[styles.pillPlay, { backgroundColor: colors.textPrimary }]}
+              accessibilityLabel={t('reader.audio.expand')}
+              style={styles.barInfo}
             >
-              {isLoading ? (
-                <ActivityIndicator size="small" color={colors.background} />
-              ) : (
-                <Feather name={playIcon} size={16} color={colors.background} />
-              )}
-            </Pressable>
-            <Text style={[styles.pillText, { color: colors.textPrimary }]}>
-              {t('reader.audio.ayahShort', { ayah })}
-            </Text>
-            <Feather name="chevron-up" size={18} color={colors.textSecondary} />
-          </Pressable>
-        </Animated.View>
-      )}
-
-      {!collapsed && (
-        <Animated.View
-          style={[
-            styles.panel,
-            {
-              backgroundColor: colors.background,
-              borderColor: colors.divider,
-              shadowColor: colors.shadow,
-              opacity: expanded,
-              transform: [
-                {
-                  translateY: expanded.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }),
-                },
-              ],
-            },
-          ]}
-        >
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.textPrimary }]}>
-              {t('reader.audio.ayahOf', { ayah, total: versesCount })}
-            </Text>
-            {isLoading && (
-              <Text style={[styles.status, { color: colors.textSecondary }]}>
-                {t('reader.audio.loading')}
+              <Text style={[styles.barTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+                {t('reader.audio.ayahOf', { ayah, total: versesCount })}
               </Text>
-            )}
-            <View style={styles.headerSpacer} />
-            <IconButton
-              icon="x"
-              label={t('reader.audio.close')}
-              onPress={recitation.stop}
-              color={colors.textSecondary}
-            />
-          </View>
-
-          {failed && (
-            <Text style={[styles.failed, { color: colors.textSecondary }]}>
-              {t('reader.audio.failed')}
-            </Text>
-          )}
-
-          <View style={styles.controls}>
-            <Pressable
-              onPress={() => {
-                tap();
-                recitation.cycleRate();
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={t('reader.audio.speed', { rate })}
-              style={({ pressed }) => [
-                styles.rate,
-                { borderColor: rate === 1 ? colors.divider : colors.accent },
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.rateText,
-                  { color: rate === 1 ? colors.textPrimary : colors.accent },
-                ]}
-              >
-                {`${rate}×`}
+              <Text style={[styles.barMeta, { color: colors.textSecondary }]} numberOfLines={1}>
+                {failed
+                  ? t('reader.audio.failedShort')
+                  : isLoading
+                    ? t('reader.audio.loading')
+                    : [`${rate}×`, repeat ? t('reader.audio.repeatOn') : null]
+                        .filter(Boolean)
+                        .join(' · ')}
               </Text>
             </Pressable>
 
-            <IconButton
-              icon="skip-back"
-              label={t('reader.audio.previous')}
-              onPress={recitation.previous}
-              color={colors.textPrimary}
-            />
-
-            <Pressable
-              onPress={() => {
-                tap();
-                recitation.toggle();
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={playLabel}
-              style={({ pressed }) => [
-                styles.play,
-                { backgroundColor: colors.textPrimary },
-                pressed && styles.pressedScale,
-              ]}
-            >
-              {isLoading ? (
-                <ActivityIndicator color={colors.background} />
-              ) : (
-                <Feather
-                  name={playIcon}
-                  size={26}
-                  color={colors.background}
-                  // The play triangle's visual centre sits left of its box.
-                  style={isPlaying ? undefined : styles.playNudge}
-                />
-              )}
-            </Pressable>
-
-            <IconButton
+            <SmallButton
               icon="skip-forward"
               label={t('reader.audio.next')}
               onPress={recitation.next}
               color={ayah < versesCount ? colors.textPrimary : colors.divider}
             />
-
-            <Pressable
-              onPress={() => {
-                tap();
-                recitation.toggleRepeat();
-              }}
-              accessibilityRole="switch"
-              accessibilityState={{ checked: repeat }}
-              accessibilityLabel={t('reader.audio.repeat')}
-              style={({ pressed }) => [
-                styles.repeat,
-                repeat && { backgroundColor: colors.accentSoft },
-                pressed && styles.pressed,
-              ]}
-            >
-              <Feather
-                name="repeat"
-                size={20}
-                color={repeat ? colors.accent : colors.textSecondary}
-              />
-              {repeat && <View style={[styles.repeatDot, { backgroundColor: colors.accent }]} />}
-            </Pressable>
+            <SmallButton
+              icon="chevron-up"
+              label={t('reader.audio.expand')}
+              onPress={onExpand}
+              color={colors.textSecondary}
+            />
           </View>
         </Animated.View>
-      )}
+      </Animated.View>
+    );
+  }
+
+  return (
+    <Animated.View pointerEvents="box-none" style={[styles.layer, enter]}>
+      <Animated.View style={[styles.panel, surface, morphStyle]}>
+        <View style={styles.header}>
+          <SmallButton
+            icon="chevron-down"
+            label={t('reader.audio.collapse')}
+            onPress={onCollapse}
+            color={colors.textSecondary}
+          />
+          <View style={styles.headerText}>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>
+              {t('reader.audio.ayahOf', { ayah, total: versesCount })}
+            </Text>
+            {(isLoading || failed) && (
+              <Text style={[styles.status, { color: colors.textSecondary }]}>
+                {failed ? t('reader.audio.failed') : t('reader.audio.loading')}
+              </Text>
+            )}
+          </View>
+          <SmallButton
+            icon="x"
+            label={t('reader.audio.close')}
+            onPress={recitation.stop}
+            color={colors.textSecondary}
+          />
+        </View>
+
+        {progressLine}
+
+        <View style={styles.transport}>
+          <SmallButton
+            icon="skip-back"
+            label={t('reader.audio.previous')}
+            onPress={recitation.previous}
+            color={colors.textPrimary}
+            big
+          />
+          {playButton(60)}
+          <SmallButton
+            icon="skip-forward"
+            label={t('reader.audio.next')}
+            onPress={recitation.next}
+            color={ayah < versesCount ? colors.textPrimary : colors.divider}
+            big
+          />
+        </View>
+
+        <View style={styles.options}>
+          <View style={[styles.rates, { borderColor: colors.divider }]}>
+            {PLAYBACK_RATES.map((option) => {
+              const active = option === rate;
+              return (
+                <Pressable
+                  key={option}
+                  onPress={() => {
+                    haptic();
+                    recitation.setRate(option);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={t('reader.audio.speed', { rate: option })}
+                  style={[styles.rate, active && { backgroundColor: colors.verseSelected }]}
+                >
+                  <Text
+                    style={[
+                      styles.rateText,
+                      { color: active ? colors.textPrimary : colors.textSecondary },
+                      active && styles.rateActive,
+                    ]}
+                  >
+                    {`${option}×`}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <Pressable
+            onPress={() => {
+              haptic();
+              recitation.toggleRepeat();
+            }}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: repeat }}
+            accessibilityLabel={t('reader.audio.repeat')}
+            style={[
+              styles.repeat,
+              { borderColor: repeat ? colors.accent : colors.divider },
+              repeat && { backgroundColor: colors.accentSoft },
+            ]}
+          >
+            <Feather
+              name="repeat"
+              size={16}
+              color={repeat ? colors.accent : colors.textSecondary}
+            />
+            <Text
+              style={[styles.repeatText, { color: repeat ? colors.accent : colors.textSecondary }]}
+            >
+              {t('reader.audio.repeatShort')}
+            </Text>
+          </Pressable>
+        </View>
+      </Animated.View>
     </Animated.View>
   );
 }
 
-interface IconButtonProps {
-  icon: 'x' | 'skip-back' | 'skip-forward';
+interface SmallButtonProps {
+  icon: FeatherIconName;
   label: string;
   onPress: () => void;
   color: string;
+  big?: boolean;
 }
 
-function IconButton({ icon, label, onPress, color }: IconButtonProps) {
+function SmallButton({ icon, label, onPress, color, big }: SmallButtonProps) {
   return (
     <Pressable
       onPress={() => {
-        tap();
+        haptic();
         onPress();
       }}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [styles.icon, pressed && styles.pressed]}
+      style={({ pressed }) => [big ? styles.bigIcon : styles.icon, pressed && styles.pressed]}
     >
-      <Feather name={icon} size={icon === 'x' ? 20 : 24} color={color} />
+      <Feather name={icon} size={big ? 26 : 20} color={color} />
     </Pressable>
   );
 }
@@ -280,19 +315,48 @@ function IconButton({ icon, label, onPress, color }: IconButtonProps) {
 const styles = StyleSheet.create({
   layer: {
     position: 'absolute',
-    left: spacing.md,
-    right: spacing.md,
-    bottom: spacing.md,
-    alignItems: 'flex-end',
+    left: spacing.sm,
+    right: spacing.sm,
+    bottom: spacing.sm,
+  },
+  bar: {
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+    shadowOpacity: 0.12,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
+  barRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: spacing.sm,
+    paddingRight: spacing.xs,
+    height: 60,
+  },
+  barInfo: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
+    alignSelf: 'stretch',
+  },
+  barTitle: {
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: '600',
+  },
+  barMeta: {
+    fontSize: 13,
+    lineHeight: 17,
   },
   panel: {
-    alignSelf: 'stretch',
     borderRadius: 24,
     borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    paddingTop: spacing.xs,
     paddingBottom: spacing.md,
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.14,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 6 },
     elevation: 8,
@@ -300,7 +364,10 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingLeft: spacing.xs,
+  },
+  headerText: {
+    flex: 1,
+    alignItems: 'center',
   },
   title: {
     fontSize: 15,
@@ -308,94 +375,81 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   status: {
-    fontSize: 14,
-    lineHeight: 20,
-    marginLeft: spacing.sm,
+    fontSize: 13,
+    lineHeight: 18,
   },
-  headerSpacer: {
-    flex: 1,
+  track: {
+    height: 3,
+    marginHorizontal: 0,
   },
-  failed: {
-    fontSize: 14,
-    lineHeight: 20,
-    paddingHorizontal: spacing.xs,
-    marginBottom: spacing.xs,
+  trackFill: {
+    height: 3,
   },
-  controls: {
+  transport: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  icon: {
-    width: touchTarget + 4,
-    height: touchTarget + 4,
-    alignItems: 'center',
     justifyContent: 'center',
+    columnGap: spacing.xl,
+    marginTop: spacing.md,
+    marginBottom: spacing.md,
   },
   play: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  playNudge: {
-    marginLeft: 3,
-  },
-  rate: {
-    minWidth: 56,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
-  },
-  rateText: {
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  repeat: {
-    width: 56,
-    height: 36,
-    borderRadius: 18,
+  icon: {
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  repeatDot: {
-    position: 'absolute',
-    bottom: 3,
-    width: 4,
-    height: 4,
-    borderRadius: 2,
+  bigIcon: {
+    width: 52,
+    height: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  pill: {
+  options: {
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: spacing.sm,
-    borderRadius: 28,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingLeft: spacing.xs + 2,
-    paddingRight: spacing.md,
-    height: 52,
-    shadowOpacity: 0.12,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
+    paddingHorizontal: spacing.xs,
   },
-  pillPlay: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  rates: {
+    flex: 1,
+    flexDirection: 'row',
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 3,
+  },
+  rate: {
+    flex: 1,
+    height: 36,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pillText: {
-    fontSize: 15,
+  rateText: {
+    fontSize: 14,
+  },
+  rateActive: {
+    fontWeight: '700',
+  },
+  repeat: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: 6,
+    height: 44,
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: spacing.md,
+  },
+  repeatText: {
+    fontSize: 14,
     fontWeight: '600',
   },
   pressed: {
-    opacity: 0.6,
+    opacity: 0.55,
   },
   pressedScale: {
     transform: [{ scale: 0.94 }],

@@ -39,6 +39,8 @@ interface HifzSessionScreenProps {
   onRate: (verseId: string, rating: Rating) => void;
   /** Leaves the session. Anything not yet rated simply stays as it was. */
   onClose: () => void;
+  /** What the final button says, e.g. "Back to reading" when opened from the Reader. */
+  closeLabel?: string;
 }
 
 /**
@@ -56,6 +58,7 @@ export function HifzSessionScreen({
   streak,
   onRate,
   onClose,
+  closeLabel,
 }: HifzSessionScreenProps) {
   const { t } = useTranslation();
   const colors = useColors();
@@ -169,17 +172,27 @@ export function HifzSessionScreen({
   const sayAloud = useCallback(() => {
     const next = repeats + 1;
     setRepeats(next);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
 
     if (next >= REPEATS_REQUIRED) {
       audio.stop();
-      setTimeout(() => setStep('recall'), 250);
+      // Long enough to see the last dot fill before the card moves on.
+      setTimeout(() => setStep('recall'), 650);
     } else {
       audio.play();
     }
   }, [repeats, audio]);
 
   if (isFinished || !verse) {
-    return <Done tally={tally} streak={streak} onClose={onClose} reduceMotion={reduceMotion} />;
+    return (
+      <Done
+        tally={tally}
+        streak={streak}
+        closeLabel={closeLabel}
+        onClose={onClose}
+        reduceMotion={reduceMotion}
+      />
+    );
   }
 
   const steps: Step[] = isReview ? ['recall'] : ['listen', 'repeat', 'recall'];
@@ -241,11 +254,13 @@ export function HifzSessionScreen({
           </Text>
           <Rungs stage={stageBefore ? stageBefore.stage : -1} />
         </View>
-        {stageBefore && stageBefore.stage < MASTERED_STAGE && (
-          <Text style={[styles.toGo, { color: colors.textSecondary }]}>
-            {t('hifz.toMastered', { n: MASTERED_STAGE - stageBefore.stage })}
-          </Text>
-        )}
+        <Text style={[styles.toGo, { color: colors.textSecondary }]}>
+          {stageBefore
+            ? stageBefore.stage < MASTERED_STAGE
+              ? t('hifz.toMastered', { n: MASTERED_STAGE - stageBefore.stage })
+              : t('hifz.masteredKeep')
+            : t('hifz.newHint')}
+        </Text>
       </View>
 
       <Animated.View style={[styles.cardWrap, cardStyle]}>
@@ -269,10 +284,24 @@ export function HifzSessionScreen({
           </Text>
         )}
 
-        {step !== 'recall' && !audio.failed && (
-          <Text style={[styles.note, { color: colors.textSecondary }]}>
-            {t('hifz.heard', { n: audio.playCount })}
-          </Text>
+        {step !== 'recall' && (
+          <View style={styles.counters}>
+            {!audio.failed && (
+              <Counter
+                icon="headphones"
+                label={t('hifz.heardShort')}
+                value={audio.playCount}
+                reduceMotion={reduceMotion}
+              />
+            )}
+            <Counter
+              icon="mic"
+              label={t('hifz.saidShort')}
+              value={repeats}
+              total={REPEATS_REQUIRED}
+              reduceMotion={reduceMotion}
+            />
+          </View>
         )}
 
         {step === 'listen' && (
@@ -296,11 +325,7 @@ export function HifzSessionScreen({
         {step === 'repeat' && (
           <>
             <ActionButton label={t('hifz.replay')} onPress={audio.play} disabled={audio.failed} />
-            <ActionButton
-              variant="primary"
-              label={t('hifz.repeated', { n: repeats, total: REPEATS_REQUIRED })}
-              onPress={sayAloud}
-            />
+            <ActionButton variant="primary" label={t('hifz.saidAloud')} onPress={sayAloud} />
           </>
         )}
 
@@ -455,14 +480,71 @@ function Toast({ text, good }: { text: string; good: boolean }) {
   );
 }
 
+/**
+ * A count that pops when it goes up, so each listen and each recitation aloud
+ * is felt as progress. With a total, it shows as dots filling in.
+ */
+function Counter({
+  icon,
+  label,
+  value,
+  total,
+  reduceMotion,
+}: {
+  icon: 'headphones' | 'mic';
+  label: string;
+  value: number;
+  total?: number;
+  reduceMotion: boolean;
+}) {
+  const colors = useColors();
+  const pop = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (value === 0 || reduceMotion) return;
+    pop.setValue(1.25);
+    Animated.spring(pop, { toValue: 1, damping: 9, stiffness: 220, useNativeDriver: true }).start();
+  }, [value, pop, reduceMotion]);
+
+  const done = total !== undefined && value >= total;
+
+  return (
+    <View
+      style={styles.counter}
+      accessible
+      accessibilityLabel={`${label}: ${value}${total ? ` / ${total}` : ''}`}
+    >
+      <Feather name={icon} size={16} color={done ? colors.accent : colors.textSecondary} />
+      <Text style={[styles.counterLabel, { color: colors.textSecondary }]}>{label}</Text>
+      {total === undefined ? (
+        <Animated.Text
+          style={[styles.counterValue, { color: colors.textPrimary, transform: [{ scale: pop }] }]}
+        >
+          {value}
+        </Animated.Text>
+      ) : (
+        <Animated.View style={[styles.dots, { transform: [{ scale: pop }] }]}>
+          {Array.from({ length: total }, (_, i) => (
+            <View
+              key={i}
+              style={[styles.dot, { backgroundColor: i < value ? colors.accent : colors.divider }]}
+            />
+          ))}
+        </Animated.View>
+      )}
+    </View>
+  );
+}
+
 interface DoneProps {
   tally: Tally;
   streak: number;
   onClose: () => void;
+  closeLabel?: string;
   reduceMotion: boolean;
 }
 
-function Done({ tally, streak, onClose, reduceMotion }: DoneProps) {
+function Done({ tally, streak, onClose, closeLabel, reduceMotion }: DoneProps) {
   const { t } = useTranslation();
   const colors = useColors();
 
@@ -532,7 +614,7 @@ function Done({ tally, streak, onClose, reduceMotion }: DoneProps) {
       </View>
 
       <View style={styles.doneButton}>
-        <ActionButton variant="primary" label={t('hifz.close')} onPress={onClose} />
+        <ActionButton variant="primary" label={closeLabel ?? t('hifz.close')} onPress={onClose} />
       </View>
     </SafeAreaView>
   );
@@ -549,6 +631,36 @@ function DoneCount({ label, value }: { label: string; value: number }) {
 }
 
 const styles = StyleSheet.create({
+  counters: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    columnGap: spacing.xl,
+    marginBottom: spacing.xs,
+  },
+  counter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: 6,
+    minHeight: 28,
+  },
+  counterLabel: {
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  counterValue: {
+    fontSize: 17,
+    lineHeight: 22,
+    fontWeight: '700',
+  },
+  dots: {
+    flexDirection: 'row',
+    columnGap: 4,
+  },
+  dot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
   ayahRow: {
     flexDirection: 'row',
     alignItems: 'center',

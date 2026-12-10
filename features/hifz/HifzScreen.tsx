@@ -1,5 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -29,6 +29,11 @@ interface HifzScreenProps {
   initialSurahNumber?: number;
   /** New ayahs start here — set when opened from an ayah in the Reader. */
   fromAyah?: number;
+  /**
+   * Straight into the cards for `fromAyah`, skipping this screen: set when the
+   * person tapped "Memorize" on an ayah. Finishing returns them to reading.
+   */
+  autoStart?: boolean;
   progress: HifzProgressMap;
   activeDays: readonly number[];
   onRate: (verseId: string, rating: Rating) => void;
@@ -50,6 +55,7 @@ export function HifzScreen({
   surahNumbers,
   initialSurahNumber,
   fromAyah,
+  autoStart = false,
   progress,
   activeDays,
   onRate,
@@ -98,6 +104,19 @@ export function HifzScreen({
   // useSurah keeps the previous surah until the next one arrives.
   const isLoaded = surah?.number === summary.number;
 
+  // The ayah that was tapped first, then the next unlearned ones after it.
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!autoStart || autoStarted.current || !isLoaded || !fromAyah) return;
+    autoStarted.current = true;
+
+    const first = verseId(summary.number, fromAyah);
+    const following = newIds(progress, summary.number, summary.versesCount)
+      .filter((id) => id !== first && Number(id.split(':')[1]) > fromAyah)
+      .slice(0, Math.max(0, newCount - 1));
+    setSession({ ids: [first, ...following], before: progress });
+  }, [autoStart, isLoaded, fromAyah, summary, progress, newCount]);
+
   if (session && surah && isLoaded) {
     const byId = new Map(surah.verses.map((verse) => [verse.id, verse]));
     const queue = session.ids.flatMap((id) => {
@@ -112,7 +131,10 @@ export function HifzScreen({
         before={session.before}
         streak={streakDays([...activeDays, today], today)}
         onRate={onRate}
-        onClose={() => setSession(null)}
+        closeLabel={autoStart ? t('hifz.backToReading') : undefined}
+        // Opened from an ayah, the session is the whole trip: leaving it goes
+        // straight back to the text.
+        onClose={autoStart ? onBack : () => setSession(null)}
       />
     );
   }

@@ -63,6 +63,7 @@ function BookChunkComponent({
   recitingVerseId,
   onPlay,
   onMemorize,
+  onOpenMenu,
   onSelect,
   arabicStep,
   translationStep,
@@ -98,12 +99,13 @@ function BookChunkComponent({
             <Text
               key={verse.id}
               onPress={() => onSelect(verse.id)}
+              onLongPress={() => onOpenMenu(verse)}
               suppressHighlighting
               style={
                 isSelected
                   ? [styles.arabicSelected, { backgroundColor: colors.verseSelected }]
                   : verse.id === recitingVerseId
-                    ? { backgroundColor: colors.accentSoft }
+                    ? { backgroundColor: colors.recitingTint }
                     : undefined
               }
               accessibilityRole="button"
@@ -149,7 +151,14 @@ function BookChunkComponent({
                 bottom of the block: tapping ayah 3 of 8 and having the toolbar
                 appear seven translations further down reads as unrelated.
               */}
-              {isSelected && <VerseToolbar verse={verse} onPlay={onPlay} onMemorize={onMemorize} />}
+              {isSelected && (
+                <VerseToolbar
+                  verse={verse}
+                  onPlay={onPlay}
+                  onMemorize={onMemorize}
+                  onOpenMenu={onOpenMenu}
+                />
+              )}
             </View>
           );
         })}

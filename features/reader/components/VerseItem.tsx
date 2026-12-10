@@ -1,3 +1,4 @@
+import Feather from '@expo/vector-icons/Feather';
 import { memo, useCallback } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -21,6 +22,8 @@ interface VerseItemProps extends VerseActions {
   isSelected: boolean;
   /** Being recited right now. */
   isReciting: boolean;
+  /** Saved to bookmarks: a small mark by the ayah number. */
+  isBookmarked: boolean;
   onSelect: (verseId: string) => void;
   arabicStep: number;
   translationStep: number;
@@ -38,9 +41,11 @@ function VerseItemComponent({
   verse,
   isSelected,
   isReciting,
+  isBookmarked,
   onSelect,
   onPlay,
   onMemorize,
+  onOpenMenu,
   arabicStep,
   translationStep,
 }: VerseItemProps) {
@@ -58,7 +63,7 @@ function VerseItemComponent({
     <View
       style={[
         styles.verse,
-        isReciting && { backgroundColor: colors.accentSoft },
+        isReciting && { backgroundColor: colors.recitingTint },
         isSelected && { backgroundColor: colors.verseSelected },
       ]}
     >
@@ -69,6 +74,8 @@ function VerseItemComponent({
         to look like — and on a landscape screen an unconstrained row would run
         Arabic the full width of the display.
       */}
+      {isReciting && <View style={[styles.recitingBar, { backgroundColor: colors.accent }]} />}
+
       <View style={styles.column}>
         {/*
           The toolbar is a sibling of this Pressable, not a child of it —
@@ -77,6 +84,8 @@ function VerseItemComponent({
         */}
         <Pressable
           onPress={handlePress}
+          onLongPress={() => onOpenMenu(verse)}
+          delayLongPress={350}
           // No ripple: the selection highlight is the feedback. A ripple would
           // be louder than anything else on the page.
           android_ripple={null}
@@ -92,23 +101,35 @@ function VerseItemComponent({
             the one mark on the row small enough to carry the accent at full
             strength without the colour competing with the Quran.
           */}
-          <View
-            style={[
-              styles.numberBadge,
-              { backgroundColor: colors.accentSoft },
-              (isSelected || isReciting) && { backgroundColor: colors.accent },
-            ]}
-          >
-            <Text
+          <View style={styles.badgeRow}>
+            {isBookmarked && (
+              <Feather
+                name="bookmark"
+                size={15}
+                color={colors.accent}
+                style={styles.bookmarkMark}
+              />
+            )}
+            <View
               style={[
-                styles.numberText,
-                { color: colors.accent },
-                (isSelected || isReciting) && { color: colors.background },
+                styles.numberBadge,
+                { backgroundColor: colors.accentSoft },
+                // A ring, not a fill, for the ayah being recited: present, quiet.
+                isReciting && { borderWidth: 1.5, borderColor: colors.accent },
+                isSelected && { backgroundColor: colors.accent },
               ]}
-              maxFontSizeMultiplier={1.2}
             >
-              {toArabicNumber(verse.numberInSurah)}
-            </Text>
+              <Text
+                style={[
+                  styles.numberText,
+                  { color: colors.accent },
+                  isSelected && { color: colors.background },
+                ]}
+                maxFontSizeMultiplier={1.2}
+              >
+                {toArabicNumber(verse.numberInSurah)}
+              </Text>
+            </View>
           </View>
 
           <Text style={[styles.arabic, arabic, { color: colors.textPrimary }]}>{verse.arabic}</Text>
@@ -132,7 +153,14 @@ function VerseItemComponent({
         */}
         {verse.footnotes && <VerseFootnotes footnotes={verse.footnotes} textSize={translation} />}
 
-        {isSelected && <VerseToolbar verse={verse} onPlay={onPlay} onMemorize={onMemorize} />}
+        {isSelected && (
+          <VerseToolbar
+            verse={verse}
+            onPlay={onPlay}
+            onMemorize={onMemorize}
+            onOpenMenu={onOpenMenu}
+          />
+        )}
       </View>
     </View>
   );
@@ -149,8 +177,10 @@ const styles = StyleSheet.create({
     // 18 inside / 8 between gives ~44pt of air between verses. The inner
     // padding stays larger than the outer margin so a selected verse reads as
     // one settled block rather than as text crowded by its own highlight.
-    paddingVertical: spacing.md + spacing.xs,
-    marginBottom: spacing.sm,
+    // Tighter than before: the eye travels number → Arabic → translation as
+    // one unit, and the gaps between ayahs carry the separation.
+    paddingVertical: spacing.md,
+    marginBottom: spacing.xs,
     backgroundColor: 'transparent',
   },
   column: {
@@ -161,14 +191,31 @@ const styles = StyleSheet.create({
     // the text is measured against.
     paddingHorizontal: screenPadding + spacing.xs,
   },
+  badgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    marginBottom: spacing.xs,
+  },
+  bookmarkMark: {
+    marginRight: spacing.sm,
+  },
+  recitingBar: {
+    position: 'absolute',
+    left: 0,
+    top: spacing.md,
+    bottom: spacing.md,
+    width: 3,
+    borderTopRightRadius: 2,
+    borderBottomRightRadius: 2,
+    opacity: 0.7,
+  },
   numberBadge: {
-    alignSelf: 'flex-end',
     width: 30,
     height: 30,
     borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.sm,
   },
   numberText: {
     ...typography.verseNumber,
@@ -180,6 +227,6 @@ const styles = StyleSheet.create({
   },
   translation: {
     ...typography.translation,
-    marginTop: spacing.md,
+    marginTop: spacing.sm,
   },
 });
