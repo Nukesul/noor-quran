@@ -1,0 +1,33 @@
+import type { ReminderId, ReminderSettings } from './reminderSettings';
+
+/**
+ * The browser build has no local notifications: reminders are a phone feature.
+ * Same exports as the native module, doing nothing, so screens need no checks
+ * beyond `remindersSupported`.
+ */
+
+export const remindersSupported = false;
+
+export type ReminderTarget =
+  | { screen: 'adhkar'; category: 'morning' | 'evening' }
+  | { screen: 'hifz' }
+  | { screen: 'hadith'; collection: 'bukhari'; book: number; number: number };
+
+export interface ReminderTexts {
+  channel: string;
+  title: (id: ReminderId) => string;
+  body: (id: Exclude<ReminderId, 'hadith'>) => string;
+  hadithFallback: string;
+  language: 'rus' | 'eng';
+}
+
+export async function requestReminderPermission(_channelName: string): Promise<boolean> {
+  return false;
+}
+
+export async function applyReminders(
+  _settings: ReminderSettings,
+  _texts: ReminderTexts,
+): Promise<void> {}
+
+export function useReminderTaps(_onOpen: (target: ReminderTarget) => void): void {}

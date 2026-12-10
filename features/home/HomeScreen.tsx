@@ -1,8 +1,9 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SURAH_INDEX } from '../../constants/surahIndex';
+import { AdhkarCard, DailyHadithCard } from './HomeExtras';
 import { useTranslation } from '../../locales';
 import type { ReadingPosition } from '../../services/quran/readingProgress';
 import {
@@ -27,6 +28,9 @@ interface HomeScreenProps {
   onOpenBookmarks: () => void;
   onOpenHadith: () => void;
   onOpenSearch: () => void;
+  onOpenAdhkar: () => void;
+  /** Opens one hadith in its book — the hadith of the day. */
+  onOpenHadithAt: (collection: 'bukhari', book: number, number: number) => void;
 }
 
 /**
@@ -47,6 +51,8 @@ export function HomeScreen({
   onOpenBookmarks,
   onOpenHadith,
   onOpenSearch,
+  onOpenAdhkar,
+  onOpenHadithAt,
 }: HomeScreenProps) {
   const { t, surahName } = useTranslation();
   const colors = useColors();
@@ -61,7 +67,7 @@ export function HomeScreen({
       style={[styles.container, { backgroundColor: colors.background }]}
       edges={['top', 'bottom']}
     >
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={[styles.title, { color: colors.textPrimary }]}>Noor Quran</Text>
 
         {/* Looks like a field, opens the search screen with the keyboard up. */}
@@ -155,6 +161,8 @@ export function HomeScreen({
           </View>
         </Pressable>
 
+        <AdhkarCard onOpen={onOpenAdhkar} />
+
         <View style={styles.rows}>
           <Row label={t('hadith.title')} a11y={t('hadith.title')} onPress={onOpenHadith} />
           <Row
@@ -165,7 +173,9 @@ export function HomeScreen({
           <Row label={t('bookmarks.title')} a11y={t('bookmarks.title')} onPress={onOpenBookmarks} />
           <Row label={t('home.settings')} a11y={t('home.settingsA11y')} onPress={onOpenSettings} />
         </View>
-      </View>
+
+        <DailyHadithCard onOpen={onOpenHadithAt} />
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -192,9 +202,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    flex: 1,
     paddingHorizontal: screenPadding,
     paddingTop: spacing.xl,
+    paddingBottom: spacing.xl,
   },
   title: {
     ...typography.surahName,
@@ -265,7 +275,8 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   rows: {
-    marginTop: spacing.lg,
+    marginTop: spacing.sm,
+    marginBottom: spacing.lg,
   },
   row: {
     flexDirection: 'row',

@@ -15,6 +15,7 @@ import {
 import type { Verse } from '../../../types/quran';
 import { toArabicNumber } from '../../../utils/toArabicNumber';
 import { VerseFootnotes } from './VerseFootnotes';
+import { AnnotatedText } from '../../../components/AnnotatedText';
 import { VerseToolbar, type VerseActions } from './VerseToolbar';
 
 interface VerseItemProps extends VerseActions {
@@ -134,7 +135,7 @@ function VerseItemComponent({
 
           <Text style={[styles.arabic, arabic, { color: colors.textPrimary }]}>{verse.arabic}</Text>
 
-          <Text
+          <AnnotatedText
             style={[
               styles.translation,
               translation,
@@ -144,7 +145,7 @@ function VerseItemComponent({
             ]}
           >
             {verse.translation}
-          </Text>
+          </AnnotatedText>
         </Pressable>
 
         {/*

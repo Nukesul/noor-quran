@@ -121,3 +121,15 @@ export function hadithMatn(arabic: string): string {
   const matn = arabic.slice(start).trim();
   return matn.split(/\s+/).length >= 4 ? matn : arabic;
 }
+
+/** One hadith by its number, through the same cached book load. */
+export async function loadHadith(
+  collection: HadithCollection['id'],
+  book: number,
+  number: number,
+  language: HadithLanguage,
+  signal?: AbortSignal,
+): Promise<Hadith | null> {
+  const hadiths = await loadHadithBook(collection, book, language, signal);
+  return hadiths.find((hadith) => hadith.number === number) ?? null;
+}

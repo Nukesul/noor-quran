@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
+import { ReminderSection } from './ReminderSection';
 import { APP_VERSION } from '../../constants/appVersion';
 import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
 import { APP_LANGUAGES, LANGUAGE_LABELS, useTranslation, type TranslationKey } from '../../locales';
@@ -166,6 +167,10 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
               </Pressable>
             );
           })}
+        </Section>
+
+        <Section title={t('reminders.title')}>
+          <ReminderSection />
         </Section>
 
         <Section title={t('settings.language')}>

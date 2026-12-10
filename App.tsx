@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { BackHandler } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AdhkarScreen } from './features/adhkar/AdhkarScreen';
 import { BookmarksScreen } from './features/bookmarks/BookmarksScreen';
 import { HadithScreen } from './features/hadith/HadithScreen';
 import { AddTextScreen } from './features/memo/AddTextScreen';
@@ -19,6 +20,9 @@ import type { HadithCollection } from './constants/hadithCollections';
 import type { MemoText, MemoTextDraft } from './services/memo/texts';
 import { QuranTranslationProvider } from './hooks/QuranTranslationProvider';
 import { ReaderSettingsProvider } from './hooks/ReaderSettingsProvider';
+import { useReminderRefresh } from './hooks/useReminders';
+import { useReminderTaps, type ReminderTarget } from './services/reminders/notifications';
+import type { AdhkarCategoryId } from './constants/adhkar';
 import { useHifzProgress } from './hooks/useHifzProgress';
 import { useReadingProgress } from './hooks/useReadingProgress';
 import { LanguageProvider } from './locales';
@@ -53,6 +57,7 @@ type Screen =
       back: Screen;
     }
   | { name: 'search'; state?: SearchState; back: Screen }
+  | { name: 'adhkar'; category?: AdhkarCategoryId; back: Screen }
   | { name: 'addText'; draft?: MemoTextDraft; editing?: MemoText; back: Screen }
   | {
       name: 'hifz';
@@ -184,6 +189,26 @@ function AppContent() {
     [],
   );
 
+  const openAdhkar = useCallback(() => {
+    setScreen({ name: 'adhkar', back: HOME });
+  }, []);
+
+  /** One hadith in its book, opened from Home or adhkar; back returns where it came from. */
+  const openHadithAt = useCallback(
+    (from: Screen, collectionId: HadithCollection['id'], book: number, focus: number) => {
+      setScreen({ name: 'hadith', collectionId, book, focus, direct: true, back: from });
+    },
+    [],
+  );
+
+  // A tapped reminder opens what it was about.
+  useReminderTaps((target: ReminderTarget) => {
+    if (target.screen === 'adhkar')
+      setScreen({ name: 'adhkar', category: target.category, back: HOME });
+    else if (target.screen === 'hifz') setScreen({ name: 'hifz', back: HOME });
+    else openHadithAt(HOME, target.collection, target.book, target.number);
+  });
+
   const openSearch = useCallback(() => {
     setScreen({ name: 'search', back: HOME });
   }, []);
@@ -243,7 +268,8 @@ function AppContent() {
       screen.name === 'reader' ||
       screen.name === 'hifz' ||
       screen.name === 'addText' ||
-      screen.name === 'search'
+      screen.name === 'search' ||
+      screen.name === 'adhkar'
     ) {
       setScreen(screen.back);
       return true;
@@ -290,6 +316,7 @@ function AppContent() {
           <ReaderSettingsProvider>
             <BookmarksProvider>
               <MemoTextsProvider>
+                <ReminderRefresh />
                 {isReady && (
                   <>
                     {screen.name === 'home' && (
@@ -303,6 +330,22 @@ function AppContent() {
                         onOpenBookmarks={openBookmarks}
                         onOpenHadith={openHadith}
                         onOpenSearch={openSearch}
+                        onOpenAdhkar={openAdhkar}
+                        onOpenHadithAt={(collection, book, number) =>
+                          openHadithAt(screen, collection, book, number)
+                        }
+                      />
+                    )}
+
+                    {screen.name === 'adhkar' && (
+                      <AdhkarScreen
+                        initialCategory={screen.category}
+                        // Remembered, so coming back from a hadith lands on the same list.
+                        onCategoryChange={(category) => setScreen({ ...screen, category })}
+                        onOpenHadith={(collection, book, number) =>
+                          openHadithAt(screen, collection, book, number)
+                        }
+                        onBack={() => setScreen(screen.back)}
                       />
                     )}
 
@@ -411,6 +454,12 @@ function AppContent() {
       </LanguageProvider>
     </>
   );
+}
+
+/** Tops up scheduled reminders at launch; needs the interface language, so it sits inside it. */
+function ReminderRefresh() {
+  useReminderRefresh();
+  return null;
 }
 
 export default function App() {

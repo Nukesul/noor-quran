@@ -34,6 +34,15 @@
     },
     "experiments": {
       "baseUrl": "/noor-quran"
-    }
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#5B8062"
+        }
+      ]
+    ]
   }
 }

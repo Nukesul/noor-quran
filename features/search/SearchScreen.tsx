@@ -19,6 +19,7 @@ import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
 import { useTranslation } from '../../locales';
 import type { CorpusLanguage, HadithEntry, QuranEntry } from '../../services/search/corpus';
 import { parseQuery, toTerm, type Term } from '../../services/search/normalize';
+import { splitNarration } from '../../services/text/presentation';
 import { highlight, searchHadith, searchQuran, type MatchMode } from '../../services/search/search';
 import { screenPadding, spacing, touchTarget, useColors } from '../../theme';
 import { useSearchCorpus, type CorpusState } from './useSearchCorpus';
@@ -250,7 +251,8 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
         <Text style={[styles.ref, { color: colors.accent }]}>
           № {entry.number} · {bookTitle(entry.collection, entry.book)}
         </Text>
-        {renderSnippet(entry.text)}
+        {/* The report, not the chain of narrators before it. */}
+        {renderSnippet(splitNarration(entry.text).body)}
       </Pressable>
     );
   };

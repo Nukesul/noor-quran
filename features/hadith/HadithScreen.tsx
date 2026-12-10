@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AnnotatedText } from '../../components/AnnotatedText';
 import { BackButton } from '../../components/BackButton';
 import { HADITH_BOOK_TITLES_RU } from '../../constants/hadithBookTitlesRu';
 import {
@@ -23,6 +24,7 @@ import {
 import { useTranslation } from '../../locales';
 import { hadithMatn, loadHadithBook, type Hadith } from '../../services/hadith/hadithService';
 import type { MemoTextDraft } from '../../services/memo/texts';
+import { LONG_CHAIN, splitNarration } from '../../services/text/presentation';
 import { screenPadding, spacing, typography, useColors } from '../../theme';
 
 interface HadithScreenProps {
@@ -202,11 +204,15 @@ function BookView(props: HadithScreenProps & { collection: HadithCollection; boo
     if (!hadiths || focus === undefined) return;
     const index = hadiths.findIndex((item) => item.number === focus);
     if (index < 0) return;
-    const timer = setTimeout(
-      () => listRef.current?.scrollToIndex({ index, viewPosition: 0, animated: false }),
-      150,
+    // Far into a long book the first jump lands on estimated heights; the
+    // items around it are measured once drawn, so jumping again lands exactly.
+    const timers = [150, 500, 1000].map((delay) =>
+      setTimeout(
+        () => listRef.current?.scrollToIndex({ index, viewPosition: 0, animated: false }),
+        delay,
+      ),
     );
-    return () => clearTimeout(timer);
+    return () => timers.forEach(clearTimeout);
   }, [hadiths, focus]);
 
   const sourceOf = useCallback(
@@ -293,6 +299,17 @@ const HadithCard = memo(function HadithCard({
   const { t } = useTranslation();
   const colors = useColors();
   const [showArabic, setShowArabic] = useState(false);
+  const [showChain, setShowChain] = useState(false);
+
+  // The report first; the chain of narrators before it is kept, but a long
+  // one is folded so the words of the hadith are not lost under ten names.
+  const { chain, body } = splitNarration(hadith.translation);
+  const longChain = chain.length > LONG_CHAIN;
+  const arabicMatn = hadith.arabic ? hadithMatn(hadith.arabic) : '';
+  const arabicChain =
+    arabicMatn && arabicMatn !== hadith.arabic
+      ? hadith.arabic.slice(0, hadith.arabic.length - arabicMatn.length).trim()
+      : '';
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -323,9 +340,35 @@ const HadithCard = memo(function HadithCard({
         ))}
       </View>
 
-      <Text selectable style={[styles.translation, { color: colors.textPrimary }]}>
-        {hadith.translation}
-      </Text>
+      {!!chain &&
+        (longChain ? (
+          <Pressable
+            onPress={() => setShowChain((value) => !value)}
+            accessibilityRole="button"
+            style={styles.chainToggle}
+          >
+            <Feather name="git-commit" size={14} color={colors.textSecondary} />
+            <Text style={[styles.chainLabel, { color: colors.textSecondary }]}>
+              {showChain ? t('hadith.hideChain') : t('hadith.showChain')}
+            </Text>
+            <Feather
+              name={showChain ? 'chevron-up' : 'chevron-down'}
+              size={14}
+              color={colors.textSecondary}
+            />
+          </Pressable>
+        ) : (
+          <Text style={[styles.chain, { color: colors.textSecondary }]}>{chain}</Text>
+        ))}
+      {longChain && showChain && (
+        <Text selectable style={[styles.chain, { color: colors.textSecondary }]}>
+          {chain}
+        </Text>
+      )}
+
+      <AnnotatedText selectable style={[styles.translation, { color: colors.textPrimary }]}>
+        {body}
+      </AnnotatedText>
 
       {!!hadith.arabic && (
         <Pressable
@@ -344,9 +387,16 @@ const HadithCard = memo(function HadithCard({
         </Pressable>
       )}
       {showArabic && (
-        <Text selectable style={[styles.arabic, { color: colors.textPrimary }]}>
-          {hadith.arabic}
-        </Text>
+        <>
+          {!!arabicChain && (
+            <Text selectable style={[styles.arabicChain, { color: colors.textSecondary }]}>
+              {arabicChain}
+            </Text>
+          )}
+          <Text selectable style={[styles.arabic, { color: colors.textPrimary }]}>
+            {arabicMatn || hadith.arabic}
+          </Text>
+        </>
       )}
 
       <View style={styles.actions}>
@@ -441,7 +491,23 @@ const styles = StyleSheet.create({
   numberChip: { borderRadius: 10, paddingHorizontal: spacing.sm, paddingVertical: 3 },
   numberText: { fontSize: 13, fontWeight: '700' },
   grade: { fontSize: 13 },
-  translation: { fontSize: 17, lineHeight: 27, marginTop: spacing.sm },
+  translation: { fontSize: 17, lineHeight: 27, marginTop: spacing.xs },
+  chain: { fontSize: 14, lineHeight: 20, marginTop: spacing.sm },
+  chainToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: 6,
+    minHeight: 36,
+    marginTop: spacing.xs,
+  },
+  chainLabel: { fontSize: 14 },
+  arabicChain: {
+    ...typography.arabic,
+    fontSize: 16,
+    lineHeight: 30,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+  },
   arabicToggle: {
     flexDirection: 'row',
     alignItems: 'center',
