@@ -235,6 +235,9 @@ export const en: LanguagePack = {
     'language.a11y': 'Interface language',
 
     'home.hifz': 'Memorization',
+    'hifz.undo': 'Undo rating',
+    'hifz.swipeHint': 'Right — know · left — forgot',
+    'hifz.showTranslation': 'Show translation',
     'home.hifzA11y': 'Open memorization',
     'home.hifzMeta': 'To review: {due} · learned: {learned}',
     'hifz.back': 'Back',

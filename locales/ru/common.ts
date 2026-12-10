@@ -244,6 +244,9 @@ export const ru: LanguagePack = {
     'language.a11y': 'Язык интерфейса',
 
     'home.hifz': 'Заучивание',
+    'hifz.undo': 'Отменить оценку',
+    'hifz.swipeHint': 'Вправо — знаю · влево — не помню',
+    'hifz.showTranslation': 'Показать перевод',
     'home.hifzA11y': 'Открыть заучивание',
     'home.hifzMeta': 'Повторить: {due} · в памяти: {learned}',
     'hifz.back': 'Назад',

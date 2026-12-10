@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
@@ -23,6 +23,7 @@ import {
   type Rating,
 } from '../../services/hifz/schedule';
 import { screenPadding, spacing, useColors } from '../../theme';
+import { SwipeCard } from '../../components/SwipeCard';
 import { ActionButton } from '../hifz/ActionButton';
 import { useReduceMotion } from '../hifz/useReduceMotion';
 import { ChainText, type WordState } from './ChainText';
@@ -47,6 +48,8 @@ interface ChainSessionScreenProps {
   /** Progress before this session; undefined for a text never learned. */
   before: AyahProgress | undefined;
   onRate: (id: string, rating: Rating) => void;
+  /** Takes the rating back from the finished screen. */
+  onUndo: (id: string, previous: AyahProgress | undefined) => void;
   onClose: () => void;
 }
 
@@ -71,7 +74,13 @@ function haptic(style: 'light' | 'success' = 'light') {
  * is the whole text. A text already learned is reviewed whole. Either way it
  * ends with one honest rating that schedules the next review.
  */
-export function ChainSessionScreen({ item, before, onRate, onClose }: ChainSessionScreenProps) {
+export function ChainSessionScreen({
+  item,
+  before,
+  onRate,
+  onUndo,
+  onClose,
+}: ChainSessionScreenProps) {
   const { t } = useTranslation();
   const colors = useColors();
   const reduceMotion = useReduceMotion();
@@ -167,6 +176,13 @@ export function ChainSessionScreen({ item, before, onRate, onClose }: ChainSessi
           ? t('memo.compare')
           : t('memo.rateWhole');
 
+  const rate = (rating: Rating) => {
+    haptic(rating === 'know' ? 'success' : 'light');
+    onRate(item.id, rating);
+    setResult(nextProgress(before, rating, dayNumber(new Date())));
+    setPhase('done');
+  };
+
   if (phase === 'done' && result) {
     const days = intervalDays(result);
     const when = days === 1 ? t('hifz.when.tomorrow') : t('hifz.when.days', { n: days });
@@ -183,6 +199,18 @@ export function ChainSessionScreen({ item, before, onRate, onClose }: ChainSessi
         </Text>
         <View style={styles.doneButton}>
           <ActionButton variant="primary" label={t('hifz.close')} onPress={onClose} />
+          <Pressable
+            onPress={() => {
+              onUndo(item.id, before);
+              setResult(null);
+              setPhase('rate');
+            }}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.undo, pressed && { opacity: 0.5 }]}
+          >
+            <Feather name="corner-up-left" size={15} color={colors.textSecondary} />
+            <Text style={[styles.undoText, { color: colors.textSecondary }]}>{t('hifz.undo')}</Text>
+          </Pressable>
         </View>
       </SafeAreaView>
     );
@@ -219,38 +247,49 @@ export function ChainSessionScreen({ item, before, onRate, onClose }: ChainSessi
         </Text>
       </View>
 
-      <Animated.View
-        style={[
-          styles.cardWrap,
-          {
-            opacity: enter,
-            transform: [
-              { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) },
-            ],
-          },
-        ]}
+      <SwipeCard
+        style={styles.cardWrap}
+        reduceMotion={reduceMotion}
+        onSwipeRight={phase === 'rate' ? () => rate('know') : undefined}
+        onSwipeLeft={phase === 'rate' ? () => rate('forgot') : undefined}
+        rightHint={{ label: t('hifz.rate.know'), color: colors.accent }}
+        leftHint={{ label: t('hifz.rate.forgot'), color: colors.textSecondary }}
       >
-        <View style={[styles.card, { borderColor: colors.divider }]}>
-          <ScrollView
-            contentContainerStyle={styles.cardContent}
-            showsVerticalScrollIndicator={false}
-          >
-            <Text style={[styles.instruction, { color: colors.textSecondary }]}>{instruction}</Text>
-            <ChainText
-              parts={parts}
-              states={states}
-              cueFirstWord
-              rtl={rtl}
-              reduceMotion={reduceMotion}
-            />
-            {!!visibleTranslation && phase !== 'recall' && (
-              <Text style={[styles.translation, { color: colors.textSecondary }]}>
-                {visibleTranslation}
+        <Animated.View
+          style={[
+            styles.fill,
+            {
+              opacity: enter,
+              transform: [
+                { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) },
+              ],
+            },
+          ]}
+        >
+          <View style={[styles.card, { borderColor: colors.divider }]}>
+            <ScrollView
+              contentContainerStyle={styles.cardContent}
+              showsVerticalScrollIndicator={false}
+            >
+              <Text style={[styles.instruction, { color: colors.textSecondary }]}>
+                {instruction}
               </Text>
-            )}
-          </ScrollView>
-        </View>
-      </Animated.View>
+              <ChainText
+                parts={parts}
+                states={states}
+                cueFirstWord
+                rtl={rtl}
+                reduceMotion={reduceMotion}
+              />
+              {!!visibleTranslation && phase !== 'recall' && (
+                <Text style={[styles.translation, { color: colors.textSecondary }]}>
+                  {visibleTranslation}
+                </Text>
+              )}
+            </ScrollView>
+          </View>
+        </Animated.View>
+      </SwipeCard>
 
       <View style={styles.controls}>
         {phase === 'read' && (
@@ -311,21 +350,46 @@ export function ChainSessionScreen({ item, before, onRate, onClose }: ChainSessi
         )}
 
         {phase === 'rate' && (
-          <View style={styles.row}>
-            {(['forgot', 'unsure', 'know'] as const).map((rating) => (
-              <ActionButton
-                key={rating}
-                flex
-                label={t(`hifz.rate.${rating}` as const)}
-                onPress={() => {
-                  haptic(rating === 'know' ? 'success' : 'light');
-                  onRate(item.id, rating);
-                  setResult(nextProgress(before, rating, dayNumber(new Date())));
-                  setPhase('done');
-                }}
-              />
-            ))}
-          </View>
+          <>
+            <Text style={[styles.swipeHint, { color: colors.textSecondary }]}>
+              {t('hifz.swipeHint')}
+            </Text>
+            <View style={styles.rateRow}>
+              <Pressable
+                onPress={() => rate('forgot')}
+                accessibilityRole="button"
+                accessibilityLabel={t('hifz.rate.forgot')}
+                style={({ pressed }) => [
+                  styles.round,
+                  { backgroundColor: colors.surface },
+                  pressed && { opacity: 0.8 },
+                ]}
+              >
+                <Feather name="x" size={24} color={colors.textSecondary} />
+              </Pressable>
+              <Pressable
+                onPress={() => rate('unsure')}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.unsure, pressed && { opacity: 0.5 }]}
+              >
+                <Text style={[styles.unsureText, { color: colors.textSecondary }]}>
+                  {t('hifz.rate.unsure')}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => rate('know')}
+                accessibilityRole="button"
+                accessibilityLabel={t('hifz.rate.know')}
+                style={({ pressed }) => [
+                  styles.round,
+                  { backgroundColor: colors.accent },
+                  pressed && { opacity: 0.8 },
+                ]}
+              >
+                <Feather name="check" size={24} color={colors.onAccent} />
+              </Pressable>
+            </View>
+          </>
         )}
       </View>
     </SafeAreaView>
@@ -333,6 +397,31 @@ export function ChainSessionScreen({ item, before, onRate, onClose }: ChainSessi
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  swipeHint: { fontSize: 14, textAlign: 'center' },
+  rateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+  },
+  round: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unsure: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.md },
+  unsureText: { fontSize: 15 },
+  undo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    columnGap: 6,
+    minHeight: 44,
+  },
+  undoText: { fontSize: 14 },
   container: { flex: 1 },
   header: { paddingHorizontal: screenPadding, paddingBottom: spacing.md },
   segments: { flexDirection: 'row', columnGap: 3, marginBottom: spacing.md },

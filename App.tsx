@@ -207,6 +207,7 @@ function AppContent() {
           progress={hifz.progress}
           activeDays={hifz.activeDays}
           onRate={hifz.rate}
+          onUndo={hifz.undo}
           onOpenReader={(surahNumber, ayahNumber) => readFrom(tabScreen, surahNumber, ayahNumber)}
           onAddText={() => go({ name: 'addText', back: tabScreen })}
           onEditText={(text) => go({ name: 'addText', editing: text, back: tabScreen })}
@@ -339,6 +340,7 @@ function AppContent() {
             progress={hifz.progress}
             activeDays={hifz.activeDays}
             onRate={hifz.rate}
+            onUndo={hifz.undo}
             onOpenReader={(surahNumber, ayahNumber) => readFrom(screen, surahNumber, ayahNumber)}
             initialTab={screen.tab}
             onAddText={() => go({ name: 'addText', back: screen })}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { spacing, typography, useColors } from '../../theme';
 import type { Verse } from '../../types/quran';
@@ -24,6 +24,10 @@ interface AyahCardProps {
   isPlaying: boolean;
   reduceMotion: boolean;
   hiddenWordLabel: string;
+  /** Recall keeps the meaning back until asked for. */
+  hideTranslation?: boolean;
+  onShowTranslation?: () => void;
+  showTranslationLabel?: string;
 }
 
 /**
@@ -42,6 +46,9 @@ export function AyahCard({
   isPlaying,
   reduceMotion,
   hiddenWordLabel,
+  hideTranslation,
+  onShowTranslation,
+  showTranslationLabel,
 }: AyahCardProps) {
   const colors = useColors();
 
@@ -99,9 +106,22 @@ export function AyahCard({
           ))}
         </View>
 
-        <Text style={[styles.translation, { color: colors.textSecondary }]}>
-          {verse.translation}
-        </Text>
+        {hideTranslation ? (
+          <Pressable
+            onPress={onShowTranslation}
+            accessibilityRole="button"
+            hitSlop={8}
+            style={({ pressed }) => [styles.showTranslation, pressed && { opacity: 0.5 }]}
+          >
+            <Text style={[styles.showTranslationText, { color: colors.textSecondary }]}>
+              {showTranslationLabel}
+            </Text>
+          </Pressable>
+        ) : (
+          <Text style={[styles.translation, { color: colors.textSecondary }]}>
+            {verse.translation}
+          </Text>
+        )}
       </ScrollView>
     </View>
   );
@@ -171,6 +191,8 @@ function Word({ word, isHidden, revealed, revealOrder, reduceMotion, hiddenWordL
 }
 
 const styles = StyleSheet.create({
+  showTranslation: { alignSelf: 'center', minHeight: 40, justifyContent: 'center' },
+  showTranslationText: { fontSize: 15, textDecorationLine: 'underline' },
   card: {
     flex: 1,
     borderRadius: 24,

@@ -18,7 +18,13 @@ import {
   newIds,
   verseId,
 } from '../../services/hifz/queue';
-import { dayNumber, MASTERED_STAGE, streakDays, type Rating } from '../../services/hifz/schedule';
+import {
+  dayNumber,
+  MASTERED_STAGE,
+  streakDays,
+  type AyahProgress,
+  type Rating,
+} from '../../services/hifz/schedule';
 import { screenPadding, spacing, typography, useColors } from '../../theme';
 import type { MemoText } from '../../services/memo/texts';
 import { ChainSessionScreen, type ChainItem } from '../memo/ChainSessionScreen';
@@ -42,6 +48,7 @@ interface HifzScreenProps {
   progress: HifzProgressMap;
   activeDays: readonly number[];
   onRate: (verseId: string, rating: Rating) => void;
+  onUndo: (verseId: string, previous: AyahProgress | undefined) => void;
   onOpenReader: (surahNumber: number, ayahNumber: number) => void;
   /** Which list opens first. */
   initialTab?: HifzTab;
@@ -72,6 +79,7 @@ export function HifzScreen({
   progress,
   activeDays,
   onRate,
+  onUndo,
   onOpenReader,
   initialTab = 'quran',
   onAddText,
@@ -144,6 +152,7 @@ export function HifzScreen({
         item={chainItem}
         before={progress[chainItem.id]}
         onRate={onRate}
+        onUndo={onUndo}
         onClose={() => setChainItem(null)}
       />
     );
@@ -176,6 +185,7 @@ export function HifzScreen({
         before={session.before}
         streak={streakDays([...activeDays, today], today)}
         onRate={onRate}
+        onUndo={onUndo}
         closeLabel={autoStart ? t('hifz.backToReading') : undefined}
         // Opened from an ayah, the session is the whole trip: leaving it goes
         // straight back to the text.

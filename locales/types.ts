@@ -262,6 +262,9 @@ export interface AppStrings {
   'language.a11y': string;
 
   'home.hifz': string;
+  'hifz.undo': string;
+  'hifz.swipeHint': string;
+  'hifz.showTranslation': string;
   'home.hifzA11y': string;
   'home.hifzMeta': string;
   'hifz.back': string;

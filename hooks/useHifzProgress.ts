@@ -7,7 +7,8 @@ import {
   saveHifzProgress,
   type HifzProgressMap,
 } from '../services/hifz/hifzStorage';
-import { dayNumber, nextProgress, type Rating } from '../services/hifz/schedule';
+import { dayNumber, nextProgress, type AyahProgress, type Rating } from '../services/hifz/schedule';
+import { restoreEntry } from '../services/hifz/undo';
 
 export interface UseHifzProgressResult {
   progress: HifzProgressMap;
@@ -17,6 +18,8 @@ export interface UseHifzProgressResult {
   isReady: boolean;
   /** Records a rating for an ayah and schedules its next review. */
   rate: (verseId: string, rating: Rating) => void;
+  /** Takes a rating back: the ayah returns to `previous` (or to unlearned). */
+  undo: (verseId: string, previous: AyahProgress | undefined) => void;
 }
 
 export function useHifzProgress(): UseHifzProgressResult {
@@ -68,5 +71,12 @@ export function useHifzProgress(): UseHifzProgressResult {
     }
   }, []);
 
-  return { progress, activeDays, isReady, rate };
+  const undo = useCallback((verseId: string, previous: AyahProgress | undefined) => {
+    const next = restoreEntry(latest.current, verseId, previous);
+    latest.current = next;
+    setProgress(next);
+    void saveHifzProgress(next);
+  }, []);
+
+  return { progress, activeDays, isReady, rate, undo };
 }

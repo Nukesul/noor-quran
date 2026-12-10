@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
@@ -18,6 +18,7 @@ import {
 } from '../../services/hifz/schedule';
 import { screenPadding, spacing, useColors } from '../../theme';
 import type { Verse } from '../../types/quran';
+import { SwipeCard } from '../../components/SwipeCard';
 import { ActionButton } from './ActionButton';
 import { splitIntoParts } from '../../services/memo/parts';
 import { AyahCard } from './AyahCard';
@@ -26,6 +27,8 @@ import { useReduceMotion } from './useReduceMotion';
 
 /** Times a new ayah is said aloud before it can be recalled. */
 const REPEATS_REQUIRED = 3;
+/** How long a rating can be taken back. */
+const UNDO_MS = 4000;
 
 type Step = 'listen' | 'repeat' | 'recall';
 
@@ -38,6 +41,8 @@ interface HifzSessionScreenProps {
   /** Days in a row, counting today. */
   streak: number;
   onRate: (verseId: string, rating: Rating) => void;
+  /** Takes the last rating back, for a few seconds after it was given. */
+  onUndo: (verseId: string, previous: AyahProgress | undefined) => void;
   /** Leaves the session. Anything not yet rated simply stays as it was. */
   onClose: () => void;
   /** What the final button says, e.g. "Back to reading" when opened from the Reader. */
@@ -50,7 +55,9 @@ interface HifzSessionScreenProps {
  * The card session.
  *
  * Cards come one at a time and the only way forward is to rate the current one:
- * there is no swipe and no skip, which is the point. A new ayah goes Listen →
+ * swipe it right for "know", left for "forgot" (or tap the buttons under it),
+ * and there is no skip, which is the point. A rating can be taken back for a
+ * few seconds. A new ayah goes Listen →
  * Say it aloud → Recall; a review goes straight to Recall. Leaving early costs
  * nothing, since an ayah is only recorded once it has been rated.
  */
@@ -60,6 +67,7 @@ export function HifzSessionScreen({
   before,
   streak,
   onRate,
+  onUndo,
   onClose,
   closeLabel,
   more,
@@ -84,6 +92,15 @@ export function HifzSessionScreen({
   const [revealed, setRevealed] = useState(false);
   // Which cumulative part of a long new ayah is being recalled.
   const [recallPart, setRecallPart] = useState(0);
+  // In Recall the meaning stays hidden until asked for, so the ayah is recalled, not read.
+  const [showTranslation, setShowTranslation] = useState(false);
+  const [lastRated, setLastRated] = useState<{
+    id: number;
+    index: number;
+    verseId: string;
+    part: number;
+    tally: Tally;
+  } | null>(null);
 
   const audio = useAyahAudio(surahNumber, verse?.numberInSurah ?? 1);
 
@@ -124,13 +141,20 @@ export function HifzSessionScreen({
   // Silence on the way out.
   useEffect(() => audio.stop, [audio.stop]);
 
+  useEffect(() => {
+    if (!lastRated) return;
+    const timer = setTimeout(() => setLastRated(null), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [lastRated]);
+
   const rate = useCallback(
-    (rating: Rating) => {
+    (rating: Rating, swiped = false) => {
       if (!verse || isLeaving.current) return;
       isLeaving.current = true;
 
       audio.stop();
       onRate(verse.id, rating);
+      setLastRated({ id: Date.now(), index, verseId: verse.id, part: recallPart, tally });
 
       // Say what the answer did, so a rating is a step somewhere and not just
       // "next".
@@ -159,9 +183,11 @@ export function HifzSessionScreen({
         setRepeats(0);
         setRevealed(false);
         setRecallPart(0);
+        setShowTranslation(false);
       };
 
-      if (reduceMotion) {
+      // A swiped card has already left the screen.
+      if (reduceMotion || swiped) {
         advance();
         return;
       }
@@ -173,8 +199,25 @@ export function HifzSessionScreen({
         useNativeDriver: true,
       }).start(advance);
     },
-    [verse, audio, onRate, index, queue, before, reduceMotion, slide, t],
+    [verse, audio, onRate, index, queue, before, reduceMotion, slide, t, recallPart, tally],
   );
+
+  const undo = useCallback(() => {
+    if (!lastRated) return;
+    onUndo(lastRated.verseId, before[lastRated.verseId]);
+    setTally(lastRated.tally);
+    setIndex(lastRated.index);
+    setStep('recall');
+    setRevealed(true);
+    setRecallPart(lastRated.part);
+    setFeedback(null);
+    setLastRated(null);
+    // The card comes back: the index effect slides it in again.
+  }, [lastRated, onUndo, before]);
+
+  const undoBar = lastRated ? (
+    <UndoBar key={`undo-${lastRated.id}`} label={t('hifz.undo')} onPress={undo} />
+  ) : null;
 
   const sayAloud = useCallback(() => {
     const next = repeats + 1;
@@ -192,14 +235,17 @@ export function HifzSessionScreen({
 
   if (isFinished || !verse) {
     return (
-      <Done
-        tally={tally}
-        streak={streak}
-        closeLabel={closeLabel}
-        more={more}
-        onClose={onClose}
-        reduceMotion={reduceMotion}
-      />
+      <View style={styles.container}>
+        <Done
+          tally={tally}
+          streak={streak}
+          closeLabel={closeLabel}
+          more={more}
+          onClose={onClose}
+          reduceMotion={reduceMotion}
+        />
+        {undoBar}
+      </View>
     );
   }
 
@@ -212,6 +258,8 @@ export function HifzSessionScreen({
   );
   const byParts = partEnds.length > 1;
   const isLastPart = !byParts || recallPart >= partEnds.length - 1;
+
+  const canRate = step === 'recall' && revealed && isLastPart;
 
   const steps: Step[] = isReview ? ['recall'] : ['listen', 'repeat', 'recall'];
 
@@ -286,22 +334,37 @@ export function HifzSessionScreen({
         </Text>
       </View>
 
-      <Animated.View style={[styles.cardWrap, cardStyle]}>
-        <AyahCard
-          key={verse.id}
-          verse={verse}
-          hideWords={step === 'recall'}
-          revealed={revealed}
-          visibleCount={step === 'recall' && byParts ? partEnds[recallPart] : undefined}
-          isPlaying={audio.isPlaying}
-          reduceMotion={reduceMotion}
-          hiddenWordLabel={t('hifz.hiddenWord')}
-        />
-      </Animated.View>
+      <SwipeCard
+        style={styles.cardWrap}
+        reduceMotion={reduceMotion}
+        onSwipeRight={canRate ? () => rate('know', true) : undefined}
+        onSwipeLeft={canRate ? () => rate('forgot', true) : undefined}
+        rightHint={{ label: t('hifz.rate.know'), color: colors.accent }}
+        leftHint={{ label: t('hifz.rate.forgot'), color: colors.textSecondary }}
+      >
+        <Animated.View style={[styles.fill, cardStyle]}>
+          <AyahCard
+            key={verse.id}
+            verse={verse}
+            hideWords={step === 'recall'}
+            revealed={revealed}
+            visibleCount={step === 'recall' && byParts ? partEnds[recallPart] : undefined}
+            isPlaying={audio.isPlaying}
+            reduceMotion={reduceMotion}
+            hiddenWordLabel={t('hifz.hiddenWord')}
+            hideTranslation={step === 'recall' && !showTranslation}
+            onShowTranslation={() => setShowTranslation(true)}
+            showTranslationLabel={t('hifz.showTranslation')}
+          />
+        </Animated.View>
+      </SwipeCard>
 
       <View style={styles.controls}>
         {/* Above the buttons, not over the card: the ayah stays readable. */}
-        {feedback && <Toast key={feedback.id} text={feedback.text} good={feedback.good} />}
+        {feedback && (
+          <Toast key={`toast-${feedback.id}`} text={feedback.text} good={feedback.good} />
+        )}
+        {undoBar}
 
         {audio.failed && (
           <Text style={[styles.note, { color: colors.textSecondary }]}>
@@ -383,12 +446,25 @@ export function HifzSessionScreen({
         {step === 'recall' && revealed && isLastPart && (
           <>
             <Text style={[styles.question, { color: colors.textSecondary }]}>
-              {t('hifz.rateQuestion')}
+              {t('hifz.swipeHint')}
             </Text>
-            <View style={styles.ratings}>
-              <ActionButton flex label={t('hifz.rate.forgot')} onPress={() => rate('forgot')} />
-              <ActionButton flex label={t('hifz.rate.unsure')} onPress={() => rate('unsure')} />
-              <ActionButton flex label={t('hifz.rate.know')} onPress={() => rate('know')} />
+            <View style={styles.rateRow}>
+              <RoundButton icon="x" label={t('hifz.rate.forgot')} onPress={() => rate('forgot')} />
+              <Pressable
+                onPress={() => rate('unsure')}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.unsure, pressed && { opacity: 0.5 }]}
+              >
+                <Text style={[styles.unsureText, { color: colors.textSecondary }]}>
+                  {t('hifz.rate.unsure')}
+                </Text>
+              </Pressable>
+              <RoundButton
+                icon="check"
+                label={t('hifz.rate.know')}
+                onPress={() => rate('know')}
+                primary
+              />
             </View>
           </>
         )}
@@ -479,6 +555,50 @@ function Rungs({ stage }: { stage: number }) {
 }
 
 /** A short note that rises over the next card and fades out on its own. */
+/** A round flat button with an icon — the tap equivalent of a swipe. */
+function RoundButton({
+  icon,
+  label,
+  onPress,
+  primary,
+}: {
+  icon: 'x' | 'check';
+  label: string;
+  onPress: () => void;
+  primary?: boolean;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [
+        styles.round,
+        { backgroundColor: primary ? colors.accent : colors.surface },
+        pressed && { transform: [{ scale: 0.95 }], opacity: 0.85 },
+      ]}
+    >
+      <Feather name={icon} size={24} color={primary ? colors.onAccent : colors.textSecondary} />
+    </Pressable>
+  );
+}
+
+/** "Undo" for a few seconds after a rating. */
+function UndoBar({ label, onPress }: { label: string; onPress: () => void }) {
+  const colors = useColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.undo, pressed && { opacity: 0.6 }]}
+    >
+      <Feather name="corner-up-left" size={15} color={colors.textSecondary} />
+      <Text style={[styles.undoText, { color: colors.textSecondary }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 function Toast({ text, good }: { text: string; good: boolean }) {
   const colors = useColors();
   const life = useRef(new Animated.Value(0)).current;
@@ -678,6 +798,30 @@ function DoneCount({ label, value }: { label: string; value: number }) {
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  rateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+  },
+  round: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unsure: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.md },
+  unsureText: { fontSize: 15 },
+  undo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    columnGap: 6,
+    minHeight: 36,
+  },
+  undoText: { fontSize: 14 },
   counters: {
     flexDirection: 'row',
     justifyContent: 'center',

@@ -2,6 +2,7 @@ import { useMemo, useRef, type ReactNode } from 'react';
 import {
   Animated,
   PanResponder,
+  Platform,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -133,7 +134,8 @@ export function SwipeCard({
 
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
-  card: { flex: 1 },
+  // In a browser a mouse drag would otherwise select the text under it.
+  card: Platform.OS === 'web' ? ({ flex: 1, userSelect: 'none' } as ViewStyle) : { flex: 1 },
   hint: { position: 'absolute', top: 0, bottom: 0, justifyContent: 'center' },
   hintLeft: { left: 8 },
   hintRight: { right: 8 },

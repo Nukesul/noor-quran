@@ -246,6 +246,9 @@ export const ky: LanguagePack = {
     'language.a11y': 'Интерфейс тили',
 
     'home.hifz': 'Жаттоо',
+    'hifz.undo': 'Баалоону жокко чыгаруу',
+    'hifz.swipeHint': 'Оңго — билем · солго — эсимде жок',
+    'hifz.showTranslation': 'Котормону көрсөтүү',
     'home.hifzA11y': 'Жаттоону ачуу',
     'home.hifzMeta': 'Кайталоо: {due} · эсте: {learned}',
     'hifz.back': 'Артка',
