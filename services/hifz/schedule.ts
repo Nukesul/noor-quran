@@ -3,7 +3,7 @@
  *
  * A fixed ladder, deliberately simple: an ayah moves up a rung when it is
  * remembered, stays on its rung when the reader is unsure, and drops to the
- * first rung when it was forgotten. Pure functions only, so the rules can be
+ * first rung — due again today — when it was not. Pure functions only, so the rules can be
  * checked without a phone.
  *
  * Days are whole local calendar days, counted from the Unix epoch. Working in
@@ -54,12 +54,15 @@ export function nextProgress(
     else if (rating === 'unsure') stage = prev.stage;
   }
 
+  // "Again" keeps it for today: it comes back in this session and stays due
+  // until it is remembered.
+  if (rating === 'forgot') return { stage: 0, dueDay: today, lastRatedDay: today };
   return { stage, dueDay: today + (LADDER_DAYS[stage] ?? 1), lastRatedDay: today };
 }
 
-/** Due for review today, and not already rated today. */
+/** Due for review today. Remembered items are scheduled ahead, so they are not offered twice. */
 export function isDue(progress: AyahProgress, today: number): boolean {
-  return progress.dueDay <= today && progress.lastRatedDay !== today;
+  return progress.dueDay <= today;
 }
 
 /** Days until the review a progress entry schedules. */
