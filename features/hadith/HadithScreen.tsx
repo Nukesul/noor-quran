@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
-import { memo, useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -28,6 +28,8 @@ import { screenPadding, spacing, typography, useColors } from '../../theme';
 interface HadithScreenProps {
   collectionId?: HadithCollection['id'];
   book?: number;
+  /** Hadith number to scroll to and mark. */
+  focus?: number;
   onOpenCollection: (id: HadithCollection['id']) => void;
   onOpenBook: (book: number) => void;
   onMemorize: (draft: MemoTextDraft) => void;
@@ -169,12 +171,8 @@ function CollectionView({
   );
 }
 
-function BookView({
-  collection,
-  book,
-  onMemorize,
-  onBack,
-}: HadithScreenProps & { collection: HadithCollection; book: number }) {
+function BookView(props: HadithScreenProps & { collection: HadithCollection; book: number }) {
+  const { collection, book, focus, onMemorize, onBack } = props;
   const { t, language } = useTranslation();
   const colors = useColors();
   const nameOf = useCollectionName();
@@ -182,6 +180,7 @@ function BookView({
   const titleOf = useBookTitle();
 
   const [hadiths, setHadiths] = useState<Hadith[] | null>(null);
+  const listRef = useRef<FlatList<Hadith>>(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -198,6 +197,18 @@ function BookView({
     return () => controller.abort();
   }, [collection.id, book, language, attempt]);
 
+  // Opened from search: bring the hadith into view once the book has loaded.
+  useEffect(() => {
+    if (!hadiths || focus === undefined) return;
+    const index = hadiths.findIndex((item) => item.number === focus);
+    if (index < 0) return;
+    const timer = setTimeout(
+      () => listRef.current?.scrollToIndex({ index, viewPosition: 0, animated: false }),
+      150,
+    );
+    return () => clearTimeout(timer);
+  }, [hadiths, focus]);
+
   const sourceOf = useCallback(
     (hadith: Hadith) => `${nameOf(collection)}, ${hadith.number}`,
     [collection, nameOf],
@@ -205,9 +216,14 @@ function BookView({
 
   const renderItem = useCallback(
     ({ item }: { item: Hadith }) => (
-      <HadithCard hadith={item} source={sourceOf(item)} onMemorize={onMemorize} />
+      <HadithCard
+        hadith={item}
+        source={sourceOf(item)}
+        focused={item.number === focus}
+        onMemorize={onMemorize}
+      />
     ),
-    [sourceOf, onMemorize],
+    [sourceOf, onMemorize, focus],
   );
 
   return (
@@ -215,6 +231,14 @@ function BookView({
       <BackButton onPress={onBack} accessibilityLabel={t('common.back')} />
       {hadiths ? (
         <FlatList
+          ref={listRef}
+          onScrollToIndexFailed={({ index, averageItemLength }) => {
+            listRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: false });
+            setTimeout(
+              () => listRef.current?.scrollToIndex({ index, viewPosition: 0, animated: false }),
+              120,
+            );
+          }}
           data={hadiths}
           keyExtractor={(item) => String(item.number)}
           renderItem={renderItem}
@@ -257,10 +281,13 @@ function BookView({
 const HadithCard = memo(function HadithCard({
   hadith,
   source,
+  focused,
   onMemorize,
 }: {
   hadith: Hadith;
   source: string;
+  /** The one opened from search: outlined so the eye lands on it. */
+  focused?: boolean;
   onMemorize: (draft: MemoTextDraft) => void;
 }) {
   const { t } = useTranslation();
@@ -278,7 +305,13 @@ const HadithCard = memo(function HadithCard({
   const tap = () => void Haptics.selectionAsync().catch(() => undefined);
 
   return (
-    <View style={[styles.card, { borderColor: colors.divider }]}>
+    <View
+      style={[
+        styles.card,
+        { borderColor: colors.divider },
+        focused && { borderColor: colors.accent, borderWidth: 1.5 },
+      ]}
+    >
       <View style={styles.cardHead}>
         <View style={[styles.numberChip, { backgroundColor: colors.accentSoft }]}>
           <Text style={[styles.numberText, { color: colors.accent }]}>№ {hadith.number}</Text>

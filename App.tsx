@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BookmarksScreen } from './features/bookmarks/BookmarksScreen';
 import { HadithScreen } from './features/hadith/HadithScreen';
 import { AddTextScreen } from './features/memo/AddTextScreen';
+import { SearchScreen, type SearchState } from './features/search/SearchScreen';
 import { HifzScreen, type HifzTab } from './features/hifz/HifzScreen';
 import { HomeScreen } from './features/home/HomeScreen';
 import { ReaderScreen } from './features/reader/ReaderScreen';
@@ -45,8 +46,13 @@ type Screen =
       name: 'hadith';
       collectionId?: HadithCollection['id'];
       book?: number;
+      /** Hadith to scroll to and mark, when opened from search. */
+      focus?: number;
+      /** Opened straight at a book from elsewhere: back returns there, not up a level. */
+      direct?: boolean;
       back: Screen;
     }
+  | { name: 'search'; state?: SearchState; back: Screen }
   | { name: 'addText'; draft?: MemoTextDraft; editing?: MemoText; back: Screen }
   | {
       name: 'hifz';
@@ -165,7 +171,8 @@ function AppContent() {
   /** Back inside the hadith screen goes up one level: book → collection → list. */
   const hadithBack = useCallback(() => {
     if (screen.name !== 'hadith') return;
-    if (screen.book !== undefined) setScreen({ ...screen, book: undefined });
+    if (screen.direct) setScreen(screen.back);
+    else if (screen.book !== undefined) setScreen({ ...screen, book: undefined });
     else if (screen.collectionId) setScreen({ ...screen, collectionId: undefined });
     else setScreen(screen.back);
   }, [screen]);
@@ -176,6 +183,10 @@ function AppContent() {
     },
     [],
   );
+
+  const openSearch = useCallback(() => {
+    setScreen({ name: 'search', back: HOME });
+  }, []);
 
   const openHifz = useCallback(() => {
     setScreen({ name: 'hifz', back: HOME });
@@ -228,7 +239,12 @@ function AppContent() {
       return true;
     }
 
-    if (screen.name === 'reader' || screen.name === 'hifz' || screen.name === 'addText') {
+    if (
+      screen.name === 'reader' ||
+      screen.name === 'hifz' ||
+      screen.name === 'addText' ||
+      screen.name === 'search'
+    ) {
       setScreen(screen.back);
       return true;
     }
@@ -286,6 +302,7 @@ function AppContent() {
                         onOpenSettings={openSettings}
                         onOpenBookmarks={openBookmarks}
                         onOpenHadith={openHadith}
+                        onOpenSearch={openSearch}
                       />
                     )}
 
@@ -299,10 +316,36 @@ function AppContent() {
                       <HadithScreen
                         collectionId={screen.collectionId}
                         book={screen.book}
+                        focus={screen.focus}
                         onOpenCollection={(id) => setScreen({ ...screen, collectionId: id })}
                         onOpenBook={(book) => setScreen({ ...screen, book })}
                         onMemorize={(draft) => addTextFrom(screen, { draft })}
                         onBack={hadithBack}
+                      />
+                    )}
+
+                    {screen.name === 'search' && (
+                      <SearchScreen
+                        initial={screen.state}
+                        onOpenAyah={(surahNumber, ayahNumber, state) =>
+                          setScreen({
+                            name: 'reader',
+                            surahNumber,
+                            initialAyahNumber: ayahNumber,
+                            back: { name: 'search', state, back: screen.back },
+                          })
+                        }
+                        onOpenHadith={(collectionId, book, focus, state) =>
+                          setScreen({
+                            name: 'hadith',
+                            collectionId,
+                            book,
+                            focus,
+                            direct: true,
+                            back: { name: 'search', state, back: screen.back },
+                          })
+                        }
+                        onBack={() => setScreen(screen.back)}
                       />
                     )}
 

@@ -26,6 +26,7 @@ interface HomeScreenProps {
   onOpenSettings: () => void;
   onOpenBookmarks: () => void;
   onOpenHadith: () => void;
+  onOpenSearch: () => void;
 }
 
 /**
@@ -45,6 +46,7 @@ export function HomeScreen({
   onOpenSettings,
   onOpenBookmarks,
   onOpenHadith,
+  onOpenSearch,
 }: HomeScreenProps) {
   const { t, surahName } = useTranslation();
   const colors = useColors();
@@ -61,6 +63,23 @@ export function HomeScreen({
     >
       <View style={styles.content}>
         <Text style={[styles.title, { color: colors.textPrimary }]}>Noor Quran</Text>
+
+        {/* Looks like a field, opens the search screen with the keyboard up. */}
+        <Pressable
+          onPress={onOpenSearch}
+          accessibilityRole="search"
+          accessibilityLabel={t('search.homeHint')}
+          style={({ pressed }) => [
+            styles.search,
+            { backgroundColor: colors.verseSelected },
+            pressed && styles.pressed,
+          ]}
+        >
+          <Feather name="search" size={18} color={colors.textSecondary} />
+          <Text style={[styles.searchText, { color: colors.textSecondary }]}>
+            {t('search.homeHint')}
+          </Text>
+        </Pressable>
 
         <Pressable
           onPress={onContinueReading}
@@ -179,7 +198,19 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.surahName,
-    marginBottom: spacing.xl,
+    marginBottom: spacing.lg,
+  },
+  search: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: spacing.sm,
+    height: 48,
+    borderRadius: 14,
+    paddingHorizontal: spacing.md,
+    marginBottom: spacing.md,
+  },
+  searchText: {
+    fontSize: 16,
   },
   card: {
     borderRadius: 20,
