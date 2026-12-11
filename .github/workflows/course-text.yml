@@ -1,0 +1,27 @@
+name: Course text
+# Fetches the Tanzil Uthmani text that the quran-tajweed spans index into
+# (the 2017 copy linked from cpfair/quran-tajweed) and keeps only the ayahs the
+# reading course uses. Lines are copied byte for byte, never edited.
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  text:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and slice
+        run: |
+          curl -sSL -o /tmp/quran-uthmani.txt https://github.com/cpfair/quran-tajweed/files/7281388/quran-uthmani.txt
+          sha256sum /tmp/quran-uthmani.txt
+          mkdir -p data/course
+          awk -F'|' '($1==1) || ($1>=78 && $1<=114) || ($1==2 && $2==255)' /tmp/quran-uthmani.txt > data/course/tanzil-uthmani-2017.txt
+          wc -l data/course/tanzil-uthmani-2017.txt
+          grep -c . data/course/tanzil-uthmani-2017.txt
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/course/tanzil-uthmani-2017.txt
+          git commit -m "Course text: Tanzil Uthmani 2017 lines for the course ayahs" || echo "no change"
+          git push
