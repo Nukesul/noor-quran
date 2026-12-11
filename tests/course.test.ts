@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { LETTERS, LESSONS, MARKS, RULES } from '../services/course/content.ts';
-import { baseLetters, wordsWithLetter, wordsWithMark, wordsWithRule, type CourseData } from '../services/course/examples.ts';
+import { baseLetters, wordsWithLetter, wordsWithMark, wordsWithRule, type CourseData } from '../services/course/engine.ts';
 
 const data = JSON.parse(readFileSync('data/course/ayahs.json', 'utf8')) as CourseData;
 

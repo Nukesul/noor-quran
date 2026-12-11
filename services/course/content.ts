@@ -53,7 +53,7 @@ export const LETTERS: Letter[] = [
   L('ل', 'Лям', 'Лам', 'Lām', '«л»', '«л»', '“l”'),
   L('م', 'Мим', 'Мим', 'Mīm', '«м»', '«м»', '“m”'),
   L('ن', 'Нун', 'Нун', 'Nūn', '«н»', '«н»', '“n”'),
-  L('ه', 'Ха', 'Ха', 'Hā', 'лёгкое «х», как выдох', 'жеңил «х», дем чыгаргандай', 'light “h”, like breathing out'),
+  L('ه', 'Хэ', 'Хэ', 'Hā', 'лёгкое «х», как выдох', 'жеңил «х», дем чыгаргандай', 'light “h”, like breathing out'),
   L('و', 'Вав', 'Вав', 'Wāw', '«в» губами, как w', 'эрин менен «в», w сыяктуу', '“w”', false),
   L('ي', 'Йа', 'Йа', 'Yā', '«й»', '«й»', '“y”'),
 ];
@@ -181,9 +181,11 @@ const READ_CHUNK = 6;
 
 function readLessons(unit: number, surah: number): Lesson[] {
   const total = SURAH_AYAHS[surah];
+  // Even parts, so no lesson is a single leftover ayah.
+  const size = Math.ceil(total / Math.ceil(total / READ_CHUNK));
   const lessons: Lesson[] = [];
-  for (let from = 1; from <= total; from += READ_CHUNK) {
-    const to = Math.min(total, from + READ_CHUNK - 1);
+  for (let from = 1; from <= total; from += size) {
+    const to = Math.min(total, from + size - 1);
     lessons.push({ id: `read-${surah}-${from}`, unit, kind: 'read', surah, from, to });
   }
   return lessons;
