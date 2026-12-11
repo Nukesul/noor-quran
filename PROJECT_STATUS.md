@@ -81,3 +81,10 @@ Finish the current phase first.
 - Say: first-letter cues (past the article ٱل), tap to open words; optional self-recording (stays on the phone) and the reciter side by side.
 - The schedule is set by mistakes in the whole-text Recall: 0 → interval grows, 1–2 → tomorrow, ≥3 → back today. No "Помню" button.
 - Duas: «Из Сунны» — qunut in witr (Abu Dawud 1425). Not added: Hanafi qunut (no verified source in data), Kyrgyz/Russian word-by-word (no licensed source).
+
+## 2026-12-12 — Reading course «Учимся читать»
+- Entry: a line on Home and at the top of Заучивание (no new tab). Map → lessons; any lesson can be replayed.
+- 140 lessons: letters in shape groups (7) → fatha/kasra/damma → sukun, shadda, tanwin → long vowels (madd, small alif, maddah) → hamzat al-wasl, sun lam, silent letters → Al-Fatiha → tajweed (ghunnah, idgham, ikhfa, iqlab, shafawi, qalqalah, madd munfasil/muttasil, lazim, at a stop) → Juz 'Amma from 114 to 78.
+- Exercises, all checked by the app: which letter is “name”; which word has the letter/mark; hear a word → first letter; hear → which written word; tap where the rule is; read an ayah yourself, then hear Alafasy. Mistakes come back at the end of the lesson and as a warm-up of the next one.
+- Data: Tanzil Uthmani 2017 lines (fetched by the `Course text` workflow, byte for byte) + quran-tajweed spans (CC BY 4.0, 1822 checked) + quran-align timings (572/572 ayahs). Basmala of ayah 1 (surahs after the first) is cut off and spans shifted.
+- Not done: isolated letter recordings (Mendeley dataset is behind Cloudflare bot protection), all sound is Alafasy words. Rule explanations are mine — worth checking with a teacher.

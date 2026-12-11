@@ -17,6 +17,7 @@ import {
   type Lesson,
   type Progress,
 } from '../services/course/engine.ts';
+import * as engine from '../services/course/engine.ts';
 
 const data = JSON.parse(readFileSync('data/course/ayahs.json', 'utf8')) as CourseData;
 
@@ -86,4 +87,27 @@ test('finishing keeps order: replaying an old lesson does not undo later ones', 
   assert.deepEqual(progress.done, ['letters-1', 'letters-2']);
   assert.equal(nextLesson(progress)?.id, 'letters-3');
   assert.deepEqual(progress.weak, []);
+});
+
+test('highlight marks every cluster of a letter, and the letter carrying a mark', () => {
+  const { highlight } = engine;
+  const word = data.ayahs.find((a) => a.surah === 1 && a.ayah === 2)!.words[0]; // ٱلْحَمْدُ
+  // ل is the 2nd letter: its cluster is ل + sukun.
+  const [range] = highlight(word, { type: 'letter', id: 'ل' });
+  assert.equal(word.slice(range[0], range[1]), word.slice(1, 3));
+  // Every alif form counts as alif.
+  assert.deepEqual(highlight(word, { type: 'letter', id: 'ا' }), [[0, 1]]);
+  // Damma sits on د, the last letter: its cluster is highlighted.
+  const damma = highlight(word, { type: 'mark', id: 'damma' });
+  assert.equal(word.slice(damma[0][0], damma[0][1]), word.slice(-2));
+});
+
+test('a warm-up never offers letters still ahead in the course', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const [warm] = buildLesson(lesson('rule-ghunnah'), data, seeded(seed), ['letter:ب']);
+    assert.ok(warm.kind === 'hearFirstLetter' || warm.kind === 'pickWord');
+    if (warm.kind === 'hearFirstLetter') {
+      for (const option of warm.options) assert.ok(LETTERS.findIndex((l) => l.char === option) < 4, option);
+    }
+  }
 });

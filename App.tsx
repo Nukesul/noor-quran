@@ -18,6 +18,8 @@ import { ReaderScreen } from './features/reader/ReaderScreen';
 import { SearchScreen } from './features/search/SearchScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
 import { StudyScreen } from './features/study/StudyScreen';
+import { CourseScreen } from './features/course/CourseScreen';
+import { LessonScreen } from './features/course/LessonScreen';
 import { SurahListScreen } from './features/surahList/SurahListScreen';
 import { BookmarksProvider } from './hooks/BookmarksProvider';
 import { MemoTextsProvider } from './hooks/MemoTextsProvider';
@@ -178,6 +180,7 @@ function AppContent() {
         onOpenBookmarks={() => go({ name: 'bookmarks', back: tabScreen })}
         onOpenSearch={() => go({ name: 'search', back: tabScreen })}
         onOpenToday={() => openDhikr({ mode: 'adhkar' })}
+        onOpenCourse={() => go({ name: 'course', back: tabScreen })}
       />
     ),
     dhikr: () => (
@@ -211,6 +214,7 @@ function AppContent() {
           onOpenReader={(surahNumber, ayahNumber) => readFrom(tabScreen, surahNumber, ayahNumber)}
           onAddText={() => go({ name: 'addText', back: tabScreen })}
           onEditText={(text) => go({ name: 'addText', editing: text, back: tabScreen })}
+          onOpenCourse={() => go({ name: 'course', back: tabScreen })}
         />
       ) : null,
   };
@@ -342,6 +346,7 @@ function AppContent() {
             initialTab={screen.tab}
             onAddText={() => go({ name: 'addText', back: screen })}
             onEditText={(text) => go({ name: 'addText', editing: text, back: screen })}
+            onOpenCourse={() => go({ name: 'course', back: screen })}
             onBack={back}
           />
         ) : null;
@@ -357,6 +362,26 @@ function AppContent() {
             }
             onMemorize={(ayahNumber) => memorizeFromReader(screen.surahNumber, ayahNumber)}
             onBack={back}
+          />
+        );
+      case 'course':
+        return (
+          <CourseScreen
+            onOpenLesson={(lessonId) =>
+              go({ name: 'lesson', lessonId, key: Date.now(), back: screen })
+            }
+            onBack={back}
+          />
+        );
+      case 'lesson':
+        return (
+          <LessonScreen
+            key={screen.key}
+            lessonId={screen.lessonId}
+            onNext={(lessonId) =>
+              go({ name: 'lesson', lessonId, key: Date.now(), back: screen.back })
+            }
+            onClose={back}
           />
         );
       case 'study':

@@ -259,7 +259,10 @@ function warmUp(weak: readonly string[], data: CourseData, letters: readonly Let
   for (const key of weak.slice(-2)) {
     const [type, id] = key.split(/:(.*)/s);
     if (type === 'letter') {
-      const { hear, pick } = letterExercises(id, letters.map((l) => l.char), data, random);
+      // Options only among letters met by then, never ones still ahead.
+      const order = letters.map((l) => l.char);
+      const known = order.slice(0, Math.max(order.indexOf(id) + 1, 4));
+      const { hear, pick } = letterExercises(id, known, data, random);
       exercises.push(hear ?? pick);
     } else if (type === 'mark') {
       const right = pickShort(wordsWithMark(data, id as MarkId), 1, random)[0];
@@ -431,4 +434,28 @@ export function finishLesson(progress: Progress, id: string, result: { wrong: st
 
 export function nextLesson<T extends { id: string }>(progress: Progress, lessons: readonly T[]): T | null {
   return lessons.find((lesson) => !progress.done.includes(lesson.id)) ?? null;
+}
+
+// ——— Highlighting inside a word ————————————————————————————————————————
+
+/** Letter clusters of a word: a letter and the marks after it. [start, end) in the string. */
+function clusters(word: string): [number, number][] {
+  const result: [number, number][] = [];
+  for (let i = 0; i < word.length; i++) {
+    if (/\p{M}/u.test(word[i]) && result.length > 0) result[result.length - 1][1] = i + 1;
+    else result.push([i, i + 1]);
+  }
+  return result;
+}
+
+/** Where a letter or mark is in a word, to colour it. */
+export function highlight(word: string, target: Target): [number, number][] {
+  return clusters(word).filter(([start, end]) => {
+    const letter = word[start];
+    if (target.type === 'letter') {
+      return (ALIF_FORMS.has(letter) ? 'ا' : letter) === target.id;
+    }
+    if (target.type === 'mark') return word.slice(start + 1, end).includes(markChar(target.id as MarkId));
+    return false;
+  });
 }

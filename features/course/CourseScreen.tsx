@@ -1,0 +1,151 @@
+import Feather from '@expo/vector-icons/Feather';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { BackButton } from '../../components/BackButton';
+import { SURAH_INDEX } from '../../constants/surahIndex';
+import { useTranslation } from '../../locales';
+import { LESSONS, UNITS } from '../../services/course/content';
+import { nextLesson } from '../../services/course/engine';
+import { screenPadding, spacing, useColors } from '../../theme';
+import { useCourseProgress } from './courseStore';
+import { lessonTitle } from './labels';
+
+/**
+ * The course map: units top to bottom, the next lesson standing out. Any
+ * finished lesson can be opened again.
+ */
+export function CourseScreen({
+  onOpenLesson,
+  onBack,
+}: {
+  onOpenLesson: (id: string) => void;
+  onBack: () => void;
+}) {
+  const { t, language, surahName } = useTranslation();
+  const colors = useColors();
+  const progress = useCourseProgress();
+  const next = progress ? nextLesson(progress, LESSONS) : null;
+  const name = (n: number) => surahName(SURAH_INDEX[n - 1]);
+  const doneCount = progress?.done.length ?? 0;
+
+  return (
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+      <BackButton onPress={onBack} accessibilityLabel={t('course.back')} />
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>{t('course.title')}</Text>
+        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+          {t('course.progress', { done: doneCount, total: LESSONS.length })}
+        </Text>
+
+        {next && (
+          <Pressable
+            onPress={() => onOpenLesson(next.id)}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.nextCard,
+              { backgroundColor: colors.surface },
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text style={[styles.nextLabel, { color: colors.textSecondary }]}>
+              {doneCount === 0 ? t('course.start') : t('course.next')}
+            </Text>
+            <Text style={[styles.nextTitle, { color: colors.textPrimary }]}>
+              {lessonTitle(next, language, name)}
+            </Text>
+            <Text style={[styles.nextUnit, { color: colors.textSecondary }]}>
+              {UNITS[next.unit].title[language]}
+            </Text>
+            <View style={[styles.go, { backgroundColor: colors.accent }]}>
+              <Feather name="arrow-right" size={20} color={colors.onAccent} />
+            </View>
+          </Pressable>
+        )}
+
+        {UNITS.map((unit, unitIndex) => (
+          <View key={unitIndex} style={styles.unit}>
+            <Text style={[styles.unitTitle, { color: colors.textSecondary }]}>
+              {unitIndex + 1}. {unit.title[language]}
+            </Text>
+            {LESSONS.filter((lesson) => lesson.unit === unitIndex).map((lesson) => {
+              const done = progress?.done.includes(lesson.id) ?? false;
+              const isNext = next?.id === lesson.id;
+              return (
+                <Pressable
+                  key={lesson.id}
+                  onPress={() => onOpenLesson(lesson.id)}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    styles.row,
+                    { borderColor: colors.divider },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.dot,
+                      { borderColor: done || isNext ? colors.accent : colors.divider },
+                      done && { backgroundColor: colors.accent },
+                    ]}
+                  >
+                    {done && <Feather name="check" size={12} color={colors.onAccent} />}
+                  </View>
+                  <Text
+                    style={[
+                      styles.rowText,
+                      lesson.kind === 'letters' && styles.rowArabic,
+                      { color: isNext || done ? colors.textPrimary : colors.textSecondary },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {lessonTitle(lesson, language, name)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xl * 2 },
+  title: { fontSize: 28, fontWeight: '600', marginTop: spacing.sm },
+  subtitle: { fontSize: 15, marginTop: 4, marginBottom: spacing.lg },
+  nextCard: { borderRadius: 22, padding: spacing.lg, marginBottom: spacing.lg, rowGap: 4 },
+  nextLabel: { fontSize: 14 },
+  nextTitle: { fontSize: 26, fontWeight: '600' },
+  nextUnit: { fontSize: 14 },
+  go: {
+    alignSelf: 'flex-end',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unit: { marginTop: spacing.md },
+  unitTitle: { fontSize: 14, fontWeight: '600', marginBottom: spacing.xs },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: spacing.md,
+    minHeight: 52,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  dot: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowText: { flex: 1, fontSize: 16 },
+  rowArabic: { fontSize: 22, letterSpacing: 2 },
+  pressed: { opacity: 0.7 },
+});

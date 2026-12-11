@@ -36,6 +36,9 @@ export type Screen =
   | { name: 'search'; state?: SearchState; back: Screen }
   /** The study screen, on its own: the tab bar steps aside so a thumb cannot miss. */
   | { name: 'study'; request: StudyRequest; key: number; back: Screen }
+  /** The reading course: its map, and one lesson on top of it. */
+  | { name: 'course'; back: Screen }
+  | { name: 'lesson'; lessonId: string; key: number; back: Screen }
   | { name: 'addText'; draft?: MemoTextDraft; editing?: MemoText; back: Screen }
   | {
       name: 'hifz';

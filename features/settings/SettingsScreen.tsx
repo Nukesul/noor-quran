@@ -262,6 +262,13 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
             </Text>
             <Text style={[styles.url, { color: colors.accent }]}>https://github.com/cpfair/quran-align</Text>
           </View>
+          <View style={styles.itemSpaced}>
+            <Text style={[styles.itemLabel, { color: colors.textPrimary }]}>{t('settings.sourceTajweed')}</Text>
+            <Text style={[styles.body, { color: colors.textSecondary }]}>
+              quran-tajweed by Collin Fair, CC BY 4.0 — on the Tanzil Uthmani text (2017)
+            </Text>
+            <Text style={[styles.url, { color: colors.accent }]}>https://github.com/cpfair/quran-tajweed</Text>
+          </View>
         </Section>
 
         <Section title={t('settings.version')}>

@@ -1,4 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
+import { CourseLine } from '../course/CourseLine';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -39,6 +40,8 @@ interface HifzScreenProps {
   initialTab?: HifzTab;
   onAddText: () => void;
   onEditText: (text: MemoText) => void;
+  /** The reading course, for learning to read before memorizing. */
+  onOpenCourse: () => void;
   /** Absent at the root of a tab. */
   onBack?: () => void;
 }
@@ -67,6 +70,7 @@ export function HifzScreen({
   onEditText,
   onStudy,
   onBack,
+  onOpenCourse,
 }: HifzScreenProps) {
   const [tab, setTab] = useState<HifzTab>(initialTab);
   const { t, surahName } = useTranslation();
@@ -117,6 +121,8 @@ export function HifzScreen({
             {t('home.hifz')}
           </Text>
         </View>
+
+        <CourseLine onOpen={onOpenCourse} />
 
         {/* Three kinds of text, one way of learning. */}
         <View style={[styles.tabs, { backgroundColor: colors.verseSelected }]}>
