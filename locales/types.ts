@@ -30,6 +30,29 @@ export interface AppStrings {
   'tabs.dhikr': string;
   'tabs.hadith': string;
   'tabs.hifz': string;
+  'study.next': string;
+  'study.phase.listen': string;
+  'study.phase.recall': string;
+  'study.phase.say': string;
+  'study.listen.hint': string;
+  'study.listen.hintWords': string;
+  'study.read.hint': string;
+  'study.recall.question': string;
+  'study.recall.done': string;
+  'study.recall.mistakes': string;
+  'study.recall.showMeaning': string;
+  'study.part.round': string;
+  'study.say.intro': string;
+  'study.say.showAll': string;
+  'study.say.hideAll': string;
+  'study.say.record': string;
+  'study.say.stopRecording': string;
+  'study.say.mine': string;
+  'study.say.reciter': string;
+  'study.say.micDenied': string;
+  'study.result.clean': string;
+  'study.result.few': string;
+  'study.result.again': string;
   'memo.fromSunnah': string;
   'memo.fromQuran': string;
   'study.layer.all': string;
@@ -103,6 +126,8 @@ export interface AppStrings {
   'settings.sources': string;
   'settings.sourceArabic': string;
   'settings.sourceTranslation': string;
+  'settings.sourceTranslit': string;
+  'settings.sourceTimings': string;
   'settings.version': string;
 
   'settings.theme': string;

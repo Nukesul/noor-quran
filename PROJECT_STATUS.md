@@ -74,3 +74,10 @@ TBD
 Never skip the roadmap.
 
 Finish the current phase first.
+
+## 2026-12-12 — Study: Listen → Recall → Say
+- Listen (new ayahs only): Alafasy recording, each word lit as it sounds, tap a word to hear it alone. Word timings: quran-align (CC BY 4.0), used only when they cover exactly the same words as the text; otherwise the whole ayah plays.
+- Recall: text hidden, first word given, choose the next word among 3 real words from the same surah/text; two misses reveal the word. Long new items: part by part, then whole.
+- Say: first-letter cues (past the article ٱل), tap to open words; optional self-recording (stays on the phone) and the reciter side by side.
+- The schedule is set by mistakes in the whole-text Recall: 0 → interval grows, 1–2 → tomorrow, ≥3 → back today. No "Помню" button.
+- Duas: «Из Сунны» — qunut in witr (Abu Dawud 1425). Not added: Hanafi qunut (no verified source in data), Kyrgyz/Russian word-by-word (no licensed source).

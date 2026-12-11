@@ -13,28 +13,35 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AnnotatedText } from '../../components/AnnotatedText';
-import { SwipeCard } from '../../components/SwipeCard';
 import { useMemoTexts } from '../../hooks/MemoTextsProvider';
 import { useTranslation, type TranslationKey } from '../../locales';
 import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
 import { dayNumber, type AyahProgress, type Rating } from '../../services/hifz/schedule';
-import { partsFromSegments, tokenize } from '../../services/memo/parts';
+import { partsFromSegments } from '../../services/memo/parts';
 import { displayTranslit } from '../../services/quran/translitDisplay';
 import { buildStudyQueue, refFromId, type StudyRequest } from '../../services/study/queue';
+import {
+  chooseWord,
+  createRecall,
+  pickOptions,
+  ratingFromMistakes,
+  type RecallState,
+} from '../../services/study/recall';
 import {
   answer,
   createSession,
   current,
   isFinished,
   summary,
-  type Answer,
   type Session,
 } from '../../services/study/session';
-import { LONG_ITEM_WORDS, stepsFor } from '../../services/study/steps';
+import { LONG_ITEM_WORDS } from '../../services/study/steps';
+import { firstLetterCue } from '../../services/study/words';
 import { ARABIC_FONT, screenPadding, spacing, useColors } from '../../theme';
 import { useReduceMotion } from '../hifz/useReduceMotion';
-import { useAyahSequence } from './useAyahSequence';
+import { useSelfRecording } from './useSelfRecording';
 import { useStudyItem, type StudyItem } from './useStudyItem';
+import { useWordRecitation } from './useWordRecitation';
 
 interface StudyScreenProps {
   request: StudyRequest;
@@ -44,17 +51,7 @@ interface StudyScreenProps {
   onClose: () => void;
 }
 
-/** What is visible: everything, then less and less, then nothing but "recall". */
-const LAYERS: readonly TranslationKey[] = [
-  'study.layer.all',
-  'study.layer.noTranslation',
-  'study.layer.arabic',
-  'study.layer.hidden',
-];
-const HIDDEN = 3;
-const PEEK_MS = 1000;
-const UNDO_MS = 4000;
-const CHANGE_MS = 220;
+type Phase = 'listen' | 'recall' | 'say';
 
 const KIND_LABEL: Record<StudyItem['kind'], TranslationKey> = {
   ayah: 'study.kind.ayah',
@@ -63,23 +60,58 @@ const KIND_LABEL: Record<StudyItem['kind'], TranslationKey> = {
   text: 'study.kind.text',
 };
 
-interface UndoRecord {
-  session: Session;
-  step: number;
-  id: string;
-  previous: AyahProgress | undefined;
-  stamp: number;
+const OPTIONS = 3;
+const UNDO_MS = 4000;
+const CHANGE_MS = 220;
+
+/** Every word of the item in order, with its transliteration when known. */
+interface FlatWord {
+  text: string;
+  translit: string | null;
+}
+
+function flatten(item: StudyItem): FlatWord[] {
+  return item.segments.flatMap((segment) =>
+    segment.words.map((text, index) => ({ text, translit: segment.wordTranslit?.[index] ?? null })),
+  );
 }
 
 /**
- * The one study screen: ayahs, supplications, own texts and short hadiths
- * all go through it.
+ * Rounds of Recall, as word positions. A short item is one round. A long one
+ * (Ayat al-Kursi, the qunut) is first recalled part by part, then whole —
+ * but only when it is new; a review goes straight to the whole.
+ */
+function recallRounds(item: StudyItem, count: number, isNew: boolean): number[][] {
+  const whole = Array.from({ length: count }, (_, index) => index);
+  if (!isNew || count <= LONG_ITEM_WORDS) return [whole];
+  const parts = partsFromSegments(item.segments.map((segment) => segment.words.join(' ')));
+  const total = parts.reduce((sum, part) => sum + part.words.length, 0);
+  if (parts.length <= 1 || total !== count) return [whole];
+  let start = 0;
+  const ranges = parts.map((part) => {
+    const range = part.words.map((_, k) => start + k);
+    start += part.words.length;
+    return range;
+  });
+  return [...ranges, whole];
+}
+
+interface UndoRecord {
+  session: Session;
+  id: string;
+  previous: AyahProgress | undefined;
+}
+
+/**
+ * The study screen: Listen → Recall → Say.
  *
- * One item fills the screen — Arabic first, then the transliteration, then
- * the meaning, the source small. The layers button takes them away one by one
- * down to nothing ("recall"); a tap there shows the text for a second. Below,
- * Listen (ayahs only), and two answers: Remember / Again, also by swiping.
- * "Again" brings the item back later in this session.
+ * Listen: the reciter, each word lit as it sounds; tap a word to hear it alone.
+ * Recall: the text is hidden; choose the next word from real ones. The app
+ *   knows the order, so it never misjudges — and the next review is set by
+ *   the mistakes, not by a "remember" button.
+ * Say: only the first letter of each word is left; recite aloud, tap a letter
+ *   to see the word, record yourself and listen next to the reciter.
+ * A new item gets all three; a review starts at Recall.
  */
 export function StudyScreen({ request, progress, onRate, onUndo, onClose }: StudyScreenProps) {
   const { t } = useTranslation();
@@ -92,71 +124,17 @@ export function StudyScreen({ request, progress, onRate, onUndo, onClose }: Stud
   const [session, setSession] = useState<Session>(() =>
     createSession(buildStudyQueue(progress, request, today, textIds)),
   );
-  const [step, setStep] = useState(0);
-  const [layer, setLayer] = useState(0);
-  const [peek, setPeek] = useState(false);
   const [undo, setUndo] = useState<UndoRecord | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
-  const answered = session.position > 0;
 
   const id = current(session);
   const ref = id ? refFromId(id, textIds) : null;
   const { state, retry } = useStudyItem(ref);
+  const item = state.status === 'ready' ? state.item : null;
 
-  // An item that no longer exists (a deleted own text) is passed over.
   useEffect(() => {
     if (id && !ref) setSession((value) => answer(value, 'remember'));
   }, [id, ref]);
-
-  // A second pass of an item in this session goes straight to the whole text.
-  const seenBefore = id !== null && session.queue.slice(0, session.position).includes(id);
-
-  const item = state.status === 'ready' ? state.item : null;
-  const parts = useMemo(() => {
-    if (!item) return [];
-    const words = item.segments.reduce((sum, segment) => sum + tokenize(segment.arabic).length, 0);
-    if (words <= LONG_ITEM_WORDS) return [];
-    return partsFromSegments(item.segments.map((segment) => segment.arabic));
-  }, [item]);
-  const steps = useMemo(() => stepsFor(Math.max(1, parts.length)), [parts.length]);
-
-  useEffect(() => {
-    setStep(seenBefore ? steps.length - 1 : 0);
-    // Only when the item or its parts change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, session.position, steps.length]);
-
-  const currentStep = steps[Math.min(step, steps.length - 1)];
-  const visibleSegments = useMemo(() => {
-    if (!item) return [] as number[];
-    if (parts.length === 0) return item.segments.map((_, index) => index);
-    const set = new Set<number>();
-    for (const part of currentStep.parts)
-      for (const segment of parts[part]?.segments ?? []) set.add(segment);
-    return [...set].sort((a, b) => a - b);
-  }, [item, parts, currentStep]);
-
-  const audioAyahs = useMemo(
-    () =>
-      item?.audio
-        ? visibleSegments.map((index) => item.segments[index]?.ayah ?? 0).filter(Boolean)
-        : [],
-    [item, visibleSegments],
-  );
-  const audio = useAyahSequence(item?.audio?.surah ?? 0, audioAyahs);
-
-  // The one animation: the next element slides in a little and fades in.
-  const fade = useRef(new Animated.Value(1)).current;
-  const shift = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (reduceMotion) return;
-    fade.setValue(0);
-    shift.setValue(16);
-    Animated.parallel([
-      Animated.timing(fade, { toValue: 1, duration: CHANGE_MS, useNativeDriver: true }),
-      Animated.timing(shift, { toValue: 0, duration: CHANGE_MS, useNativeDriver: true }),
-    ]).start();
-  }, [id, session.position, step, fade, shift, reduceMotion]);
 
   useEffect(() => {
     if (!undo) return;
@@ -164,50 +142,26 @@ export function StudyScreen({ request, progress, onRate, onUndo, onClose }: Stud
     return () => clearTimeout(timer);
   }, [undo]);
 
-  useEffect(() => {
-    if (!peek) return;
-    const timer = setTimeout(() => setPeek(false), PEEK_MS);
-    return () => clearTimeout(timer);
-  }, [peek]);
-
-  const respond = useCallback(
-    (value: Answer) => {
-      if (!id || !item) return;
-      audio.stop();
-      setPeek(false);
-      if (!currentStep.whole) {
-        // Parts are practice: "remember" moves to the next part, "again" stays.
-        void Haptics.selectionAsync().catch(() => undefined);
-        if (value === 'remember') setStep((s) => s + 1);
-        else {
-          fade.setValue(0.3);
-          Animated.timing(fade, { toValue: 1, duration: CHANGE_MS, useNativeDriver: true }).start();
-        }
-        return;
-      }
-      setUndo({ session, step, id, previous: progress[id], stamp: Date.now() });
-      onRate(id, value === 'remember' ? 'know' : 'forgot');
-      setSession((s) => answer(s, value));
-      void (
-        value === 'remember'
-          ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-          : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-      ).catch(() => undefined);
+  const finishItem = useCallback(
+    (mistakes: number) => {
+      if (!id) return;
+      const rating = ratingFromMistakes(mistakes);
+      setUndo({ session, id, previous: progress[id] });
+      onRate(id, rating);
+      setSession((value) => answer(value, rating === 'forgot' ? 'again' : 'remember'));
     },
-    [id, item, audio, currentStep, session, step, progress, onRate, fade],
+    [id, session, progress, onRate],
   );
 
   const takeBack = useCallback(() => {
     if (!undo) return;
     onUndo(undo.id, undo.previous);
     setSession(undo.session);
-    setStep(undo.step);
     setUndo(null);
   }, [undo, onUndo]);
 
   const close = () => {
-    audio.stop();
-    if (answered && !isFinished(session)) setConfirmExit(true);
+    if (session.position > 0 && !isFinished(session)) setConfirmExit(true);
     else onClose();
   };
 
@@ -228,7 +182,7 @@ export function StudyScreen({ request, progress, onRate, onUndo, onClose }: Stud
               ? t('study.end.tomorrow', { n: tomorrow })
               : t('study.end.nothingTomorrow')}
           </Text>
-          <View style={styles.endButtons}>
+          <View style={styles.row}>
             {next.length > 0 && (
               <BigButton
                 label={t('study.end.more')}
@@ -246,10 +200,9 @@ export function StudyScreen({ request, progress, onRate, onUndo, onClose }: Stud
     );
   }
 
-  const hidden = layer === HIDDEN && !peek;
-  const showTranslit = layer <= 1 || (layer === HIDDEN && peek);
-  const showTranslation = layer === 0;
-  const progressShare = session.queue.length ? session.position / session.queue.length : 0;
+  const share = session.queue.length ? session.position / session.queue.length : 0;
+  // Seen earlier in this session (a requeue) or already in the schedule: a review.
+  const isNew = !!id && !progress[id] && !session.queue.slice(0, session.position).includes(id);
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -265,10 +218,7 @@ export function StudyScreen({ request, progress, onRate, onUndo, onClose }: Stud
         </Pressable>
         <View style={[styles.track, { backgroundColor: colors.divider }]}>
           <View
-            style={[
-              styles.fill,
-              { backgroundColor: colors.accent, width: `${progressShare * 100}%` },
-            ]}
+            style={[styles.fill, { backgroundColor: colors.accent, width: `${share * 100}%` }]}
           />
         </View>
         <Text style={[styles.kind, { color: colors.textSecondary }]}>
@@ -276,146 +226,28 @@ export function StudyScreen({ request, progress, onRate, onUndo, onClose }: Stud
         </Text>
       </View>
 
-      <SwipeCard
-        style={styles.cardArea}
-        reduceMotion
-        onSwipeRight={item ? () => respond('remember') : undefined}
-        onSwipeLeft={item ? () => respond('again') : undefined}
-        rightHint={{ label: t('study.remember'), color: colors.accent }}
-        leftHint={{ label: t('study.again'), color: colors.textSecondary }}
-      >
-        <Animated.View
-          style={[styles.fillFlex, { opacity: fade, transform: [{ translateX: shift }] }]}
-        >
-          <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-            {state.status === 'loading' && <ActivityIndicator color={colors.textSecondary} />}
-            {state.status === 'error' && (
-              <Pressable onPress={retry} accessibilityRole="button" style={styles.errorBox}>
-                <Text style={[styles.errorText, { color: colors.textSecondary }]}>
-                  {t('study.loadError')}
-                </Text>
-                <Text style={[styles.retry, { color: colors.accent }]}>{t('adhkar.retry')}</Text>
-              </Pressable>
-            )}
-            {item && (
-              <>
-                {parts.length > 1 && (
-                  <Text style={[styles.partLabel, { color: colors.textSecondary }]}>
-                    {currentStep.whole
-                      ? t('study.part.whole')
-                      : currentStep.parts.length === 1
-                        ? t('study.part.one', { n: currentStep.parts[0] + 1, total: parts.length })
-                        : t('study.part.joined', { n: currentStep.parts.length })}
-                  </Text>
-                )}
+      {state.status === 'loading' && (
+        <ActivityIndicator style={styles.loading} color={colors.textSecondary} />
+      )}
+      {state.status === 'error' && (
+        <Pressable onPress={retry} accessibilityRole="button" style={styles.errorBox}>
+          <Text style={[styles.errorText, { color: colors.textSecondary }]}>
+            {t('study.loadError')}
+          </Text>
+          <Text style={[styles.retry, { color: colors.accent }]}>{t('adhkar.retry')}</Text>
+        </Pressable>
+      )}
+      {item && id && (
+        <ItemFlow
+          key={`${id}:${session.position}`}
+          item={item}
+          isNew={isNew}
+          reduceMotion={reduceMotion}
+          onDone={finishItem}
+        />
+      )}
 
-                {hidden ? (
-                  <Pressable
-                    onPress={() => setPeek(true)}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('study.peekA11y')}
-                    style={styles.recall}
-                  >
-                    <Text style={[styles.recallWord, { color: colors.textSecondary }]}>
-                      {t('study.recall')}
-                    </Text>
-                    <Text style={[styles.recallHint, { color: colors.textSecondary }]}>
-                      {t('study.peekHint')}
-                    </Text>
-                  </Pressable>
-                ) : (
-                  <Text selectable={false} style={[styles.arabic, { color: colors.textPrimary }]}>
-                    {parts.length > 1 && !currentStep.whole
-                      ? currentStep.parts.map((part) => parts[part]?.words.join(' ')).join(' ')
-                      : visibleSegments.map((index, position) => {
-                          const segment = item.segments[index];
-                          const lit = audio.playing === position;
-                          return (
-                            <Text key={index} style={lit ? { color: colors.accent } : undefined}>
-                              {segment.arabic}
-                              {segment.ayah ? (
-                                <Text style={{ color: colors.accent }}> ﴿{segment.ayah}﴾ </Text>
-                              ) : null}
-                            </Text>
-                          );
-                        })}
-                  </Text>
-                )}
-
-                {showTranslit &&
-                  visibleSegments.some((index) => item.segments[index]?.translit) && (
-                    <Text style={[styles.translit, { color: colors.textSecondary }]}>
-                      {visibleSegments
-                        .map((index) => item.segments[index]?.translit)
-                        .filter(Boolean)
-                        .map((line) => displayTranslit(line as string))
-                        .join(' · ')}
-                    </Text>
-                  )}
-
-                {showTranslation && (
-                  <AnnotatedText style={[styles.translation, { color: colors.textSecondary }]}>
-                    {visibleSegments
-                      .map((index) => {
-                        const segment = item.segments[index];
-                        return (
-                          (visibleSegments.length > 1 && segment.ayah ? `(${segment.ayah}) ` : '') +
-                          segment.translation
-                        );
-                      })
-                      .join(' ')}
-                  </AnnotatedText>
-                )}
-
-                <Text style={[styles.source, { color: colors.textSecondary }]}>{item.source}</Text>
-              </>
-            )}
-          </ScrollView>
-        </Animated.View>
-      </SwipeCard>
-
-      <View style={styles.panel}>
-        <View style={styles.tools}>
-          {item?.audio && (
-            <QuietButton
-              icon={audio.playing !== null ? 'square' : 'play'}
-              label={
-                audio.failed
-                  ? t('study.noSound')
-                  : audio.playing !== null
-                    ? t('study.stop')
-                    : t('study.listen')
-              }
-              onPress={() => (audio.playing !== null ? audio.stop() : audio.play())}
-            />
-          )}
-          <QuietButton
-            icon="layers"
-            label={t(LAYERS[layer])}
-            onPress={() => {
-              setPeek(false);
-              setLayer((value) => (value + 1) % LAYERS.length);
-            }}
-            accessibilityLabel={t('study.layersA11y', { current: t(LAYERS[layer]) })}
-          />
-        </View>
-        <View style={styles.answers}>
-          <BigButton
-            label={t('study.again')}
-            icon="rotate-ccw"
-            onPress={() => respond('again')}
-            disabled={!item}
-          />
-          <BigButton
-            label={t('study.remember')}
-            icon="check"
-            primary
-            onPress={() => respond('remember')}
-            disabled={!item}
-          />
-        </View>
-        <View style={styles.undoSlot}>{undo && <UndoLink onPress={takeBack} />}</View>
-      </View>
+      <View style={styles.undoSlot}>{undo && <UndoLink onPress={takeBack} />}</View>
 
       {confirmExit && (
         <View
@@ -427,7 +259,7 @@ export function StudyScreen({ request, progress, onRate, onUndo, onClose }: Stud
           <Text style={[styles.confirmText, { color: colors.textPrimary }]}>
             {t('study.exitQuestion')}
           </Text>
-          <View style={styles.answers}>
+          <View style={styles.row}>
             <BigButton label={t('study.stay')} onPress={() => setConfirmExit(false)} />
             <BigButton label={t('study.exit')} primary onPress={onClose} />
           </View>
@@ -437,31 +269,484 @@ export function StudyScreen({ request, progress, onRate, onUndo, onClose }: Stud
   );
 }
 
-function QuietButton({
+/** One item through its phases. Remounted for every item, so nothing leaks between them. */
+function ItemFlow({
+  item,
+  isNew,
+  reduceMotion,
+  onDone,
+}: {
+  item: StudyItem;
+  isNew: boolean;
+  reduceMotion: boolean;
+  onDone: (mistakes: number) => void;
+}) {
+  const { t } = useTranslation();
+  const colors = useColors();
+  const words = useMemo(() => flatten(item), [item]);
+  const pool = useMemo(
+    () => (item.pool.length > 0 ? item.pool : words.map((word) => word.text)),
+    [item, words],
+  );
+  const rounds = useMemo(
+    () => recallRounds(item, words.length, isNew),
+    [item, words.length, isNew],
+  );
+  const timings = useMemo(() => item.segments.map((segment) => segment.timings), [item]);
+
+  const [phase, setPhase] = useState<Phase>(isNew ? 'listen' : 'recall');
+  const [round, setRound] = useState(0);
+  const [mistakes, setMistakes] = useState(0);
+
+  const audio = useWordRecitation(item.audio?.surah ?? 0, item.audio?.ayahs ?? [], timings);
+
+  const fade = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (reduceMotion) return;
+    fade.setValue(0);
+    Animated.timing(fade, { toValue: 1, duration: CHANGE_MS, useNativeDriver: true }).start();
+  }, [phase, round, fade, reduceMotion]);
+
+  const go = (next: Phase) => {
+    audio.stop();
+    setPhase(next);
+  };
+
+  const finishRound = useCallback(
+    (roundMistakes: number) => {
+      if (round < rounds.length - 1) {
+        setRound(round + 1);
+        return;
+      }
+      // Only the whole text counts for the schedule; parts are practice.
+      setMistakes(roundMistakes);
+      audio.stop();
+      setPhase('say');
+    },
+    [round, rounds.length, audio],
+  );
+
+  const hasTimings = timings.some(Boolean);
+
+  return (
+    <Animated.View style={[styles.flow, { opacity: fade }]}>
+      <PhaseLine phase={phase} isNew={isNew} />
+
+      {phase === 'listen' && (
+        <>
+          <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+            <ArabicWords item={item} playing={audio.playing} onWord={audio.playWord} />
+            {item.segments.some((segment) => segment.translit) && (
+              <Text style={[styles.translit, { color: colors.textSecondary }]}>
+                {item.segments
+                  .map((segment) => (segment.translit ? displayTranslit(segment.translit) : ''))
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Text>
+            )}
+            <AnnotatedText style={[styles.translation, { color: colors.textSecondary }]}>
+              {item.segments
+                .map(
+                  (segment) =>
+                    (item.segments.length > 1 && segment.ayah ? `(${segment.ayah}) ` : '') +
+                    segment.translation,
+                )
+                .join(' ')}
+            </AnnotatedText>
+            <Text style={[styles.source, { color: colors.textSecondary }]}>{item.source}</Text>
+          </ScrollView>
+          <View style={styles.panel}>
+            <Text style={[styles.hint, { color: colors.textSecondary }]}>
+              {item.audio
+                ? hasTimings
+                  ? t('study.listen.hintWords')
+                  : t('study.listen.hint')
+                : t('study.read.hint')}
+            </Text>
+            <View style={styles.row}>
+              {item.audio && (
+                <BigButton
+                  icon={audio.playing ? 'square' : 'play'}
+                  label={
+                    audio.failed
+                      ? t('study.noSound')
+                      : audio.playing
+                        ? t('study.stop')
+                        : t('study.listen')
+                  }
+                  onPress={() => (audio.playing ? audio.stop() : audio.playAll())}
+                />
+              )}
+              <BigButton label={t('study.next')} primary onPress={() => go('recall')} />
+            </View>
+          </View>
+        </>
+      )}
+
+      {phase === 'recall' && (
+        <RecallRound
+          key={round}
+          words={words}
+          positions={rounds[round]}
+          pool={pool}
+          label={
+            rounds.length > 1
+              ? round === rounds.length - 1
+                ? t('study.part.whole')
+                : t('study.part.round', { n: round + 1, total: rounds.length })
+              : null
+          }
+          translation={item.segments.map((segment) => segment.translation).join(' ')}
+          onFinish={finishRound}
+        />
+      )}
+
+      {phase === 'say' && (
+        <SayStep
+          item={item}
+          words={words}
+          audio={audio}
+          mistakes={mistakes}
+          onDone={() => onDone(mistakes)}
+        />
+      )}
+    </Animated.View>
+  );
+}
+
+function PhaseLine({ phase, isNew }: { phase: Phase; isNew: boolean }) {
+  const { t } = useTranslation();
+  const colors = useColors();
+  const phases: Phase[] = isNew ? ['listen', 'recall', 'say'] : ['recall', 'say'];
+  const label: Record<Phase, TranslationKey> = {
+    listen: 'study.phase.listen',
+    recall: 'study.phase.recall',
+    say: 'study.phase.say',
+  };
+  return (
+    <View style={styles.phases}>
+      {phases.map((entry) => (
+        <Text
+          key={entry}
+          style={[
+            styles.phase,
+            { color: entry === phase ? colors.textPrimary : colors.textSecondary },
+            entry === phase && styles.phaseActive,
+          ]}
+        >
+          {t(label[entry])}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+/** The Arabic word by word: a word with a known timing can be tapped to hear it; the sounding word is lit. */
+function ArabicWords({
+  item,
+  playing,
+  onWord,
+}: {
+  item: StudyItem;
+  playing: { ayah: number; word: number | null } | null;
+  onWord: (segment: number, word: number) => void;
+}) {
+  const colors = useColors();
+  return (
+    <Text style={[styles.arabic, { color: colors.textPrimary }]}>
+      {item.segments.map((segment, s) => (
+        <Text key={s}>
+          {segment.words.map((word, w) => (
+            <Text
+              key={w}
+              onPress={segment.timings ? () => onWord(s, w) : undefined}
+              style={
+                playing?.ayah === s && playing.word === w ? { color: colors.accent } : undefined
+              }
+            >
+              {word}{' '}
+            </Text>
+          ))}
+          {segment.ayah ? <Text style={{ color: colors.accent }}>﴿{segment.ayah}﴾ </Text> : null}
+        </Text>
+      ))}
+    </Text>
+  );
+}
+
+/** Recall: the next word from a few real ones, until the round's words are all in place. */
+function RecallRound({
+  words,
+  positions,
+  pool,
+  label,
+  translation,
+  onFinish,
+}: {
+  words: FlatWord[];
+  positions: number[];
+  pool: string[];
+  label: string | null;
+  translation: string;
+  onFinish: (mistakes: number) => void;
+}) {
+  const { t } = useTranslation();
+  const colors = useColors();
+  const roundWords = useMemo(
+    () => positions.map((position) => words[position]),
+    [positions, words],
+  );
+  const [state, setState] = useState<RecallState>(() =>
+    createRecall(
+      roundWords.map((word) => word.text),
+      1,
+    ),
+  );
+  const [wrong, setWrong] = useState<string[]>([]);
+  const [showMeaning, setShowMeaning] = useState(false);
+  const shake = useRef(new Animated.Value(0)).current;
+
+  const correct = roundWords[state.position];
+  // New options only when the place changes, not after a wrong tap.
+  const options = useMemo(
+    () => (correct ? pickOptions(correct.text, pool, OPTIONS) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state.position],
+  );
+
+  useEffect(() => {
+    if (!state.done) return;
+    const timer = setTimeout(() => onFinish(state.mistakes), 450);
+    return () => clearTimeout(timer);
+  }, [state.done, state.mistakes, onFinish]);
+
+  const choose = (word: string) => {
+    if (state.done) return;
+    const next = chooseWord(state, word);
+    const right = next.mistakes === state.mistakes;
+    if (right) {
+      void Haptics.selectionAsync().catch(() => undefined);
+      setWrong([]);
+    } else {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(
+        () => undefined,
+      );
+      // Two misses reveal the word and move on: the wrong marks go with the place.
+      setWrong(next.position === state.position ? [...wrong, word] : []);
+      shake.setValue(0);
+      Animated.sequence([
+        Animated.timing(shake, { toValue: 1, duration: 60, useNativeDriver: true }),
+        Animated.timing(shake, { toValue: -1, duration: 60, useNativeDriver: true }),
+        Animated.timing(shake, { toValue: 0, duration: 60, useNativeDriver: true }),
+      ]).start();
+    }
+    setState(next);
+  };
+
+  return (
+    <>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {label && <Text style={[styles.partLabel, { color: colors.textSecondary }]}>{label}</Text>}
+        <Text style={[styles.arabic, { color: colors.textPrimary }]}>
+          {roundWords.slice(0, state.position).map((word, index) => (
+            <Text
+              key={index}
+              style={state.revealed.includes(index) ? { color: colors.textSecondary } : undefined}
+            >
+              {word.text}{' '}
+            </Text>
+          ))}
+          {!state.done && <Text style={{ color: colors.textSecondary }}>…</Text>}
+        </Text>
+        {showMeaning ? (
+          <AnnotatedText style={[styles.translation, { color: colors.textSecondary }]}>
+            {translation}
+          </AnnotatedText>
+        ) : (
+          <Pressable onPress={() => setShowMeaning(true)} accessibilityRole="button" hitSlop={8}>
+            <Text style={[styles.quietLink, { color: colors.textSecondary }]}>
+              {t('study.recall.showMeaning')}
+            </Text>
+          </Pressable>
+        )}
+      </ScrollView>
+
+      <View style={styles.panel}>
+        <Text style={[styles.hint, { color: colors.textSecondary }]}>
+          {state.done ? t('study.recall.done') : t('study.recall.question')}
+        </Text>
+        <Animated.View
+          style={[
+            styles.options,
+            {
+              transform: [
+                { translateX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-8, 8] }) },
+              ],
+            },
+          ]}
+        >
+          {!state.done &&
+            options.map((option) => {
+              const isWrong = wrong.includes(option);
+              return (
+                <Pressable
+                  key={option}
+                  onPress={() => choose(option)}
+                  disabled={isWrong}
+                  accessibilityRole="button"
+                  accessibilityLabel={option}
+                  style={({ pressed }) => [
+                    styles.option,
+                    { backgroundColor: colors.surface },
+                    isWrong && styles.optionWrong,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={[styles.optionArabic, { color: colors.textPrimary }]}>{option}</Text>
+                </Pressable>
+              );
+            })}
+        </Animated.View>
+        <Text style={[styles.mistakes, { color: colors.textSecondary }]}>
+          {state.mistakes > 0 ? t('study.recall.mistakes', { n: state.mistakes }) : ' '}
+        </Text>
+      </View>
+    </>
+  );
+}
+
+/** Say: only first letters; recite aloud, open words by tapping, record and compare. */
+function SayStep({
+  item,
+  words,
+  audio,
+  mistakes,
+  onDone,
+}: {
+  item: StudyItem;
+  words: FlatWord[];
+  audio: ReturnType<typeof useWordRecitation>;
+  mistakes: number;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const colors = useColors();
+  const [open, setOpen] = useState<Set<number>>(() => new Set());
+  const recording = useSelfRecording(item.source);
+  const rating = ratingFromMistakes(mistakes);
+  const allOpen = open.size === words.length;
+
+  const toggle = (index: number) =>
+    setOpen((value) => {
+      const next = new Set(value);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+
+  return (
+    <>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <Text style={[styles.sayIntro, { color: colors.textSecondary }]}>
+          {t('study.say.intro')}
+        </Text>
+        <Text style={[styles.arabic, { color: colors.textPrimary }]}>
+          {words.map((word, index) => (
+            <Text
+              key={index}
+              onPress={() => toggle(index)}
+              style={open.has(index) ? undefined : { color: colors.accent }}
+            >
+              {open.has(index) ? word.text : `${firstLetterCue(word.text)}…`}{' '}
+            </Text>
+          ))}
+        </Text>
+        <Pressable
+          onPress={() => setOpen(allOpen ? new Set() : new Set(words.map((_, index) => index)))}
+          accessibilityRole="button"
+          hitSlop={8}
+        >
+          <Text style={[styles.quietLink, { color: colors.textSecondary }]}>
+            {allOpen ? t('study.say.hideAll') : t('study.say.showAll')}
+          </Text>
+        </Pressable>
+        <Text style={[styles.result, { color: colors.textSecondary }]}>
+          {rating === 'know'
+            ? t('study.result.clean')
+            : rating === 'unsure'
+              ? t('study.result.few', { n: mistakes })
+              : t('study.result.again', { n: mistakes })}
+        </Text>
+      </ScrollView>
+
+      <View style={styles.panel}>
+        <View style={styles.rowWrap}>
+          {!recording.denied && (
+            <SmallButton
+              icon={recording.recording ? 'square' : 'mic'}
+              label={recording.recording ? t('study.say.stopRecording') : t('study.say.record')}
+              onPress={() => (recording.recording ? recording.stop() : recording.start())}
+              active={recording.recording}
+            />
+          )}
+          {recording.hasRecording && !recording.recording && (
+            <SmallButton icon="user" label={t('study.say.mine')} onPress={recording.playBack} />
+          )}
+          {item.audio && (
+            <SmallButton
+              icon="volume-2"
+              label={audio.failed ? t('study.noSound') : t('study.say.reciter')}
+              onPress={() => (audio.playing ? audio.stop() : audio.playAll())}
+            />
+          )}
+        </View>
+        {recording.denied && (
+          <Text style={[styles.hint, { color: colors.textSecondary }]}>
+            {t('study.say.micDenied')}
+          </Text>
+        )}
+        <View style={styles.row}>
+          <BigButton
+            label={t('study.next')}
+            primary
+            onPress={() => {
+              audio.stop();
+              if (recording.recording) recording.stop();
+              onDone();
+            }}
+          />
+        </View>
+      </View>
+    </>
+  );
+}
+
+function SmallButton({
   icon,
   label,
   onPress,
-  accessibilityLabel,
+  active,
 }: {
-  icon: 'play' | 'square' | 'layers';
+  icon: 'mic' | 'square' | 'user' | 'volume-2';
   label: string;
   onPress: () => void;
-  accessibilityLabel?: string;
+  active?: boolean;
 }) {
   const colors = useColors();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
       style={({ pressed }) => [
-        styles.quiet,
-        { backgroundColor: colors.surface },
-        pressed && { opacity: 0.6 },
+        styles.small,
+        { backgroundColor: active ? colors.accent : colors.surface },
+        pressed && styles.pressed,
       ]}
     >
-      <Feather name={icon} size={16} color={colors.textPrimary} />
-      <Text style={[styles.quietText, { color: colors.textPrimary }]}>{label}</Text>
+      <Feather name={icon} size={16} color={active ? colors.onAccent : colors.textPrimary} />
+      <Text style={[styles.smallText, { color: active ? colors.onAccent : colors.textPrimary }]}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -471,25 +756,21 @@ function BigButton({
   icon,
   primary,
   onPress,
-  disabled,
 }: {
   label: string;
-  icon?: 'check' | 'rotate-ccw';
+  icon?: 'play' | 'square';
   primary?: boolean;
   onPress: () => void;
-  disabled?: boolean;
 }) {
   const colors = useColors();
   return (
     <Pressable
       onPress={onPress}
-      disabled={disabled}
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.big,
         { backgroundColor: primary ? colors.textPrimary : colors.surface },
-        disabled && { opacity: 0.4 },
-        pressed && { opacity: 0.85 },
+        pressed && styles.pressed,
       ]}
     >
       {icon && (
@@ -509,7 +790,7 @@ function UndoLink({ onPress }: { onPress: () => void }) {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.undo, pressed && { opacity: 0.5 }]}
+      style={({ pressed }) => [styles.undo, pressed && styles.pressed]}
     >
       <Feather name="corner-up-left" size={15} color={colors.textSecondary} />
       <Text style={[styles.undoText, { color: colors.textSecondary }]}>{t('study.undo')}</Text>
@@ -530,16 +811,27 @@ const styles = StyleSheet.create({
   track: { flex: 1, height: 3, borderRadius: 1.5, overflow: 'hidden' },
   fill: { height: 3, borderRadius: 1.5 },
   kind: { fontSize: 13, minWidth: 44, textAlign: 'right' },
-  cardArea: { flex: 1 },
-  fillFlex: { flex: 1 },
+  loading: { flex: 1 },
+  errorBox: { flex: 1, alignItems: 'center', justifyContent: 'center', rowGap: spacing.sm },
+  errorText: { fontSize: 15, textAlign: 'center', paddingHorizontal: screenPadding },
+  retry: { fontSize: 15, fontWeight: '600' },
+  flow: { flex: 1 },
+  phases: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    columnGap: spacing.lg,
+    paddingTop: spacing.xs,
+  },
+  phase: { fontSize: 14 },
+  phaseActive: { fontWeight: '600' },
   content: {
     flexGrow: 1,
     justifyContent: 'center',
     paddingHorizontal: screenPadding + spacing.sm,
-    paddingVertical: spacing.xl,
+    paddingVertical: spacing.lg,
     rowGap: spacing.md,
   },
-  partLabel: { fontSize: 13, textAlign: 'center', letterSpacing: 0.2 },
+  partLabel: { fontSize: 14, textAlign: 'center' },
   arabic: {
     fontFamily: ARABIC_FONT,
     fontSize: 34,
@@ -547,30 +839,40 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     writingDirection: 'rtl',
   },
-  translit: { fontSize: 18, lineHeight: 26, fontStyle: 'italic' },
-  translation: { fontSize: 16, lineHeight: 24, opacity: 0.85 },
-  source: { fontSize: 12, lineHeight: 16, marginTop: spacing.xs },
-  recall: { minHeight: 200, alignItems: 'center', justifyContent: 'center', rowGap: spacing.sm },
-  recallWord: { fontSize: 26, fontWeight: '300', letterSpacing: 0.5 },
-  recallHint: { fontSize: 13 },
-  errorBox: { alignItems: 'center', rowGap: spacing.sm },
-  errorText: { fontSize: 15, textAlign: 'center' },
-  retry: { fontSize: 15, fontWeight: '600' },
-  panel: { paddingHorizontal: screenPadding, paddingBottom: spacing.sm, rowGap: spacing.md },
-  tools: { flexDirection: 'row', justifyContent: 'center', columnGap: spacing.sm },
-  quiet: {
+  translit: { fontSize: 17, lineHeight: 25, fontStyle: 'italic' },
+  translation: { fontSize: 16, lineHeight: 24 },
+  source: { fontSize: 13, lineHeight: 18 },
+  quietLink: { fontSize: 15, textDecorationLine: 'underline', textAlign: 'center' },
+  sayIntro: { fontSize: 15, lineHeight: 21, textAlign: 'center' },
+  result: { fontSize: 15, lineHeight: 21, textAlign: 'center' },
+  panel: { paddingHorizontal: screenPadding, paddingBottom: spacing.xs, rowGap: spacing.sm },
+  hint: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  row: { flexDirection: 'row', columnGap: spacing.sm, justifyContent: 'center' },
+  rowWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'center' },
+  options: { rowGap: spacing.sm },
+  option: {
+    minHeight: 64,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.xs,
+  },
+  optionWrong: { opacity: 0.3 },
+  optionArabic: { fontFamily: ARABIC_FONT, fontSize: 28, lineHeight: 52 },
+  mistakes: { fontSize: 14, textAlign: 'center', minHeight: 20 },
+  pressed: { opacity: 0.7 },
+  small: {
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: 6,
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: spacing.md,
-    borderRadius: 20,
+    borderRadius: 22,
   },
-  quietText: { fontSize: 14 },
-  answers: { flexDirection: 'row', columnGap: spacing.sm },
+  smallText: { fontSize: 15 },
   big: {
     flex: 1,
-    minHeight: 60,
+    minHeight: 58,
     borderRadius: 18,
     flexDirection: 'row',
     alignItems: 'center',
@@ -590,7 +892,6 @@ const styles = StyleSheet.create({
   end: { flex: 1, justifyContent: 'center', paddingHorizontal: screenPadding, rowGap: spacing.sm },
   endTitle: { fontSize: 26, fontWeight: '600', marginBottom: spacing.sm },
   endLine: { fontSize: 17, lineHeight: 24 },
-  endButtons: { flexDirection: 'row', columnGap: spacing.sm, marginTop: spacing.xl },
   confirm: {
     position: 'absolute',
     left: screenPadding,

@@ -248,6 +248,20 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
           <View style={styles.itemSpaced}>
             {renderSource(t('settings.sourceTranslation'), selected.editions.translation)}
           </View>
+
+          {/* Study helps. Credit lines as the licences require — not translated. */}
+          <View style={styles.itemSpaced}>
+            <Text style={[styles.itemLabel, { color: colors.textPrimary }]}>{t('settings.sourceTranslit')}</Text>
+            <Text style={[styles.body, { color: colors.textSecondary }]}>Tanzil Project — Transliteration (Latin)</Text>
+            <Text style={[styles.url, { color: colors.accent }]}>https://tanzil.net</Text>
+          </View>
+          <View style={styles.itemSpaced}>
+            <Text style={[styles.itemLabel, { color: colors.textPrimary }]}>{t('settings.sourceTimings')}</Text>
+            <Text style={[styles.body, { color: colors.textSecondary }]}>
+              quran-align by Collin Fair — word timings for Mishary Alafasy, CC BY 4.0
+            </Text>
+            <Text style={[styles.url, { color: colors.accent }]}>https://github.com/cpfair/quran-align</Text>
+          </View>
         </Section>
 
         <Section title={t('settings.version')}>

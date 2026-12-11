@@ -47,6 +47,10 @@ export function alignedTimings(
 
 /** The first letter of a word with its own marks: the cue for reciting from memory. */
 export function firstLetterCue(word: string): string {
+  // With the article (ٱل / ال) the first letter would be the same alif for
+  // half the words; the cue goes on to the first letter of the word itself.
+  const article = /^[ٱا]\p{M}*ل\p{M}*\P{M}\p{M}*/u.exec(word);
+  if (article) return article[0];
   const match = /^\P{M}\p{M}*/u.exec(word);
   return match ? match[0] : word.slice(0, 1);
 }

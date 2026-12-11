@@ -42,6 +42,12 @@
           "icon": "./assets/notification-icon.png",
           "color": "#5B8062"
         }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Noor Quran записывает ваше чтение только на телефоне, чтобы вы могли сравнить его с чтецом."
+        }
       ]
     ]
   }

@@ -30,7 +30,13 @@ test('a segment spanning two words gives both words its range', () => {
 
 test('the cue is the first letter with its marks', () => {
   assert.equal(firstLetterCue('قُلْ'), 'قُ');
-  assert.equal(firstLetterCue('ٱللَّهُ'), 'ٱ');
+});
+
+test('after the article the cue reaches the first letter of the word itself', () => {
+  assert.equal(firstLetterCue('ٱللَّهُ'), 'ٱللَّ');
+  assert.equal(firstLetterCue('ٱلرَّحْمَٰنِ'), 'ٱلرَّ');
+  assert.equal(firstLetterCue('وَٱلْأَرْضِ'), 'وَ');
+  assert.equal(firstLetterCue('الحمد'), 'الح');
 });
 
 test('word transliteration only when the counts agree', () => {
