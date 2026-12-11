@@ -1,0 +1,23 @@
+name: Course data probe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch sources
+        run: |
+          mkdir out && cd out
+          curl -sSL -o quran-uthmani-2017.txt https://github.com/cpfair/quran-tajweed/files/7281388/quran-uthmani.txt
+          B=https://data.mendeley.com/public-files/datasets/r5fy2dd98g/files
+          curl -sSL -o README.md $B/d79b16bb-5e6f-4be0-b761-c7de35fe9a95/file_downloaded
+          curl -sSL -o label_per_huruf.csv $B/b5681e28-6cde-4c62-b7d4-02e9b729481a/file_downloaded
+          curl -sSL -o metadata_rekaman.csv $B/81d29db4-0db2-4dd1-a96e-0ba9b419edfa/file_downloaded
+          curl -sSL -o rekaman_dikeluarkan.csv $B/e1cbd45c-bcbe-4ce9-b82d-9a8fba65cba8/file_downloaded
+          curl -sSL -o ../benar.zip $B/bc20baae-7152-439a-a56a-73699fa23381/file_downloaded
+          ls -la . ..
+          unzip -l ../benar.zip > benar-list.txt; head -60 benar-list.txt; tail -5 benar-list.txt
+          cat README.md label_per_huruf.csv; head -5 metadata_rekaman.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probe
+          path: out
