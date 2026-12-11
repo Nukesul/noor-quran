@@ -1,7 +1,10 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { HADITH_COLLECTIONS } from '../../constants/hadithCollections';
 import { duaProgressId, QURAN_DUAS } from '../../constants/quranDuas';
+import { SUNNAH_DUAS } from '../../constants/sunnahDuas';
+import { hadithStudyId } from '../../services/study/queue';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useTranslation } from '../../locales';
 import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
@@ -23,6 +26,35 @@ export function DuaList({ progress, today, onOpen }: DuaListProps) {
   return (
     <View>
       <Text style={[styles.intro, { color: colors.textSecondary }]}>{t('memo.duaIntro')}</Text>
+      <Text style={[styles.section, { color: colors.textSecondary }]}>{t('memo.fromSunnah')}</Text>
+      {SUNNAH_DUAS.map((dua) => {
+        const id = hadithStudyId(dua.collection, dua.book, dua.number);
+        const collection = HADITH_COLLECTIONS.find((item) => item.id === dua.collection);
+        return (
+          <Pressable
+            key={id}
+            onPress={() => onOpen(id)}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.row,
+              { borderColor: colors.divider },
+              pressed && { backgroundColor: colors.verseSelected },
+            ]}
+          >
+            <View style={styles.rowText}>
+              <Text style={[styles.title, { color: colors.textPrimary }]}>
+                {language === 'en' ? dua.themeEn : dua.themeRu}
+              </Text>
+              <Text style={[styles.meta, { color: colors.textSecondary }]}>
+                {language === 'en' ? collection?.nameEn : collection?.nameRu}, № {dua.number}
+              </Text>
+              <ItemStatus progress={progress[id]} today={today} />
+            </View>
+            <Feather name="chevron-right" size={20} color={colors.textSecondary} />
+          </Pressable>
+        );
+      })}
+      <Text style={[styles.section, { color: colors.textSecondary }]}>{t('memo.fromQuran')}</Text>
       {QURAN_DUAS.map((dua) => {
         const id = duaProgressId(dua);
         const summary = SURAH_INDEX[dua.surah - 1];
@@ -57,6 +89,7 @@ export function DuaList({ progress, today, onOpen }: DuaListProps) {
 
 const styles = StyleSheet.create({
   intro: { fontSize: 15, lineHeight: 22, marginBottom: spacing.md },
+  section: { fontSize: 13, letterSpacing: 0.3, marginTop: spacing.md, marginBottom: spacing.xs },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

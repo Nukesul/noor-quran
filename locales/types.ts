@@ -30,6 +30,8 @@ export interface AppStrings {
   'tabs.dhikr': string;
   'tabs.hadith': string;
   'tabs.hifz': string;
+  'memo.fromSunnah': string;
+  'memo.fromQuran': string;
   'study.layer.all': string;
   'study.layer.noTranslation': string;
   'study.layer.arabic': string;

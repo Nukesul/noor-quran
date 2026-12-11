@@ -7,6 +7,8 @@ export const en: LanguagePack = {
     'tabs.dhikr': 'Dhikr',
     'tabs.hadith': 'Hadith',
     'tabs.hifz': 'Memorize',
+    'memo.fromSunnah': 'From the Sunnah',
+    'memo.fromQuran': 'From the Quran',
     'study.layer.all': 'All',
     'study.layer.noTranslation': 'No translation',
     'study.layer.arabic': 'Arabic only',

@@ -13,6 +13,8 @@ export const ru: LanguagePack = {
     'tabs.dhikr': 'Зикр',
     'tabs.hadith': 'Хадисы',
     'tabs.hifz': 'Заучивание',
+    'memo.fromSunnah': 'Из Сунны',
+    'memo.fromQuran': 'Из Корана',
     'study.layer.all': 'Всё',
     'study.layer.noTranslation': 'Без перевода',
     'study.layer.arabic': 'Только арабский',

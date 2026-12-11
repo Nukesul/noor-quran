@@ -14,6 +14,8 @@ export const ky: LanguagePack = {
     'tabs.dhikr': 'Зикир',
     'tabs.hadith': 'Хадистер',
     'tabs.hifz': 'Жаттоо',
+    'memo.fromSunnah': 'Сүннөттөн',
+    'memo.fromQuran': 'Курандан',
     'study.layer.all': 'Баары',
     'study.layer.noTranslation': 'Котормосуз',
     'study.layer.arabic': 'Араб тили гана',
