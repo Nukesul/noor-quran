@@ -320,9 +320,10 @@ function Question({
   const playHeard = () => {
     if (heard) audio.play(wordsClip(ayahOf(heard), heard.index));
   };
-  // The word to recognise plays by itself.
+  // The word to recognise plays by itself, after a breath: the screen settles first.
   useEffect(() => {
-    playHeard();
+    const start = setTimeout(playHeard, 450);
+    return () => clearTimeout(start);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -377,7 +378,9 @@ function Question({
 
   if (exercise.kind === 'pickWord' && exercise.target.type === 'letter') {
     // The letter itself, in the Arabic font: inside a sentence alif reads as a Latin "I".
-    shown = <Text style={[styles.promptLetter, { color: colors.textPrimary }]}>{exercise.target.id}</Text>;
+    shown = (
+      <Text style={[styles.promptLetter, { color: colors.textPrimary }]}>{exercise.target.id}</Text>
+    );
   }
   if (heard) {
     shown = (

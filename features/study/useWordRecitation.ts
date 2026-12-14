@@ -1,6 +1,7 @@
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { clipWindow, fadeVolume } from '../../services/audio/clipWindow';
 import { LOAD_TIMEOUT_MS } from '../../services/audio/recitation';
 import { timedRecordingUrl } from '../../services/quran/wordTiming';
 
@@ -32,7 +33,7 @@ export function useWordRecitation(
   ayahs: readonly number[],
   timings: readonly ([number, number][] | null)[],
 ): WordRecitation {
-  const player = useAudioPlayer(null, { updateInterval: 80 });
+  const player = useAudioPlayer(null, { updateInterval: 30 });
   const status = useAudioPlayerStatus(player);
   const [mode, setMode] = useState<Mode | null>(null);
   const [failed, setFailed] = useState(false);
@@ -58,8 +59,10 @@ export function useWordRecitation(
   useEffect(() => {
     if (!mode) return;
     const url = timedRecordingUrl(surah, ayahs[mode.ayah]);
-    const start = mode.kind === 'word' ? (timings[mode.ayah]?.[mode.word]?.[0] ?? 0) : 0;
+    const word = mode.kind === 'word' ? timings[mode.ayah]?.[mode.word] : undefined;
+    const start = clipWindow(word?.[0], word?.[1]).fromMs;
     try {
+      player.volume = 0;
       if (loadedUrl.current !== url) {
         loadedUrl.current = url;
         pendingSeek.current = start;
@@ -93,15 +96,18 @@ export function useWordRecitation(
     return () => clearTimeout(timer);
   }, [mode, status.isLoaded]);
 
-  // A single word stops at its end.
+  // Soft in and out; a single word stops a little after its end.
   const ms = status.currentTime * 1000;
   useEffect(() => {
-    if (mode?.kind !== 'word' || !status.playing) return;
-    const end = timings[mode.ayah]?.[mode.word]?.[1];
-    if (end !== undefined && ms >= end) {
+    if (!mode || !status.playing) return;
+    const word = mode.kind === 'word' ? timings[mode.ayah]?.[mode.word] : undefined;
+    const window = clipWindow(word?.[0], word?.[1]);
+    if (window.toMs !== undefined && ms >= window.toMs) {
       player.pause();
       setMode(null);
+      return;
     }
+    player.volume = fadeVolume(window, ms);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ms]);
 

@@ -1,6 +1,7 @@
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { clipWindow, fadeVolume, type ClipWindow } from '../../services/audio/clipWindow';
 import { LOAD_TIMEOUT_MS } from '../../services/audio/recitation';
 import type { CourseAyah } from '../../services/course/engine';
 import { timedRecordingUrl } from '../../services/quran/wordTiming';
@@ -30,12 +31,13 @@ export interface ClipPlayer {
 }
 
 export function useClip(): ClipPlayer {
-  const player = useAudioPlayer(null, { updateInterval: 60 });
+  const player = useAudioPlayer(null, { updateInterval: 30 });
   const status = useAudioPlayerStatus(player);
   const [clip, setClip] = useState<Clip | null>(null);
   const [failed, setFailed] = useState(false);
   const loadedUrl = useRef<string | null>(null);
   const pendingStart = useRef<number | null>(null);
+  const windowRef = useRef<ClipWindow>({ fromMs: 0, toMs: undefined });
 
   useEffect(() => {
     void setAudioModeAsync({ playsInSilentMode: true }).catch(() => undefined);
@@ -46,8 +48,12 @@ export function useClip(): ClipPlayer {
       setFailed(false);
       setClip(next);
       const url = timedRecordingUrl(next.surah, next.ayah);
-      const start = (next.startMs ?? 0) / 1000;
+      // A little before the word, fading in: no click, no cut-off breath.
+      const window = clipWindow(next.startMs, next.endMs);
+      windowRef.current = window;
+      const start = window.fromMs / 1000;
       try {
+        player.volume = 0;
         if (loadedUrl.current !== url) {
           loadedUrl.current = url;
           pendingStart.current = start;
@@ -84,11 +90,14 @@ export function useClip(): ClipPlayer {
 
   const ms = status.currentTime * 1000;
   useEffect(() => {
-    if (!clip || clip.endMs === undefined || !status.playing) return;
-    if (ms >= clip.endMs) {
+    if (!clip || !status.playing) return;
+    const window = windowRef.current;
+    if (window.toMs !== undefined && ms >= window.toMs) {
       player.pause();
       setClip(null);
+      return;
     }
+    player.volume = fadeVolume(window, ms);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ms]);
 
