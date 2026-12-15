@@ -27,5 +27,5 @@ export type { ReadingMode, TextSize } from './reading';
 export { spacing, screenPadding } from './spacing';
 export type { Spacing } from './spacing';
 
-export { ARABIC_FONT, typography } from './typography';
+export { ARABIC_FONT, SERIF_FONT, SERIF_SEMI, typography } from './typography';
 export type { Typography } from './typography';

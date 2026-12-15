@@ -12,6 +12,10 @@ import type { TextStyle } from 'react-native';
  */
 export const ARABIC_FONT = 'AmiriQuran_400Regular';
 
+/** Headings: Source Serif 4 (Adobe, OFL). Body text stays in the system font. */
+export const SERIF_FONT = 'SourceSerif4_700Bold';
+export const SERIF_SEMI = 'SourceSerif4_600SemiBold';
+
 export const typography = {
   surahLabel: { fontSize: 13, lineHeight: 18 },
   surahName: { fontSize: 28, lineHeight: 36, fontWeight: '600' },

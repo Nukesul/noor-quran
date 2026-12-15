@@ -50,3 +50,62 @@ test('adhkar follow the prayers: morning after Fajr, evening after Asr, sleep af
   assert.equal(at('2026-12-15T10:00:00Z'), 'sleep'); // 19:00
   assert.equal(at('2026-12-14T19:00:00Z'), 'sleep'); // 04:00, before Fajr
 });
+
+import { FORBIDDEN_MINUTES, forbiddenWindows, momentStatus, prayerWindows } from '../services/prayer/prayerTimes.ts';
+
+test('each prayer’s time lasts until the next begins; Fajr ends at sunrise, Isha at tomorrow’s Fajr', () => {
+  const windows = prayerWindows(MAEBASHI, NOW, DEFAULT_PRAYER_SETTINGS);
+  assert.equal(tokyo(windows.fajr.end), '06:48');
+  assert.equal(tokyo(windows.dhuhr.end), '14:51');
+  assert.equal(tokyo(windows.asr.end), '16:30');
+  assert.ok(windows.isha.end.getTime() > windows.isha.start.getTime());
+  assert.equal(tokyo(windows.isha.end), '05:16');
+});
+
+test('three forbidden times: after sunrise, before Dhuhr (zenith), before sunset', () => {
+  const [sunrise, zenith, sunset] = forbiddenWindows(MAEBASHI, NOW, DEFAULT_PRAYER_SETTINGS);
+  assert.equal(tokyo(sunrise.start), '06:48');
+  assert.equal(sunrise.end.getTime() - sunrise.start.getTime(), FORBIDDEN_MINUTES.sunrise * 60_000);
+  assert.equal(tokyo(zenith.end), '11:40');
+  assert.equal(tokyo(sunset.end), '16:30');
+  assert.equal(sunset.kind, 'sunset');
+});
+
+test('the moment: inside a forbidden window, inside a prayer’s time, or between', () => {
+  const at = (iso: string) => momentStatus(MAEBASHI, new Date(iso), DEFAULT_PRAYER_SETTINGS);
+  const rising = at('2026-12-14T21:55:00Z'); // 06:55
+  assert.equal(rising.kind, 'forbidden');
+  const duha = at('2026-12-15T00:44:00Z'); // 09:44
+  assert.equal(duha.kind, 'between');
+  const asr = at('2026-12-15T06:00:00Z'); // 15:00
+  assert.equal(asr.kind, 'prayer');
+  if (asr.kind === 'prayer') {
+    assert.equal(asr.prayer, 'asr');
+    assert.equal(tokyo(asr.endsAt), '16:30');
+  }
+});
+
+import { skyPhase } from '../services/prayer/sky.ts';
+
+test('the sky follows the day: dawn, morning, noon, golden, sunset, dusk, night', () => {
+  const times = dayTimes(MAEBASHI, NOW, DEFAULT_PRAYER_SETTINGS);
+  const at = (hhmm: string) => skyPhase(times, new Date(`2026-12-15T${hhmm}:00+09:00`));
+  assert.equal(at('05:30').phase, 'dawn');
+  assert.equal(at('09:44').phase, 'morning');
+  assert.equal(at('12:30').phase, 'noon');
+  assert.equal(at('15:30').phase, 'golden');
+  assert.equal(at('16:20').phase, 'sunset');
+  assert.equal(at('17:10').phase, 'dusk');
+  assert.equal(at('21:00').phase, 'night');
+  assert.equal(at('03:00').phase, 'night');
+});
+
+test('the sun walks from sunrise (0) to sunset (1); at night the moon does', () => {
+  const times = dayTimes(MAEBASHI, NOW, DEFAULT_PRAYER_SETTINGS);
+  const noon = skyPhase(times, times.dhuhr);
+  assert.equal(noon.body, 'sun');
+  assert.ok(Math.abs(noon.progress - 0.5) < 0.05);
+  const night = skyPhase(times, new Date('2026-12-15T21:00:00+09:00'));
+  assert.equal(night.body, 'moon');
+  assert.ok(night.progress > 0 && night.progress < 1);
+});

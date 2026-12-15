@@ -1,4 +1,5 @@
 import { AmiriQuran_400Regular } from '@expo-google-fonts/amiri-quran';
+import { SourceSerif4_600SemiBold, SourceSerif4_700Bold } from '@expo-google-fonts/source-serif-4';
 import { useFonts } from 'expo-font';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
@@ -374,7 +375,14 @@ function AppContent() {
           />
         );
       case 'prayer':
-        return <PrayerScreen onBack={back} />;
+        return (
+          <PrayerScreen
+            onBack={back}
+            onOpenHadith={(collection, book, number) =>
+              openHadithAt(screen, collection, book, number)
+            }
+          />
+        );
       case 'course':
         return (
           <CourseScreen
@@ -422,7 +430,11 @@ function ReminderRefresh() {
 const FONT_WAIT_MS = 1500;
 
 export default function App() {
-  const [fontsLoaded, fontError] = useFonts({ AmiriQuran_400Regular });
+  const [fontsLoaded, fontError] = useFonts({
+    AmiriQuran_400Regular,
+    SourceSerif4_600SemiBold,
+    SourceSerif4_700Bold,
+  });
   const [waited, setWaited] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setWaited(true), FONT_WAIT_MS);

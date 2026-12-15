@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,8 +20,12 @@ import { updatePrayerState, useNow, usePrayerState } from '../../services/prayer
 import {
   DAY_TIMES,
   dayTimes,
+  FORBIDDEN_MINUTES,
+  forbiddenWindows,
   METHODS,
+  momentStatus,
   nextPrayer,
+  prayerWindows,
   type DayTime,
   type MethodId,
   type PrayerName,
@@ -28,13 +33,22 @@ import {
 import { remindersSupported } from '../../services/reminders/notifications';
 import { screenPadding, spacing, useColors } from '../../theme';
 import { clock, countdown } from './format';
+import { DayDial } from './DayDial';
 
 /**
  * The day's prayers: the next one large, the six times in a list with a bell
  * each, then the city and how the times are counted. Clean on top, the
  * settings below, out of the way.
  */
-export function PrayerScreen({ onBack }: { onBack: () => void }) {
+export function PrayerScreen({
+  onBack,
+  onOpenHadith,
+}: {
+  onBack: () => void;
+  /** The hadith on the forbidden times (Sahih Muslim 1929). */
+  onOpenHadith: (collection: 'muslim', book: number, number: number) => void;
+}) {
+  const { width } = useWindowDimensions();
   const { t } = useTranslation();
   const colors = useColors();
   const state = usePrayerState();
@@ -81,6 +95,23 @@ export function PrayerScreen({ onBack }: { onBack: () => void }) {
   const place = state?.place ?? null;
   const times = place && state ? dayTimes(place, now, state.settings) : null;
   const next = place && state ? nextPrayer(place, now, state.settings) : null;
+  const windows = place && state ? prayerWindows(place, now, state.settings) : null;
+  const forbidden = place && state ? forbiddenWindows(place, now, state.settings) : [];
+  const status = place && state ? momentStatus(place, now, state.settings) : null;
+  const center =
+    next && status
+      ? {
+          label:
+            status.kind === 'forbidden'
+              ? `${t(`sky.forbidden.${status.window}`)} · ${countdown(now, status.endsAt, t)}`
+              : status.kind === 'prayer'
+                ? t('sky.timeOf', { name: t(`prayer.${status.prayer}`), end: clock(status.endsAt) })
+                : t('prayer.next'),
+          title: `${t(`prayer.${next.name}`)} ${clock(next.at)}`,
+          line: countdown(now, next.at, t),
+          alert: status.kind === 'forbidden',
+        }
+      : null;
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -93,18 +124,15 @@ export function PrayerScreen({ onBack }: { onBack: () => void }) {
           </Text>
         </View>
 
-        {next && (
-          <View style={styles.hero}>
-            <Text style={[styles.heroLabel, { color: colors.textSecondary }]}>
-              {t('prayer.next')}
-            </Text>
-            <Text style={[styles.heroName, { color: colors.textPrimary }]}>
-              {t(`prayer.${next.name}`)} · {clock(next.at)}
-            </Text>
-            <Text style={[styles.heroCountdown, { color: colors.accent }]}>
-              {countdown(now, next.at, t)}
-            </Text>
-          </View>
+        {times && next && center && (
+          <DayDial
+            size={Math.min(width - 32, 360)}
+            times={times}
+            forbidden={forbidden}
+            now={now}
+            next={next.name}
+            center={center}
+          />
         )}
 
         {times && (
@@ -137,7 +165,9 @@ export function PrayerScreen({ onBack }: { onBack: () => void }) {
                       active && { color: colors.accent, fontWeight: '700' },
                     ]}
                   >
-                    {clock(times[name])}
+                    {isPrayer && windows
+                      ? `${clock(times[name])} – ${clock(windows[name as PrayerName].end)}`
+                      : clock(times[name])}
                   </Text>
                   {remindersSupported && isPrayer ? (
                     <Pressable
@@ -163,6 +193,42 @@ export function PrayerScreen({ onBack }: { onBack: () => void }) {
               );
             })}
           </View>
+        )}
+
+        {forbidden.length > 0 && (
+          <>
+            <Text style={[styles.section, { color: colors.textSecondary }]}>
+              {t('sky.forbiddenTitle')}
+            </Text>
+            <View style={[styles.list, { backgroundColor: colors.surface }]}>
+              {forbidden.map((span) => (
+                <View key={span.kind} style={[styles.timeRow, { borderColor: colors.divider }]}>
+                  <Text style={[styles.timeName, { color: colors.textPrimary }]}>
+                    {t(`sky.forbidden.${span.kind}`)}
+                  </Text>
+                  <Text style={[styles.timeValue, { color: '#C0504D' }]}>
+                    {clock(span.start)} – {clock(span.end)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+            <Text style={[styles.note, { color: colors.textSecondary }]}>
+              {t('sky.forbiddenNote', {
+                sunrise: FORBIDDEN_MINUTES.sunrise,
+                zenith: FORBIDDEN_MINUTES.zenith,
+                sunset: FORBIDDEN_MINUTES.sunset,
+              })}
+            </Text>
+            <Pressable
+              onPress={() => onOpenHadith('muslim', 6, 1929)}
+              accessibilityRole="link"
+              hitSlop={8}
+            >
+              <Text style={[styles.source, { color: colors.accent }]}>
+                {t('sky.forbiddenSource')}
+              </Text>
+            </Pressable>
+          </>
         )}
 
         {message && (
@@ -344,4 +410,5 @@ const styles = StyleSheet.create({
   },
   methodText: { flex: 1, fontSize: 16 },
   note: { fontSize: 13, lineHeight: 19, marginTop: spacing.sm },
+  source: { fontSize: 14, fontWeight: '600' },
 });

@@ -108,3 +108,84 @@ export function adhkarPeriod(place: Place, now: Date, settings: PrayerSettings):
   if (t >= times.asr.getTime()) return 'evening';
   return 'day';
 }
+
+// ——— When each prayer's time ends, and when not to pray ————————————————
+
+/**
+ * Minutes of the three times prayer is forbidden (Sahih Muslim 1929): from
+ * sunrise until the sun has risen, at the zenith until it declines, and as it
+ * sets. The hadith names the moments, not minutes; these are the common
+ * estimates and are shown as approximate.
+ */
+export const FORBIDDEN_MINUTES = { sunrise: 20, zenith: 10, sunset: 20 } as const;
+export type ForbiddenKind = keyof typeof FORBIDDEN_MINUTES;
+
+export interface Span {
+  start: Date;
+  end: Date;
+}
+
+const minutes = (date: Date, delta: number) => new Date(date.getTime() + delta * 60_000);
+
+/** Each prayer's time: from its start until the next one (Fajr until sunrise, Isha until tomorrow's Fajr). */
+export function prayerWindows(
+  place: Place,
+  now: Date,
+  settings: PrayerSettings,
+): Record<PrayerName, Span> {
+  const today = dayTimes(place, now, settings);
+  const tomorrow = dayTimes(place, addDays(now, 1), settings);
+  return {
+    fajr: { start: today.fajr, end: today.sunrise },
+    dhuhr: { start: today.dhuhr, end: today.asr },
+    asr: { start: today.asr, end: today.maghrib },
+    maghrib: { start: today.maghrib, end: today.isha },
+    isha: { start: today.isha, end: tomorrow.fajr },
+  };
+}
+
+export function forbiddenWindows(
+  place: Place,
+  now: Date,
+  settings: PrayerSettings,
+): (Span & { kind: ForbiddenKind })[] {
+  const times = dayTimes(place, now, settings);
+  return [
+    {
+      kind: 'sunrise',
+      start: times.sunrise,
+      end: minutes(times.sunrise, FORBIDDEN_MINUTES.sunrise),
+    },
+    { kind: 'zenith', start: minutes(times.dhuhr, -FORBIDDEN_MINUTES.zenith), end: times.dhuhr },
+    {
+      kind: 'sunset',
+      start: minutes(times.maghrib, -FORBIDDEN_MINUTES.sunset),
+      end: times.maghrib,
+    },
+  ];
+}
+
+export type MomentStatus =
+  | { kind: 'forbidden'; window: ForbiddenKind; endsAt: Date }
+  | { kind: 'prayer'; prayer: PrayerName; endsAt: Date }
+  | { kind: 'between'; next: { name: PrayerName; at: Date } };
+
+/** What this moment is: a forbidden time, the time of a prayer (and when it ends), or in between. */
+export function momentStatus(place: Place, now: Date, settings: PrayerSettings): MomentStatus {
+  const t = now.getTime();
+  for (const window of forbiddenWindows(place, now, settings)) {
+    if (t >= window.start.getTime() && t < window.end.getTime()) {
+      return { kind: 'forbidden', window: window.kind, endsAt: window.end };
+    }
+  }
+  // Before today's Fajr it is still last night's Isha.
+  const today = dayTimes(place, now, settings);
+  if (t < today.fajr.getTime()) return { kind: 'prayer', prayer: 'isha', endsAt: today.fajr };
+  const windows = prayerWindows(place, now, settings);
+  for (const name of PRAYERS) {
+    const span = windows[name];
+    if (t >= span.start.getTime() && t < span.end.getTime())
+      return { kind: 'prayer', prayer: name, endsAt: span.end };
+  }
+  return { kind: 'between', next: nextPrayer(place, now, settings) };
+}

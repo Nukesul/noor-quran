@@ -112,3 +112,9 @@ Finish the current phase first.
 - Prayer notifications say what follows: «Потом: утренние азкары · новые аяты».
 - Without a city the plan uses rough clock times marked «≈».
 - Logic in services/day/dayPlan.ts with tests (tests/dayPlan.test.ts).
+
+## 2026-12-15 — Sky of the day, day dial, forbidden times
+- Home top = the sky now (services/prayer/sky.ts, tested): colour by phase (dawn, morning, noon, golden, sunset, dusk, night) from real prayer times; the sun (or moon at night) on its arc; brand and search/settings on the sky; status: «Сейчас время Асра · до 16:30», or a red pill in a forbidden time.
+- Prayer screen: 24-hour dial (noon on top): night/twilight/day shading, red forbidden arcs, five prayers, the sun now; list shows each prayer's window (Fajr–sunrise, Dhuhr–Asr, …, Isha–next Fajr); «Когда не молятся» with the three times and Sahih Muslim 1929 linked.
+- Forbidden minutes are estimates (20 after sunrise, 10 before Dhuhr, 20 before sunset), labelled as such; the hadith gives the moments only.
+- Fonts: Source Serif 4 (headings). New packages: react-native-svg 15.15.4, @expo-google-fonts/source-serif-4 (user approved).

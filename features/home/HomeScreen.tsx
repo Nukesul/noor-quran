@@ -10,7 +10,7 @@ import { ARABIC_FONT, pressedOpacity, screenPadding, spacing, useColors } from '
 import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
 import { DayTimeline, NowCard, type DayActions } from '../day/DayPlanView';
 import { useDayPlan } from '../day/useDayPlan';
-import { PrayerCard } from '../prayer/PrayerCard';
+import { SkyHeader } from '../prayer/SkyHeader';
 
 interface HomeScreenProps {
   /** Saved reading position. Al-Fatihah 1:1 until something else is opened. */
@@ -53,56 +53,74 @@ export function HomeScreen({
   const actions: DayActions = { ...planActions, continueReading: onContinueReading };
 
   return (
-    <SafeAreaView edges={edges} style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={styles.top}>
-        <Text style={[styles.brand, { color: colors.textPrimary }]}>Noor</Text>
-        <View style={styles.topIcons}>
-          <IconButton icon="search" label={t('search.homeHint')} onPress={onOpenSearch} />
-          <IconButton icon="settings" label={t('home.settingsA11y')} onPress={onOpenSettings} />
-        </View>
-      </View>
-
+    // The sky runs up under the status bar, so the top edge is the sky's to pad.
+    <SafeAreaView
+      edges={edges.filter((edge) => edge !== 'top')}
+      style={[styles.container, { backgroundColor: colors.background }]}
+    >
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.center}
         showsVerticalScrollIndicator={false}
       >
-        <PrayerCard onOpen={onOpenPrayer} />
-        <NowCard data={day} actions={actions} />
-        <DayTimeline data={day} actions={actions} />
+        <SkyHeader
+          onOpen={onOpenPrayer}
+          actions={(ink) => (
+            <View style={styles.topIcons}>
+              <IconButton
+                icon="search"
+                color={ink}
+                label={t('search.homeHint')}
+                onPress={onOpenSearch}
+              />
+              <IconButton
+                icon="settings"
+                color={ink}
+                label={t('home.settingsA11y')}
+                onPress={onOpenSettings}
+              />
+            </View>
+          )}
+        />
+        <View style={styles.body}>
+          <NowCard data={day} actions={actions} />
+          <DayTimeline data={day} actions={actions} />
 
-        <Pressable
-          onPress={onContinueReading}
-          android_ripple={null}
-          accessibilityRole="button"
-          accessibilityLabel={t('home.continueReadingA11y', {
-            name: surahName(surah),
-            surah: surah.number,
-            ayah: position.ayahNumber,
-          })}
-          style={({ pressed }) => [
-            styles.reading,
-            { backgroundColor: colors.surface },
-            pressed && styles.pressed,
-          ]}
-        >
-          <View style={styles.readingText}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
-              {t('home.continueReading')}
-            </Text>
-            <Text style={[styles.surahName, { color: colors.textPrimary }]} numberOfLines={1}>
-              {surahName(surah)}
-              <Text style={[styles.meta, { color: colors.textSecondary }]}>
-                {'  '}
-                {surah.number}:{position.ayahNumber}
+          <Pressable
+            onPress={onContinueReading}
+            android_ripple={null}
+            accessibilityRole="button"
+            accessibilityLabel={t('home.continueReadingA11y', {
+              name: surahName(surah),
+              surah: surah.number,
+              ayah: position.ayahNumber,
+            })}
+            style={({ pressed }) => [
+              styles.reading,
+              { backgroundColor: colors.surface },
+              pressed && styles.pressed,
+            ]}
+          >
+            <View style={styles.readingText}>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>
+                {t('home.continueReading')}
               </Text>
+              <Text style={[styles.surahName, { color: colors.textPrimary }]} numberOfLines={1}>
+                {surahName(surah)}
+                <Text style={[styles.meta, { color: colors.textSecondary }]}>
+                  {'  '}
+                  {surah.number}:{position.ayahNumber}
+                </Text>
+              </Text>
+            </View>
+            <Text style={[styles.arabicName, { color: colors.textPrimary }]}>
+              {surah.arabicName}
             </Text>
-          </View>
-          <Text style={[styles.arabicName, { color: colors.textPrimary }]}>{surah.arabicName}</Text>
-          <View style={[styles.go, { backgroundColor: colors.accent }]}>
-            <Feather name="arrow-right" size={20} color={colors.onAccent} />
-          </View>
-        </Pressable>
+            <View style={[styles.go, { backgroundColor: colors.accent }]}>
+              <Feather name="arrow-right" size={20} color={colors.onAccent} />
+            </View>
+          </Pressable>
+        </View>
       </ScrollView>
 
       <View style={styles.links}>
@@ -117,13 +135,14 @@ export function HomeScreen({
 function IconButton({
   icon,
   label,
+  color,
   onPress,
 }: {
   icon: 'search' | 'settings';
   label: string;
+  color: string;
   onPress: () => void;
 }) {
-  const colors = useColors();
   return (
     <Pressable
       onPress={onPress}
@@ -132,7 +151,7 @@ function IconButton({
       hitSlop={4}
       style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.5 }]}
     >
-      <Feather name={icon} size={21} color={colors.textSecondary} />
+      <Feather name={icon} size={21} color={color} />
     </Pressable>
   );
 }
@@ -151,7 +170,8 @@ function QuietLink({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, paddingHorizontal: screenPadding },
+  container: { flex: 1 },
+  body: { paddingHorizontal: screenPadding, rowGap: spacing.md, marginTop: -28 },
   top: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -197,6 +217,7 @@ const styles = StyleSheet.create({
   fill: { height: 3, borderRadius: 1.5 },
   go: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   links: {
+    paddingHorizontal: screenPadding,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

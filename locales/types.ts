@@ -30,6 +30,13 @@ export interface AppStrings {
   'tabs.dhikr': string;
   'tabs.hadith': string;
   'tabs.hifz': string;
+  'sky.timeOf': string;
+  'sky.forbidden.sunrise': string;
+  'sky.forbidden.zenith': string;
+  'sky.forbidden.sunset': string;
+  'sky.forbiddenTitle': string;
+  'sky.forbiddenNote': string;
+  'sky.forbiddenSource': string;
   'day.now': string;
   'day.nowAfter': string;
   'day.early': string;
