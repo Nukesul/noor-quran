@@ -68,11 +68,19 @@ const CHANGE_MS = 220;
 interface FlatWord {
   text: string;
   translit: string | null;
+  /** Where it is: which ayah of the item, which word of the ayah. */
+  segment: number;
+  index: number;
 }
 
 function flatten(item: StudyItem): FlatWord[] {
-  return item.segments.flatMap((segment) =>
-    segment.words.map((text, index) => ({ text, translit: segment.wordTranslit?.[index] ?? null })),
+  return item.segments.flatMap((segment, s) =>
+    segment.words.map((text, index) => ({
+      text,
+      translit: segment.wordTranslit?.[index] ?? null,
+      segment: s,
+      index,
+    })),
   );
 }
 
@@ -312,6 +320,14 @@ function ItemFlow({
     setPhase(next);
   };
 
+  // A new ayah plays by itself: listening is the first step, not a button to find.
+  useEffect(() => {
+    if (phase !== 'listen' || !item.audio) return;
+    const timer = setTimeout(audio.playAll, 450);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const finishRound = useCallback(
     (roundMistakes: number) => {
       if (round < rounds.length - 1) {
@@ -397,6 +413,14 @@ function ItemFlow({
               : null
           }
           translation={item.segments.map((segment) => segment.translation).join(' ')}
+          onSpeak={
+            hasTimings
+              ? (word) => {
+                  if (item.segments[word.segment]?.timings)
+                    audio.playWord(word.segment, word.index);
+                }
+              : undefined
+          }
           onFinish={finishRound}
         />
       )}
@@ -481,6 +505,7 @@ function RecallRound({
   pool,
   label,
   translation,
+  onSpeak,
   onFinish,
 }: {
   words: FlatWord[];
@@ -488,6 +513,8 @@ function RecallRound({
   pool: string[];
   label: string | null;
   translation: string;
+  /** Plays one word in the reciter's voice; absent where there is no recording. */
+  onSpeak?: (word: FlatWord) => void;
   onFinish: (mistakes: number) => void;
 }) {
   const { t } = useTranslation();
@@ -520,9 +547,19 @@ function RecallRound({
     return () => clearTimeout(timer);
   }, [state.done, state.mistakes, onFinish]);
 
+  // The given first word sounds as the step opens: recall starts from hearing.
+  useEffect(() => {
+    if (!onSpeak || !roundWords[0]) return;
+    const timer = setTimeout(() => onSpeak(roundWords[0]), 400);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const choose = (word: string) => {
     if (state.done) return;
     const next = chooseWord(state, word);
+    // Each word sounds as it falls into place — chosen or shown after two misses.
+    if (next.position > state.position) onSpeak?.(roundWords[state.position]);
     const right = next.mistakes === state.mistakes;
     if (right) {
       void Haptics.selectionAsync().catch(() => undefined);
@@ -551,6 +588,7 @@ function RecallRound({
           {roundWords.slice(0, state.position).map((word, index) => (
             <Text
               key={index}
+              onPress={onSpeak ? () => onSpeak(word) : undefined}
               style={state.revealed.includes(index) ? { color: colors.textSecondary } : undefined}
             >
               {word.text}{' '}
