@@ -108,6 +108,18 @@ export interface AppStrings {
   'course.close': string;
   'course.progress': string;
   'course.lettersKnown': string;
+  'backup.title': string;
+  'backup.hint': string;
+  'backup.save': string;
+  'backup.restore': string;
+  'backup.saved': string;
+  'backup.saveFailed': string;
+  'backup.notBackup': string;
+  'backup.newer': string;
+  'backup.restoreFailed': string;
+  'backup.confirm': string;
+  'backup.cancel': string;
+  'backup.replace': string;
   'course.start': string;
   'course.next': string;
   'course.allDone': string;

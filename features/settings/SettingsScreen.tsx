@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackButton } from '../../components/BackButton';
 import { ReminderSection } from './ReminderSection';
 import { DayPlanSettings } from '../day/DayPlanSettings';
+import { BackupSection } from './BackupSection';
 import { APP_VERSION } from '../../constants/appVersion';
 import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
 import { APP_LANGUAGES, LANGUAGE_LABELS, useTranslation, type TranslationKey } from '../../locales';
@@ -172,6 +173,10 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
 
         <Section title={t('day.settingsTitle')}>
           <DayPlanSettings />
+        </Section>
+
+        <Section title={t('backup.title')}>
+          <BackupSection />
         </Section>
 
         <Section title={t('reminders.title')}>
