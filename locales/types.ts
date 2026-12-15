@@ -107,6 +107,7 @@ export interface AppStrings {
   'course.back': string;
   'course.close': string;
   'course.progress': string;
+  'course.lettersKnown': string;
   'course.start': string;
   'course.next': string;
   'course.allDone': string;
@@ -468,6 +469,10 @@ export interface AppStrings {
   'hifz.streakShort': string;
   'hifz.surahProgress': string;
   'hifz.legend': string;
+  'hifz.ring.due': string;
+  'hifz.ring.learning': string;
+  'hifz.ring.learned': string;
+  'hifz.ring.new': string;
   'hifz.fromAyah': string;
   'hifz.readSurah': string;
   'hifz.stageNew': string;

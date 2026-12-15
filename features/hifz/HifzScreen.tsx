@@ -18,12 +18,13 @@ import {
   verseId,
 } from '../../services/hifz/queue';
 import { dayNumber, isDue, MASTERED_STAGE } from '../../services/hifz/schedule';
-import { screenPadding, spacing, typography, useColors } from '../../theme';
+import { SERIF_FONT, screenPadding, spacing, typography, useColors } from '../../theme';
 import type { MemoText } from '../../services/memo/texts';
 import type { StudyRequest } from '../../services/study/queue';
 import { DuaList } from '../memo/DuaList';
 import { TextList } from '../memo/TextList';
 import { ActionButton } from './ActionButton';
+import { SurahRing } from './SurahRing';
 
 interface HifzScreenProps {
   /** Surahs that can be chosen, in the order shown. */
@@ -48,9 +49,6 @@ interface HifzScreenProps {
 
 export type HifzTab = 'quran' | 'duas' | 'texts';
 const TABS: readonly HifzTab[] = ['quran', 'duas', 'texts'];
-
-/** Above this many ayahs, one bar segment per ayah gets too thin to read. */
-const MAX_SEGMENTS = 60;
 
 /**
  * Memorization: where you stand in a surah, then the card session.
@@ -205,28 +203,17 @@ export function HifzScreen({
 
             {/* Where this surah stands: the headline people come back for. */}
             <View style={[styles.card, { backgroundColor: colors.verseSelected }]}>
-              <View style={styles.cardHead}>
-                <Text style={[styles.cardSurah, { color: colors.textPrimary }]}>
-                  {surahName(summary)}
-                </Text>
-                <Text style={[styles.cardArabic, { color: colors.textPrimary }]}>
-                  {summary.arabicName}
-                </Text>
-              </View>
-
-              <Text style={[styles.mastered, { color: colors.textPrimary }]}>
-                {t('hifz.surahProgress', { mastered: stats.mastered, total: summary.versesCount })}
+              <Text style={[styles.cardSurah, { color: colors.textPrimary }]}>
+                {surahName(summary)}
               </Text>
-
-              <SurahBar
+              <SurahRing
                 surahNumber={summary.number}
                 total={summary.versesCount}
+                arabicName={summary.arabicName}
                 progress={progress}
+                today={today}
+                onOpenAyah={(ayah) => onOpenReader(summary.number, ayah)}
               />
-
-              <Text style={[styles.legend, { color: colors.textSecondary }]}>
-                {t('hifz.legend', { learning: stats.learning, fresh: stats.fresh })}
-              </Text>
             </View>
 
             <View style={styles.stats}>
@@ -321,60 +308,6 @@ export function HifzScreen({
   );
 }
 
-/**
- * One segment per ayah, its strength showing how far up the ladder that ayah
- * is: empty for new, faint at the first rung, solid once learned. Long surahs
- * get three proportional bands instead, since 286 segments would be noise.
- */
-function SurahBar({
-  surahNumber,
-  total,
-  progress,
-}: {
-  surahNumber: number;
-  total: number;
-  progress: HifzProgressMap;
-}) {
-  const colors = useColors();
-
-  const stages = Array.from({ length: total }, (_, index) => {
-    const entry = progress[verseId(surahNumber, index + 1)];
-    return entry ? entry.stage : -1;
-  });
-
-  if (total > MAX_SEGMENTS) {
-    const mastered = stages.filter((stage) => stage >= MASTERED_STAGE).length;
-    const learning = stages.filter((stage) => stage >= 0 && stage < MASTERED_STAGE).length;
-    return (
-      <View style={[styles.bar, styles.barRow, { backgroundColor: colors.divider }]}>
-        <View style={{ flex: mastered, backgroundColor: colors.accent }} />
-        <View style={{ flex: learning, backgroundColor: colors.accent, opacity: 0.4 }} />
-        <View style={{ flex: Math.max(0, total - mastered - learning) }} />
-      </View>
-    );
-  }
-
-  return (
-    <View style={[styles.barRow, styles.segments]} accessibilityElementsHidden>
-      {stages.map((stage, index) => (
-        <View key={index} style={[styles.segment, { backgroundColor: colors.divider }]}>
-          {stage >= 0 && (
-            <View
-              style={[
-                styles.segmentFill,
-                {
-                  backgroundColor: colors.accent,
-                  opacity: 0.3 + (0.7 * (stage + 1)) / (MASTERED_STAGE + 1),
-                },
-              ]}
-            />
-          )}
-        </View>
-      ))}
-    </View>
-  );
-}
-
 function Stat({ label, value, highlight }: { label: string; value: number; highlight?: boolean }) {
   const colors = useColors();
 
@@ -401,7 +334,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: spacing.lg,
   },
-  title: { ...typography.surahName },
+  title: { ...typography.surahName, fontFamily: SERIF_FONT, fontWeight: undefined, fontSize: 32 },
   // At the root of the tab there is no back button above the title to give it air.
   titleRoot: { marginTop: spacing.lg },
   streak: {
@@ -443,20 +376,13 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     marginBottom: spacing.lg,
   },
-  cardHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  cardSurah: {
+    fontFamily: SERIF_FONT,
+    fontSize: 22,
+    lineHeight: 28,
+    alignSelf: 'flex-start',
+    marginBottom: spacing.sm,
   },
-  cardSurah: { fontSize: 20, lineHeight: 28, fontWeight: '600' },
-  cardArabic: { fontSize: 24, lineHeight: 38 },
-  mastered: { fontSize: 16, lineHeight: 22, marginTop: spacing.sm, marginBottom: spacing.sm },
-  bar: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  barRow: { flexDirection: 'row' },
-  segments: { columnGap: 3 },
-  segment: { flex: 1, height: 8, borderRadius: 4, overflow: 'hidden' },
-  segmentFill: { flex: 1 },
-  legend: { fontSize: 14, lineHeight: 20, marginTop: spacing.sm },
   stats: {
     flexDirection: 'row',
     columnGap: spacing.lg,

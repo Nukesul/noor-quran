@@ -5,11 +5,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackButton } from '../../components/BackButton';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useTranslation } from '../../locales';
-import { LESSONS, UNITS } from '../../services/course/content';
+import { LESSONS, LETTERS, UNITS } from '../../services/course/content';
 import { nextLesson } from '../../services/course/engine';
-import { screenPadding, spacing, useColors } from '../../theme';
+import { letterMap, unitProgress } from '../../services/course/letterMap';
+import { SERIF_FONT, screenPadding, spacing, useColors } from '../../theme';
 import { useCourseProgress } from './courseStore';
 import { lessonTitle } from './labels';
+import { LetterMap } from './LetterMap';
 
 /**
  * The course map: units top to bottom, the next lesson standing out. Any
@@ -28,6 +30,13 @@ export function CourseScreen({
   const next = progress ? nextLesson(progress, LESSONS) : null;
   const name = (n: number) => surahName(SURAH_INDEX[n - 1]);
   const doneCount = progress?.done.length ?? 0;
+  const empty = { done: [], weak: [] };
+  const known = letterMap(
+    progress ?? empty,
+    LESSONS,
+    LETTERS.map((letter) => letter.char),
+  ).filter((cell) => cell.state === 'known').length;
+  const units = unitProgress(progress ?? empty, LESSONS, UNITS.length);
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -35,8 +44,10 @@ export function CourseScreen({
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={[styles.title, { color: colors.textPrimary }]}>{t('course.title')}</Text>
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          {t('course.progress', { done: doneCount, total: LESSONS.length })}
+          {t('course.lettersKnown', { n: known, total: LETTERS.length })}
         </Text>
+
+        <LetterMap progress={progress} />
 
         {next && (
           <Pressable
@@ -65,9 +76,24 @@ export function CourseScreen({
 
         {UNITS.map((unit, unitIndex) => (
           <View key={unitIndex} style={styles.unit}>
-            <Text style={[styles.unitTitle, { color: colors.textSecondary }]}>
-              {unitIndex + 1}. {unit.title[language]}
-            </Text>
+            <View style={styles.unitHead}>
+              <Text style={[styles.unitTitle, { color: colors.textSecondary }]}>
+                {unitIndex + 1}. {unit.title[language]}
+              </Text>
+              <Text
+                style={[
+                  styles.unitCount,
+                  {
+                    color:
+                      units[unitIndex].done === units[unitIndex].total
+                        ? colors.accent
+                        : colors.textSecondary,
+                  },
+                ]}
+              >
+                {units[unitIndex].done} / {units[unitIndex].total}
+              </Text>
+            </View>
             {LESSONS.filter((lesson) => lesson.unit === unitIndex).map((lesson) => {
               const done = progress?.done.includes(lesson.id) ?? false;
               const isNext = next?.id === lesson.id;
@@ -114,9 +140,9 @@ export function CourseScreen({
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xl * 2 },
-  title: { fontSize: 28, fontWeight: '600', marginTop: spacing.sm },
+  title: { fontFamily: SERIF_FONT, fontSize: 32, marginTop: spacing.sm },
   subtitle: { fontSize: 15, marginTop: 4, marginBottom: spacing.lg },
-  nextCard: { borderRadius: 22, padding: spacing.lg, marginBottom: spacing.lg, rowGap: 4 },
+  nextCard: { borderRadius: 22, padding: spacing.lg, marginVertical: spacing.lg, rowGap: 4 },
   nextLabel: { fontSize: 14 },
   nextTitle: { fontSize: 26, fontWeight: '600' },
   nextUnit: { fontSize: 14 },
@@ -129,7 +155,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   unit: { marginTop: spacing.md },
-  unitTitle: { fontSize: 14, fontWeight: '600', marginBottom: spacing.xs },
+  unitHead: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    marginBottom: spacing.xs,
+  },
+  unitTitle: { fontSize: 14, fontWeight: '600', flex: 1 },
+  unitCount: { fontSize: 13, fontVariant: ['tabular-nums'] },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

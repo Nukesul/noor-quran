@@ -118,3 +118,8 @@ Finish the current phase first.
 - Prayer screen: 24-hour dial (noon on top): night/twilight/day shading, red forbidden arcs, five prayers, the sun now; list shows each prayer's window (Fajr–sunrise, Dhuhr–Asr, …, Isha–next Fajr); «Когда не молятся» with the three times and Sahih Muslim 1929 linked.
 - Forbidden minutes are estimates (20 after sunrise, 10 before Dhuhr, 20 before sunset), labelled as such; the hadith gives the moments only.
 - Fonts: Source Serif 4 (headings). New packages: react-native-svg 15.15.4, @expo-google-fonts/source-serif-4 (user approved).
+
+## 2026-12-15 — Pictures of real progress on the learning screens
+- Reading course: letter map (28 letters, right to left): known ink, next lesson outlined, the rest pale, weak letters with an orange dot (services/course/letterMap.ts, tested). Tap a letter: its name and sound, and Alafasy reads a Quran word that starts with it. «Букв знаешь: N из 28» replaces «0 из 140»; each unit shows done / total.
+- Memorization: the surah as a ring, one arc per ayah (groups when > 60): not started, learning, learned, due today in orange (services/hifz/ring.ts, tested). Tap an arc to open its ayah. Legend with counts. Serif headings.
+- Spec: docs/superpowers/specs/2026-12-15-learning-pictures-design.md
