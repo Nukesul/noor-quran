@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { G, Path } from 'react-native-svg';
 
 import { useTranslation } from '../../locales';
 import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
@@ -9,7 +9,9 @@ import { ARABIC_FONT, SERIF_SEMI, spacing, useColors } from '../../theme';
 
 /** Due today — the one warm colour, so it is the first thing seen. */
 const DUE = '#D98A3D';
-const STROKE = 16;
+const STROKE = 20;
+/** The touch area of an arc, wider than its line so a finger finds it. */
+const HIT = 44;
 const ORDER: readonly ArcState[] = ['due', 'learning', 'learned', 'new'];
 
 function arcPath(cx: number, cy: number, r: number, from: number, to: number): string {
@@ -61,7 +63,7 @@ export function SurahRing({
     new: colors.divider,
   };
   const half = size / 2;
-  const r = half - STROKE / 2 - 2;
+  const r = half - HIT / 2;
   const step = (2 * Math.PI) / arcs.length;
   // A hair of air between arcs, so single ayahs read as pieces.
   const gap = Math.min(step * 0.18, 0.05);
@@ -71,24 +73,28 @@ export function SurahRing({
     <View style={styles.wrap}>
       <View style={{ width: size, height: size }}>
         <Svg width={size} height={size}>
-          {arcs.map((arc, index) => (
-            <Path
-              key={arc.from}
-              d={arcPath(
-                half,
-                half,
-                r,
-                top + index * step + gap / 2,
-                top + (index + 1) * step - gap / 2,
-              )}
-              stroke={fill[arc.state]}
-              strokeOpacity={arc.state === 'learning' ? 0.4 : 1}
-              strokeWidth={STROKE}
-              strokeLinecap="butt"
-              fill="none"
-              onPress={() => onOpenAyah(arc.from)}
-            />
-          ))}
+          {arcs.map((arc, index) => {
+            const d = arcPath(
+              half,
+              half,
+              r,
+              top + index * step + gap / 2,
+              top + (index + 1) * step - gap / 2,
+            );
+            return (
+              <G key={arc.from} onPress={() => onOpenAyah(arc.from)}>
+                <Path d={d} stroke="transparent" strokeWidth={HIT} fill="none" />
+                <Path
+                  d={d}
+                  stroke={fill[arc.state]}
+                  strokeOpacity={arc.state === 'learning' ? 0.4 : 1}
+                  strokeWidth={STROKE}
+                  strokeLinecap="butt"
+                  fill="none"
+                />
+              </G>
+            );
+          })}
         </Svg>
         <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
           <Text style={[styles.arabic, { color: colors.textPrimary }]}>{arabicName}</Text>

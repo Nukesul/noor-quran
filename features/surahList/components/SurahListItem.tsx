@@ -85,8 +85,8 @@ const styles = StyleSheet.create({
     ...typography.surahMeta,
   },
   arabicName: {
-    fontFamily: ARABIC_FONT,
     ...typography.surahName,
+    fontFamily: ARABIC_FONT,
     fontSize: 19,
     lineHeight: 30,
     textAlign: 'right',

@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 15, marginTop: 4, marginBottom: spacing.lg },
   nextCard: { borderRadius: 22, padding: spacing.lg, marginVertical: spacing.lg, rowGap: 4 },
   nextLabel: { fontSize: 14 },
-  nextTitle: { fontSize: 26, fontWeight: '600' },
+  nextTitle: { fontFamily: SERIF_FONT, fontSize: 26 },
   nextUnit: { fontSize: 14 },
   go: {
     alignSelf: 'flex-end',

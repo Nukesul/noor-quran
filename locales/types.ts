@@ -150,6 +150,11 @@ export interface AppStrings {
   'guide.say.qunut': string;
   'guide.say.salam': string;
   'guide.sayHint.amin': string;
+  'welcome.title': string;
+  'welcome.hint': string;
+  'welcome.beginner': string;
+  'welcome.slow': string;
+  'welcome.reader': string;
   'backup.title': string;
   'backup.hint': string;
   'backup.save': string;

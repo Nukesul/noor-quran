@@ -37,7 +37,7 @@ import {
 } from '../../services/study/session';
 import { LONG_ITEM_WORDS } from '../../services/study/steps';
 import { firstLetterCue } from '../../services/study/words';
-import { ARABIC_FONT, screenPadding, spacing, useColors } from '../../theme';
+import { ARABIC_FONT, screenPadding, spacing, useColors, SERIF_FONT } from '../../theme';
 import { useReduceMotion } from '../hifz/useReduceMotion';
 import { useSelfRecording } from './useSelfRecording';
 import { useStudyItem, type StudyItem } from './useStudyItem';
@@ -928,7 +928,7 @@ const styles = StyleSheet.create({
   },
   undoText: { fontSize: 14 },
   end: { flex: 1, justifyContent: 'center', paddingHorizontal: screenPadding, rowGap: spacing.sm },
-  endTitle: { fontSize: 26, fontWeight: '600', marginBottom: spacing.sm },
+  endTitle: { fontFamily: SERIF_FONT, fontSize: 26, marginBottom: spacing.sm },
   endLine: { fontSize: 17, lineHeight: 24 },
   confirm: {
     position: 'absolute',

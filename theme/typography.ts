@@ -18,7 +18,7 @@ export const SERIF_SEMI = 'SourceSerif4_600SemiBold';
 
 export const typography = {
   surahLabel: { fontSize: 13, lineHeight: 18 },
-  surahName: { fontSize: 28, lineHeight: 36, fontWeight: '600' },
+  surahName: { fontSize: 30, lineHeight: 38, fontFamily: SERIF_FONT },
   surahMeta: { fontSize: 13, lineHeight: 18 },
 
   bismillah: { fontSize: 34, lineHeight: 66, fontFamily: ARABIC_FONT },

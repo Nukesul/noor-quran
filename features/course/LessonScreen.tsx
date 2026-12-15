@@ -24,7 +24,7 @@ import {
   type Target,
   type WordRef,
 } from '../../services/course/engine';
-import { ARABIC_FONT, screenPadding, spacing, useColors } from '../../theme';
+import { ARABIC_FONT, screenPadding, spacing, useColors, SERIF_FONT } from '../../theme';
 import { ColoredArabic, type ColorRange } from './ColoredArabic';
 import { COURSE_DATA, courseAyah } from './courseData';
 import { saveLessonResult, useCourseProgress } from './courseStore';
@@ -647,7 +647,7 @@ const styles = StyleSheet.create({
   },
   kicker: { fontSize: 14, textAlign: 'center' },
   bigLetter: { fontFamily: ARABIC_FONT, fontSize: 110, lineHeight: 190, textAlign: 'center' },
-  introName: { fontSize: 26, fontWeight: '600', textAlign: 'center' },
+  introName: { fontFamily: SERIF_FONT, fontSize: 26, textAlign: 'center' },
   introWhat: { fontSize: 17, lineHeight: 24, textAlign: 'center' },
   ayah: {
     fontFamily: ARABIC_FONT,
@@ -740,7 +740,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: screenPadding,
     rowGap: spacing.sm,
   },
-  endTitle: { fontSize: 26, fontWeight: '600' },
+  endTitle: { fontFamily: SERIF_FONT, fontSize: 26 },
   endLine: { fontSize: 17, lineHeight: 24, textAlign: 'center' },
   pressed: { opacity: 0.7 },
 });

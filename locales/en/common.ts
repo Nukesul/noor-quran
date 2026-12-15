@@ -132,6 +132,11 @@ export const en: LanguagePack = {
     'guide.say.qunut': 'Qunut',
     'guide.say.salam': 'Salam',
     'guide.sayHint.amin': 'After the Fatiha, say “Amin” silently.',
+    'welcome.title': 'Can you read Arabic?',
+    'welcome.hint': 'Your answer decides where to start. We ask only once.',
+    'welcome.beginner': 'No — start with the letters',
+    'welcome.slow': 'Slowly, syllable by syllable',
+    'welcome.reader': 'Yes, I read',
     'backup.title': 'Backup',
     'backup.hint':
       'Progress lives only on this phone. Save a file and keep a copy in the cloud or on a computer, so nothing is lost with the phone.',

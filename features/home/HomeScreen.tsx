@@ -9,6 +9,7 @@ import type { ReadingPosition } from '../../services/quran/readingProgress';
 import { ARABIC_FONT, pressedOpacity, screenPadding, spacing, useColors } from '../../theme';
 import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
 import { DayTimeline, NowCard, type DayActions } from '../day/DayPlanView';
+import { WelcomeCard } from './WelcomeCard';
 import { useDayPlan } from '../day/useDayPlan';
 import { SkyHeader } from '../prayer/SkyHeader';
 
@@ -85,6 +86,7 @@ export function HomeScreen({
           )}
         />
         <View style={styles.body}>
+          <WelcomeCard onStartCourse={planActions.openCourse} />
           <NowCard data={day} actions={actions} />
           <DayTimeline data={day} actions={actions} />
 
