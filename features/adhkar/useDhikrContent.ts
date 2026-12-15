@@ -5,11 +5,14 @@ import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
 import { useTranslation } from '../../locales';
 import { loadHadith, type Hadith } from '../../services/hadith/hadithService';
 import { quranService } from '../../services/quran';
+import { loadTransliteration } from '../../services/quran/transliteration';
 
 export interface DhikrAyah {
   number: number;
   arabic: string;
   translation: string;
+  /** Tanzil's Latin transliteration, when it loaded. */
+  translit?: string;
 }
 
 export type DhikrContent =
@@ -39,16 +42,18 @@ export function useDhikrContent(source: DhikrSource): { state: State; retry: () 
 
     const load = async (): Promise<DhikrContent | null> => {
       if (source.kind === 'quran') {
-        const surah = await quranService.getSurah(source.surah, {
-          editions,
-          signal: controller.signal,
-        });
+        const [surah, translit] = await Promise.all([
+          quranService.getSurah(source.surah, { editions, signal: controller.signal }),
+          // A help for those still learning to read; the dhikr works without it.
+          loadTransliteration(source.surah, controller.signal).catch(() => [] as string[]),
+        ]);
         const ayahs = surah.verses
           .filter((verse) => verse.numberInSurah >= source.from && verse.numberInSurah <= source.to)
           .map((verse) => ({
             number: verse.numberInSurah,
             arabic: verse.arabic,
             translation: verse.translation,
+            translit: translit[verse.numberInSurah - 1] || undefined,
           }));
         return ayahs.length > 0 ? { kind: 'quran', ayahs } : null;
       }

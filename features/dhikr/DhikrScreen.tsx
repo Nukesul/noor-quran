@@ -26,7 +26,8 @@ export function DhikrScreen({ request, onOpenHadith, onStudy }: DhikrScreenProps
   const { t } = useTranslation();
   const colors = useColors();
   const edges = useScreenEdges();
-  const [mode, setMode] = useState<DhikrMode>(request?.mode ?? 'tasbih');
+  // The adhkar of this hour come first: they are what people come here for.
+  const [mode, setMode] = useState<DhikrMode>(request?.mode ?? 'adhkar');
 
   useEffect(() => {
     if (request && request.nonce > 0) setMode(request.mode);
@@ -35,7 +36,7 @@ export function DhikrScreen({ request, onOpenHadith, onStudy }: DhikrScreenProps
   return (
     <SafeAreaView edges={edges} style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.switch} accessibilityRole="tablist">
-        {(['tasbih', 'adhkar'] as const).map((item) => {
+        {(['adhkar', 'tasbih'] as const).map((item) => {
           const active = item === mode;
           return (
             <Pressable

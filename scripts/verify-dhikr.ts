@@ -7,6 +7,7 @@
  *
  * Run: npm run verify:dhikr  (needs raw.githubusercontent.com)
  */
+import { ADHKAR_CATEGORIES } from '../constants/adhkar.ts';
 import { PROPHET_DUAS, TASBIH } from '../constants/tasbih.ts';
 import { SURAH_INDEX } from '../constants/surahIndex.ts';
 
@@ -42,6 +43,27 @@ for (const dhikr of TASBIH) {
     checks += 1;
     if (!value || !text.includes(value)) {
       failures.push(`${dhikr.id}.${field} not found in ${collection} ${number}: «${value}»`);
+    }
+  }
+}
+
+// Adhkar: the words shown instead of the whole hadith.
+const seen = new Set<string>();
+for (const dhikr of ADHKAR_CATEGORIES.flatMap((category) => category.items)) {
+  if (!dhikr.words || dhikr.source.kind !== 'hadith' || seen.has(dhikr.id)) continue;
+  seen.add(dhikr.id);
+  const { collection, book, number } = dhikr.source;
+  const arabic = (await section(`ara-${collection}`, book)).get(number) ?? '';
+  const russian = (await section(`rus-${collection}`, book)).get(number) ?? '';
+  const pairs: [string, string, string][] = [
+    ['arabic', dhikr.words.arabic, arabic],
+    ['translitRu', dhikr.words.translitRu, russian],
+    ['meaningRu', dhikr.words.meaningRu, russian],
+  ];
+  for (const [field, value, text] of pairs) {
+    checks += 1;
+    if (!value || !text.includes(value)) {
+      failures.push(`adhkar ${dhikr.id}.${field} not found in ${collection} ${number}: «${value}»`);
     }
   }
 }

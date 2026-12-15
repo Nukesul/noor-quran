@@ -88,3 +88,11 @@ Finish the current phase first.
 - Exercises, all checked by the app: which letter is “name”; which word has the letter/mark; hear a word → first letter; hear → which written word; tap where the rule is; read an ayah yourself, then hear Alafasy. Mistakes come back at the end of the lesson and as a warm-up of the next one.
 - Data: Tanzil Uthmani 2017 lines (fetched by the `Course text` workflow, byte for byte) + quran-tajweed spans (CC BY 4.0, 1822 checked) + quran-align timings (572/572 ayahs). Basmala of ayah 1 (surahs after the first) is cut off and spans shifted.
 - Not done: isolated letter recordings (Mendeley dataset is behind Cloudflare bot protection), all sound is Alafasy words. Rule explanations are mine — worth checking with a teacher.
+
+## 2026-12-15 — Audio and adhkar
+- Word clips start 120 ms early and end 120 ms late, fading in/out over 140 ms (services/audio/clipWindow.ts, tested); question audio waits 450 ms.
+- Dhikr tab opens on Азкары (tasbih second).
+- Hadith adhkar show only the words to say: Arabic, Cyrillic transliteration and meaning, each a verbatim slice of the hadith (Arabic and Russian texts), checked by `npm run verify:dhikr` (61 checks). The whole hadith is behind «Источник».
+- Quran adhkar show Tanzil transliteration.
+- Morning/evening: added «Субхана-Ллахи ва би-хамди-хи» ×100 (Muslim 6843).
+- Not added: «Бисмилляхи-ллязи ля ядурру», «Амсайна…», «Бика асбахна», «‘Алималь-гайб», «ас’алюкаль-‘афия» — no Russian translation in the source; «Асбахту ушхидука» (Abu Dawud 5069) — weak isnad.

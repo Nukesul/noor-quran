@@ -69,7 +69,7 @@ function AppContent() {
   const [tab, setTab] = useState<Tab>('quran');
   const [visited, setVisited] = useState<ReadonlySet<Tab>>(new Set(['quran']));
   const [dhikrRequest, setDhikrRequest] = useState<DhikrRequest & { nonce: number }>({
-    mode: 'tasbih',
+    mode: 'adhkar',
     nonce: 0,
   });
 

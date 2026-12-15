@@ -31,6 +31,7 @@ import { dayNumber } from '../../services/hifz/schedule';
 import { LONG_CHAIN, splitNarration } from '../../services/text/presentation';
 import { ARABIC_FONT, screenPadding, spacing, typography, useColors } from '../../theme';
 import { useReduceMotion } from '../hifz/useReduceMotion';
+import { displayTranslit } from '../../services/quran/translitDisplay';
 import { useDhikrContent } from './useDhikrContent';
 
 interface AdhkarScreenProps {
@@ -344,7 +345,22 @@ function DhikrCard({
       : `${collectionName(source.collection, language)}, № ${source.number}`;
 
   let body: ReactNode = null;
-  if (state.status === 'loading') {
+  if (dhikr.words && language !== 'en') {
+    // Just the words to say, cut from the hadith itself; the whole hadith is under "Источник".
+    body = (
+      <>
+        <Text style={[styles.wordsArabic, { color: colors.textPrimary }]}>
+          {dhikr.words.arabic}
+        </Text>
+        <Text style={[styles.wordsTranslit, { color: colors.textPrimary }]}>
+          {dhikr.words.translitRu}
+        </Text>
+        <Text style={[styles.translation, { color: colors.textSecondary }]}>
+          {dhikr.words.meaningRu}
+        </Text>
+      </>
+    );
+  } else if (state.status === 'loading') {
     body = <ActivityIndicator style={styles.loading} color={colors.textSecondary} />;
   } else if (state.status === 'error') {
     body = (
@@ -367,6 +383,18 @@ function DhikrCard({
             </Text>
           ))}
         </Text>
+        {ayahs.some((ayah) => ayah.translit) && (
+          <Text style={[styles.wordsTranslit, { color: colors.textPrimary }]}>
+            {ayahs
+              .map((ayah) =>
+                ayah.translit
+                  ? (ayahs.length > 1 ? `(${ayah.number}) ` : '') + displayTranslit(ayah.translit)
+                  : '',
+              )
+              .filter(Boolean)
+              .join(' ')}
+          </Text>
+        )}
         <AnnotatedText style={[styles.translation, { color: colors.textSecondary }]}>
           {ayahs
             .map((ayah) => (ayahs.length > 1 ? `(${ayah.number}) ` : '') + ayah.translation)
@@ -576,6 +604,15 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   translation: { fontSize: 16, lineHeight: 25, marginTop: spacing.sm },
+  wordsArabic: {
+    fontFamily: ARABIC_FONT,
+    fontSize: 28,
+    lineHeight: 56,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    marginTop: spacing.sm,
+  },
+  wordsTranslit: { fontSize: 17, lineHeight: 26, fontStyle: 'italic', marginTop: spacing.sm },
   report: { fontSize: 17, lineHeight: 27, marginTop: spacing.sm },
   chain: { fontSize: 14, lineHeight: 20, marginTop: spacing.sm },
   toggle: { flexDirection: 'row', alignItems: 'center', columnGap: 6, minHeight: 36 },
