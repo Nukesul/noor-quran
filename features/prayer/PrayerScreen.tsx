@@ -17,7 +17,6 @@ import { useTranslation } from '../../locales';
 import { citySearchSupported, findCity, locate } from '../../services/prayer/location';
 import { updatePrayerState, useNow, usePrayerState } from '../../services/prayer/prayerStore';
 import {
-  currentPrayer,
   DAY_TIMES,
   dayTimes,
   METHODS,
@@ -82,7 +81,6 @@ export function PrayerScreen({ onBack }: { onBack: () => void }) {
   const place = state?.place ?? null;
   const times = place && state ? dayTimes(place, now, state.settings) : null;
   const next = place && state ? nextPrayer(place, now, state.settings) : null;
-  const current = place && state ? currentPrayer(place, now, state.settings) : null;
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -113,7 +111,7 @@ export function PrayerScreen({ onBack }: { onBack: () => void }) {
           <View style={[styles.list, { backgroundColor: colors.surface }]}>
             {DAY_TIMES.map((name: DayTime) => {
               const isPrayer = name !== 'sunrise';
-              const active = name === current;
+              const active = name === next?.name;
               return (
                 <View
                   key={name}

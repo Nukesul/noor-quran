@@ -1,5 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CourseLine } from '../course/CourseLine';
 import { PrayerCard } from '../prayer/PrayerCard';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -61,7 +61,11 @@ export function HomeScreen({
         </View>
       </View>
 
-      <View style={styles.center}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.center}
+        showsVerticalScrollIndicator={false}
+      >
         <PrayerCard onOpen={onOpenPrayer} />
         <Pressable
           onPress={onContinueReading}
@@ -108,7 +112,7 @@ export function HomeScreen({
 
         <TodayLine onOpen={onOpenToday} />
         <CourseLine onOpen={onOpenCourse} />
-      </View>
+      </ScrollView>
 
       <View style={styles.links}>
         <QuietLink label={t('home.allSurahs')} onPress={onOpenSurahList} />
@@ -166,13 +170,19 @@ const styles = StyleSheet.create({
   brand: { fontSize: 20, fontWeight: '600', letterSpacing: 0.3 },
   topIcons: { flexDirection: 'row', marginRight: -spacing.sm },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  center: { flex: 1, justifyContent: 'center', rowGap: spacing.md, paddingBottom: spacing.xl },
-  card: { borderRadius: 28, paddingHorizontal: spacing.xl, paddingVertical: spacing.xl },
+  scroll: { flex: 1 },
+  center: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    rowGap: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  card: { borderRadius: 24, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
   label: { fontSize: 13, lineHeight: 18, letterSpacing: 0.2 },
   arabicName: {
     fontFamily: ARABIC_FONT,
-    fontSize: 46,
-    lineHeight: 92,
+    fontSize: 36,
+    lineHeight: 70,
     textAlign: 'right',
     marginTop: spacing.sm,
   },
@@ -182,7 +192,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: spacing.md,
-    marginTop: spacing.xl,
+    marginTop: spacing.md,
   },
   track: { flex: 1, height: 3, borderRadius: 1.5, overflow: 'hidden' },
   fill: { height: 3, borderRadius: 1.5 },

@@ -56,7 +56,7 @@ export function TodayLine({ onOpen }: { onOpen: () => void }) {
       <View style={[styles.icon, { backgroundColor: colors.surface }]}>
         <Feather name={complete ? 'check' : category.icon} size={18} color={colors.accent} />
       </View>
-      <Text style={[styles.todayText, { color: colors.textSecondary }]} numberOfLines={1}>
+      <Text style={[styles.todayText, { color: colors.textSecondary }]} numberOfLines={2}>
         <Text style={{ color: colors.textPrimary }}>{t('home.today')}</Text>
         {'  ·  '}
         {t('home.adhkarMeta', {

@@ -6,7 +6,7 @@ import { useRescheduleReminders } from '../../hooks/useReminders';
 import { useTranslation } from '../../locales';
 import { locate } from '../../services/prayer/location';
 import { updatePrayerState, useNow, usePrayerState } from '../../services/prayer/prayerStore';
-import { currentPrayer, dayTimes, nextPrayer, PRAYERS } from '../../services/prayer/prayerTimes';
+import { dayTimes, nextPrayer, PRAYERS } from '../../services/prayer/prayerTimes';
 import { spacing, useColors } from '../../theme';
 import { clock, countdown } from './format';
 
@@ -78,7 +78,6 @@ export function PrayerCard({ onOpen }: { onOpen: () => void }) {
 
   const next = nextPrayer(state.place, now, state.settings);
   const times = dayTimes(state.place, now, state.settings);
-  const current = currentPrayer(state.place, now, state.settings);
 
   return (
     <Pressable
@@ -106,7 +105,8 @@ export function PrayerCard({ onOpen }: { onOpen: () => void }) {
       <Text style={[styles.countdown, { color: colors.accent }]}>{countdown(now, next.at, t)}</Text>
       <View style={styles.strip}>
         {PRAYERS.map((name) => {
-          const active = name === current;
+          // The coming prayer stands out: after sunrise no prayer is "now".
+          const active = name === next.name;
           return (
             <View key={name} style={styles.stripItem}>
               <Text

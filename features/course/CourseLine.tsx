@@ -30,7 +30,7 @@ export function CourseLine({ onOpen }: { onOpen: () => void }) {
       <View style={[styles.icon, { backgroundColor: colors.surface }]}>
         <Feather name="book-open" size={18} color={colors.accent} />
       </View>
-      <Text style={[styles.text, { color: colors.textSecondary }]} numberOfLines={1}>
+      <Text style={[styles.text, { color: colors.textSecondary }]} numberOfLines={2}>
         <Text style={{ color: colors.textPrimary }}>{t('course.title')}</Text>
         {'  ·  '}
         {meta}
@@ -45,10 +45,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: spacing.md,
-    minHeight: 52,
-    paddingVertical: spacing.xs,
+    // Same geometry as the Today line above it, so the two icons stand in one column.
+    minHeight: 56,
+    paddingHorizontal: spacing.sm,
   },
   icon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  text: { flex: 1, fontSize: 15 },
+  text: { flex: 1, fontSize: 16, lineHeight: 22 },
   pressed: { opacity: 0.6 },
 });
