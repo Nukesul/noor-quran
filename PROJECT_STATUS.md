@@ -103,3 +103,12 @@ Finish the current phase first.
 - Home: card with the next prayer, countdown and the five times; tap → prayer screen (next prayer, six times, a bell per prayer, city, Asr, method).
 - Notifications: dated, 5 days ahead, scheduled inside applyReminders (which clears all first), topped up at launch; default sound (no licensed adhan recording yet).
 - Adhkar follow prayer times when the city is known: morning Fajr→Dhuhr, evening Asr→Isha, sleep Isha→Fajr.
+
+## 2026-12-15 — Home: the day around the five prayers
+- Home = next prayer card → «Сейчас» (one task, one button, ≈ minutes, «Пропуск ничего не сбрасывает») → the day's plan (5 prayers, their tasks with ✓/○/—/clock) → continue reading (slim).
+- Tasks: morning adhkar (Fajr→Dhuhr), evening (Asr→Isha), sleep (Isha→Fajr) at Sunnah times; new ayahs after Fajr, reading lesson after Dhuhr, recent review after Maghrib, old review after Isha — movable in Settings → «План дня».
+- «Сейчас»: first undone task of the current or earlier slot; else the next learning task, marked «можно уже сейчас». Adhkar past their time are shown as missed, never pushed.
+- Study queue gained `new` (new ayahs only) and `review` (recent: stage ≤ 1, old: stage ≥ 2). Ayah progress keeps `firstDay`.
+- Prayer notifications say what follows: «Потом: утренние азкары · новые аяты».
+- Without a city the plan uses rough clock times marked «≈».
+- Logic in services/day/dayPlan.ts with tests (tests/dayPlan.test.ts).

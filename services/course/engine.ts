@@ -65,7 +65,11 @@ function distinct(refs: WordRef[]): WordRef[] {
   return refs.filter((ref) => (seen.has(ref.word) ? false : (seen.add(ref.word), true)));
 }
 
-export function wordsWithLetter(data: CourseData, letter: string, options: { first?: boolean } = {}): WordRef[] {
+export function wordsWithLetter(
+  data: CourseData,
+  letter: string,
+  options: { first?: boolean } = {},
+): WordRef[] {
   return distinct(
     eachWord(data).filter((ref) => {
       const letters = baseLetters(ref.word);
@@ -104,7 +108,8 @@ export function wordsWithRule(data: CourseData, rule: RuleId): WordRef[] {
     for (const span of ayah.spans) {
       if (span.rule !== rule) continue;
       const index = wordsOfSpan(ayah, span)[0];
-      if (index !== undefined) refs.push({ surah: ayah.surah, ayah: ayah.ayah, index, word: ayah.words[index] });
+      if (index !== undefined)
+        refs.push({ surah: ayah.surah, ayah: ayah.ayah, index, word: ayah.words[index] });
     }
   }
   return distinct(refs);
@@ -126,7 +131,13 @@ export interface Target {
 
 export type Exercise =
   /** A new letter, mark or rule: what it is, with examples to hear. Not scored. */
-  | { kind: 'intro'; key: string; target: Target; examples: WordRef[]; ayah?: { surah: number; ayah: number } }
+  | {
+      kind: 'intro';
+      key: string;
+      target: Target;
+      examples: WordRef[];
+      ayah?: { surah: number; ayah: number };
+    }
   /** A name is shown: tap its letter. */
   | { kind: 'letterName'; key: string; letter: string; options: string[]; answer: number }
   /** "Which word has X?" — one word does, the others do not. */
@@ -136,7 +147,15 @@ export type Exercise =
   /** A word sounds: which of the written words was it? */
   | { kind: 'hearPickWord'; key: string; word: WordRef; options: WordRef[]; answer: number }
   /** An ayah, words as buttons: tap a place where the rule is. Any touched word is right. */
-  | { kind: 'spotRule'; key: string; rule: RuleId; surah: number; ayah: number; options: WordRef[]; answers: number[] }
+  | {
+      kind: 'spotRule';
+      key: string;
+      rule: RuleId;
+      surah: number;
+      ayah: number;
+      options: WordRef[];
+      answers: number[];
+    }
   /** Read an ayah yourself, then hear the reciter. Not scored: the app cannot hear you. */
   | { kind: 'readThenHear'; key: string; surah: number; ayah: number; rules: RuleId[] };
 
@@ -147,7 +166,9 @@ export function isScored(exercise: Exercise | undefined): exercise is Scored {
 }
 
 export function rightAnswer(exercise: Scored, index: number): boolean {
-  return exercise.kind === 'spotRule' ? exercise.answers.includes(index) : exercise.answer === index;
+  return exercise.kind === 'spotRule'
+    ? exercise.answers.includes(index)
+    : exercise.answer === index;
 }
 
 type Random = () => number;
@@ -169,7 +190,11 @@ function pickShort(refs: readonly WordRef[], count: number, random: Random): Wor
 }
 
 /** The right option placed at a random index among the others. */
-function withAnswer<T>(right: T, others: readonly T[], random: Random): { options: T[]; answer: number } {
+function withAnswer<T>(
+  right: T,
+  others: readonly T[],
+  random: Random,
+): { options: T[]; answer: number } {
   const options = shuffle([right, ...others], random);
   return { options, answer: options.indexOf(right) };
 }
@@ -198,13 +223,22 @@ function pickWordExercise(
   return { kind: 'pickWord', key, target, ...withAnswer(right, chosen, random) };
 }
 
-function hearPickWordExercise(word: WordRef, pool: readonly WordRef[], random: Random): Exercise | null {
-  const others = shuffle(
-    distinct(pool.filter((ref) => ref.word !== word.word)),
-    random,
-  ).slice(0, 2);
+function hearPickWordExercise(
+  word: WordRef,
+  pool: readonly WordRef[],
+  random: Random,
+): Exercise | null {
+  const others = shuffle(distinct(pool.filter((ref) => ref.word !== word.word)), random).slice(
+    0,
+    2,
+  );
   if (others.length < 2) return null;
-  return { kind: 'hearPickWord', key: `word:${word.word}`, word, ...withAnswer(word, others, random) };
+  return {
+    kind: 'hearPickWord',
+    key: `word:${word.word}`,
+    word,
+    ...withAnswer(word, others, random),
+  };
 }
 
 /** Words starting with the letter as heard: not hamzat al-wasl, which is silent mid-ayah. */
@@ -218,8 +252,16 @@ function letterExercises(
   data: CourseData,
   random: Random,
 ): { nameQ: Exercise; pick: Exercise; hear: Exercise | null } {
-  const others = shuffle(neighbours.filter((char) => char !== letter), random).slice(0, 2);
-  const nameQ: Exercise = { kind: 'letterName', key: `letter:${letter}`, letter, ...withAnswer(letter, others, random) };
+  const others = shuffle(
+    neighbours.filter((char) => char !== letter),
+    random,
+  ).slice(0, 2);
+  const nameQ: Exercise = {
+    kind: 'letterName',
+    key: `letter:${letter}`,
+    letter,
+    ...withAnswer(letter, others, random),
+  };
   const right = pickShort(wordsWithLetter(data, letter), 1, random)[0];
   const pick = pickWordExercise(
     `letter:${letter}`,
@@ -231,7 +273,12 @@ function letterExercises(
   const starting = wordsStartingWith(data, letter);
   const heard = pickShort(starting, 1, random)[0];
   const hear: Exercise | null = heard
-    ? { kind: 'hearFirstLetter', key: `letter:${letter}`, word: heard, ...withAnswer(letter, others, random) }
+    ? {
+        kind: 'hearFirstLetter',
+        key: `letter:${letter}`,
+        word: heard,
+        ...withAnswer(letter, others, random),
+      }
     : null;
   return { nameQ, pick, hear };
 }
@@ -243,7 +290,11 @@ function ayahsWithRule(data: CourseData, rule: RuleId): { ayah: CourseAyah; touc
     .map((ayah) => ({
       ayah,
       touched: [
-        ...new Set(ayah.spans.filter((span) => span.rule === rule).flatMap((span) => wordsOfSpan(ayah, span))),
+        ...new Set(
+          ayah.spans
+            .filter((span) => span.rule === rule)
+            .flatMap((span) => wordsOfSpan(ayah, span)),
+        ),
       ].sort((a, b) => a - b),
     }))
     .filter(({ ayah, touched }) => touched.length > 0 && touched.length < ayah.words.length);
@@ -254,7 +305,12 @@ function refsOf(ayah: CourseAyah): WordRef[] {
 }
 
 /** Warm-up from earlier mistakes, at most two. */
-function warmUp(weak: readonly string[], data: CourseData, letters: readonly Letter[], random: Random): Exercise[] {
+function warmUp(
+  weak: readonly string[],
+  data: CourseData,
+  letters: readonly Letter[],
+  random: Random,
+): Exercise[] {
   const exercises: Exercise[] = [];
   for (const key of weak.slice(-2)) {
     const [type, id] = key.split(/:(.*)/s);
@@ -268,7 +324,13 @@ function warmUp(weak: readonly string[], data: CourseData, letters: readonly Let
       const right = pickShort(wordsWithMark(data, id as MarkId), 1, random)[0];
       if (right) {
         exercises.push(
-          pickWordExercise(key, { type: 'mark', id }, right, wordsWithout(data, (w) => w.includes(markChar(id as MarkId))), random),
+          pickWordExercise(
+            key,
+            { type: 'mark', id },
+            right,
+            wordsWithout(data, (w) => w.includes(markChar(id as MarkId))),
+            random,
+          ),
         );
       }
     } else if (type === 'rule') {
@@ -316,7 +378,12 @@ export function buildLesson(
         3 - examples.length,
         random,
       );
-      exercises.push({ kind: 'intro', key: `letter:${letter}`, target: { type: 'letter', id: letter }, examples: [...examples, ...more] });
+      exercises.push({
+        kind: 'intro',
+        key: `letter:${letter}`,
+        target: { type: 'letter', id: letter },
+        examples: [...examples, ...more],
+      });
       const { nameQ, pick, hear } = letterExercises(letter, known, data, random);
       exercises.push(nameQ, pick);
       if (hear) review.push(hear);
@@ -332,9 +399,14 @@ export function buildLesson(
     const without = wordsWithout(data, (word) => word.includes(markChar(lesson.mark)));
     const chosen = pickShort(withMark, 8, random);
     exercises.push({ kind: 'intro', key, target, examples: chosen.slice(0, 3) });
-    for (const right of chosen.slice(0, 4)) exercises.push(pickWordExercise(key, target, right, without, random));
+    for (const right of chosen.slice(0, 4))
+      exercises.push(pickWordExercise(key, target, right, without, random));
     for (const word of chosen.slice(4, 8)) {
-      const exercise = hearPickWordExercise(word, withMark.filter((ref) => ref.word.length <= word.word.length + 4), random);
+      const exercise = hearPickWordExercise(
+        word,
+        withMark.filter((ref) => ref.word.length <= word.word.length + 4),
+        random,
+      );
       if (exercise) exercises.push(exercise);
     }
     return exercises;
@@ -352,9 +424,24 @@ export function buildLesson(
         examples: shown ? shown.touched.map((index) => refsOf(shown.ayah)[index]) : [],
         ayah: shown ? { surah: shown.ayah.surah, ayah: shown.ayah.ayah } : undefined,
       });
-      if (shown) exercises.push({ kind: 'readThenHear', key, surah: shown.ayah.surah, ayah: shown.ayah.ayah, rules: [rule] });
+      if (shown)
+        exercises.push({
+          kind: 'readThenHear',
+          key,
+          surah: shown.ayah.surah,
+          ayah: shown.ayah.ayah,
+          rules: [rule],
+        });
       for (const { ayah, touched } of found.slice(1, 5)) {
-        exercises.push({ kind: 'spotRule', key, rule, surah: ayah.surah, ayah: ayah.ayah, options: refsOf(ayah), answers: touched });
+        exercises.push({
+          kind: 'spotRule',
+          key,
+          rule,
+          surah: ayah.surah,
+          ayah: ayah.ayah,
+          options: refsOf(ayah),
+          answers: touched,
+        });
       }
       let heard = 0;
       for (const { ayah, touched } of found.slice(1)) {
@@ -371,9 +458,17 @@ export function buildLesson(
   }
 
   // Reading: each ayah read, then words recognised by ear.
-  const ayahs = data.ayahs.filter((a) => a.surah === lesson.surah && a.ayah >= lesson.from && a.ayah <= lesson.to);
+  const ayahs = data.ayahs.filter(
+    (a) => a.surah === lesson.surah && a.ayah >= lesson.from && a.ayah <= lesson.to,
+  );
   for (const ayah of ayahs) {
-    exercises.push({ kind: 'readThenHear', key: `ayah:${ayah.surah}:${ayah.ayah}`, surah: ayah.surah, ayah: ayah.ayah, rules: [] });
+    exercises.push({
+      kind: 'readThenHear',
+      key: `ayah:${ayah.surah}:${ayah.ayah}`,
+      surah: ayah.surah,
+      ayah: ayah.ayah,
+      rules: [],
+    });
   }
   const pool = distinct(ayahs.flatMap(refsOf));
   for (const word of shuffle(pool, random).slice(0, 8)) {
@@ -425,14 +520,25 @@ export interface Progress {
 
 const WEAK_LIMIT = 6;
 
-export function finishLesson(progress: Progress, id: string, result: { wrong: string[]; right: string[] }): Progress {
+export function finishLesson(
+  progress: Progress,
+  id: string,
+  result: { wrong: string[]; right: string[] },
+): Progress {
   const done = progress.done.includes(id) ? progress.done : [...progress.done, id];
-  const stillWeak = progress.weak.filter((key) => !result.right.includes(key) || result.wrong.includes(key));
-  const weak = [...new Set([...stillWeak.filter((key) => !result.wrong.includes(key)), ...result.wrong])].slice(-WEAK_LIMIT);
+  const stillWeak = progress.weak.filter(
+    (key) => !result.right.includes(key) || result.wrong.includes(key),
+  );
+  const weak = [
+    ...new Set([...stillWeak.filter((key) => !result.wrong.includes(key)), ...result.wrong]),
+  ].slice(-WEAK_LIMIT);
   return { done, weak };
 }
 
-export function nextLesson<T extends { id: string }>(progress: Progress, lessons: readonly T[]): T | null {
+export function nextLesson<T extends { id: string }>(
+  progress: Progress,
+  lessons: readonly T[],
+): T | null {
   return lessons.find((lesson) => !progress.done.includes(lesson.id)) ?? null;
 }
 
@@ -455,7 +561,8 @@ export function highlight(word: string, target: Target): [number, number][] {
     if (target.type === 'letter') {
       return (ALIF_FORMS.has(letter) ? 'ا' : letter) === target.id;
     }
-    if (target.type === 'mark') return word.slice(start + 1, end).includes(markChar(target.id as MarkId));
+    if (target.type === 'mark')
+      return word.slice(start + 1, end).includes(markChar(target.id as MarkId));
     return false;
   });
 }

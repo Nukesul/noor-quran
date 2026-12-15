@@ -21,7 +21,7 @@ export interface ReminderTexts {
   hadithFallback: string;
   language: 'rus' | 'eng';
   prayerTitle: (name: import('../prayer/prayerTimes').PrayerName) => string;
-  prayerBody: string;
+  prayerBody: (tasks: import('../day/dayPlan').TaskId[]) => string;
 }
 
 export async function requestReminderPermission(_channelName: string): Promise<boolean> {

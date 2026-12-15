@@ -46,11 +46,19 @@ export function refFromId(id: string, textIds: readonly string[]): StudyRef | nu
 /** What "Начать" or "Учить" asked for. */
 export type StudyRequest =
   | { kind: 'surah'; surah: number; versesCount: number; newCount: number; fromAyah?: number }
-  | { kind: 'item'; id: string };
+  | { kind: 'item'; id: string }
+  /** New ayahs only, for the day plan's "new" task. */
+  | { kind: 'new'; surah: number; versesCount: number; newCount: number }
+  /** Due reviews only: recent (intervals of 1–3 days) or old (longer). */
+  | { kind: 'review'; scope: 'recent' | 'old' };
 
 interface Entry {
   dueDay: number;
+  stage?: number;
 }
+
+/** Same as RECENT_MAX_STAGE in services/day/dayPlan.ts. */
+const RECENT_MAX_STAGE = 1;
 
 /**
  * The ids of one session: everything due today, of every kind, oldest first —
@@ -66,6 +74,23 @@ export function buildStudyQueue(
   const due = Object.keys(progress)
     .filter((id) => progress[id].dueDay <= today && refFromId(id, textIds) !== null)
     .sort((a, b) => progress[a].dueDay - progress[b].dueDay);
+
+  if (request.kind === 'review') {
+    return due.filter((id) =>
+      request.scope === 'recent'
+        ? (progress[id].stage ?? 0) <= RECENT_MAX_STAGE
+        : (progress[id].stage ?? 0) > RECENT_MAX_STAGE,
+    );
+  }
+  const fresh = (surah: number, versesCount: number, from: number, count: number) => {
+    const ids: string[] = [];
+    for (let ayah = from; ayah <= versesCount && ids.length < count; ayah++) {
+      const id = `${surah}:${ayah}`;
+      if (!progress[id]) ids.push(id);
+    }
+    return ids;
+  };
+  if (request.kind === 'new') return fresh(request.surah, request.versesCount, 1, request.newCount);
 
   const extra: string[] = [];
   if (request.kind === 'surah') {

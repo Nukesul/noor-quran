@@ -181,9 +181,15 @@ function AppContent() {
         onOpenSettings={() => go({ name: 'settings', back: tabScreen })}
         onOpenBookmarks={() => go({ name: 'bookmarks', back: tabScreen })}
         onOpenSearch={() => go({ name: 'search', back: tabScreen })}
-        onOpenToday={() => openDhikr({ mode: 'adhkar' })}
-        onOpenCourse={() => go({ name: 'course', back: tabScreen })}
         onOpenPrayer={() => go({ name: 'prayer', back: tabScreen })}
+        progress={hifz.progress}
+        actions={{
+          openAdhkar: (category) => openDhikr({ mode: 'adhkar', category }),
+          study: (request) => study(request, tabScreen),
+          openLesson: (lessonId) =>
+            go({ name: 'lesson', lessonId, key: Date.now(), back: tabScreen }),
+          openCourse: () => go({ name: 'course', back: tabScreen }),
+        }}
       />
     ),
     dhikr: () => (

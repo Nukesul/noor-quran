@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { useTranslation } from '../locales';
+import { useTranslation, type TranslationKey } from '../locales';
 import {
   applyReminders,
   remindersSupported,
@@ -40,7 +40,14 @@ export function useReminderTexts(): ReminderTexts {
       hadithFallback: t('notify.hadithFallback'),
       language: language === 'en' ? 'eng' : 'rus',
       prayerTitle: (name) => t(`prayer.${name}` as const),
-      prayerBody: t('prayer.notifyBody'),
+      prayerBody: (tasks) =>
+        tasks.length === 0
+          ? t('prayer.notifyBody')
+          : t('prayer.notifyBodyWith', {
+              tasks: tasks
+                .map((task) => t(`day.task.${task}` as TranslationKey).toLowerCase())
+                .join(' · '),
+            }),
     }),
     [t, language],
   );

@@ -6,6 +6,8 @@ import { dailyHadithFor } from '../../constants/dailyHadiths';
 import { loadHadith } from '../hadith/hadithService';
 import { loadPrayerState } from '../prayer/prayerStore';
 import { dayTimes, PRAYERS, type PrayerName } from '../prayer/prayerTimes';
+import { FIXED, MOVABLE, type TaskId } from '../day/dayPlan';
+import { loadAssignment } from '../day/planStore';
 import { dayNumber } from '../hifz/schedule';
 import { splitNarration } from '../text/presentation';
 import type { ReminderId, ReminderSettings } from './reminderSettings';
@@ -75,7 +77,8 @@ export interface ReminderTexts {
   hadithFallback: string;
   language: 'rus' | 'eng';
   prayerTitle: (name: PrayerName) => string;
-  prayerBody: string;
+  /** The tasks that follow this prayer in the day plan, or the plain line when there are none. */
+  prayerBody: (tasks: TaskId[]) => string;
 }
 
 function shorten(text: string): string {
@@ -120,6 +123,11 @@ export async function applyReminders(settings: ReminderSettings, texts: Reminder
     }
 
     if (prayersOn && prayer.place) {
+      const assignment = await loadAssignment();
+      const tasksAfter = (name: PrayerName): TaskId[] => [
+        ...(Object.keys(FIXED) as (keyof typeof FIXED)[]).filter((task) => FIXED[task] === name),
+        ...MOVABLE.filter((task) => assignment[task] === name),
+      ];
       const now = new Date();
       for (let ahead = 0; ahead < PRAYER_DAYS_AHEAD; ahead += 1) {
         const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + ahead, 12);
@@ -128,7 +136,11 @@ export async function applyReminders(settings: ReminderSettings, texts: Reminder
           if (!prayer.notify[name] || times[name].getTime() <= now.getTime()) continue;
           const data: ReminderTarget = { screen: 'prayer' };
           await Notifications.scheduleNotificationAsync({
-            content: { title: texts.prayerTitle(name), body: texts.prayerBody, data },
+            content: {
+              title: texts.prayerTitle(name),
+              body: texts.prayerBody(tasksAfter(name)),
+              data,
+            },
             trigger: {
               type: Notifications.SchedulableTriggerInputTypes.DATE,
               date: times[name],

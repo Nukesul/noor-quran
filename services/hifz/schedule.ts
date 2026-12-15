@@ -26,6 +26,8 @@ export interface AyahProgress {
   dueDay: number;
   /** Day number of the last rating, so one ayah is not offered twice in a day. */
   lastRatedDay: number;
+  /** Day it was first learned (absent for ayahs learned before this was kept). */
+  firstDay?: number;
 }
 
 const MS_PER_DAY = 86_400_000;
@@ -58,8 +60,10 @@ export function nextProgress(
 
   // "Again" keeps it for today: it comes back in this session and stays due
   // until it is remembered.
-  if (rating === 'forgot') return { stage: 0, dueDay: today, lastRatedDay: today };
-  return { stage, dueDay: today + (LADDER_DAYS[stage] ?? 1), lastRatedDay: today };
+  const firstDay = prev ? prev.firstDay : today;
+  const learned = firstDay === undefined ? {} : { firstDay };
+  if (rating === 'forgot') return { stage: 0, dueDay: today, lastRatedDay: today, ...learned };
+  return { stage, dueDay: today + (LADDER_DAYS[stage] ?? 1), lastRatedDay: today, ...learned };
 }
 
 /** Due for review today. Remembered items are scheduled ahead, so they are not offered twice. */

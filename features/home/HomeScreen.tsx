@@ -1,7 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { CourseLine } from '../course/CourseLine';
-import { PrayerCard } from '../prayer/PrayerCard';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useScreenEdges } from '../../components/TabBar';
@@ -9,7 +7,10 @@ import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useTranslation } from '../../locales';
 import type { ReadingPosition } from '../../services/quran/readingProgress';
 import { ARABIC_FONT, pressedOpacity, screenPadding, spacing, useColors } from '../../theme';
-import { TodayLine } from './HomeExtras';
+import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
+import { DayTimeline, NowCard, type DayActions } from '../day/DayPlanView';
+import { useDayPlan } from '../day/useDayPlan';
+import { PrayerCard } from '../prayer/PrayerCard';
 
 interface HomeScreenProps {
   /** Saved reading position. Al-Fatihah 1:1 until something else is opened. */
@@ -19,18 +20,17 @@ interface HomeScreenProps {
   onOpenSettings: () => void;
   onOpenBookmarks: () => void;
   onOpenSearch: () => void;
-  /** The adhkar for this hour, in the Dhikr tab. */
-  onOpenToday: () => void;
-  onOpenCourse: () => void;
   onOpenPrayer: () => void;
+  /** Memorization progress, for the day plan's review and new-ayah tasks. */
+  progress: HifzProgressMap;
+  /** Where each task of the day plan leads. */
+  actions: Omit<DayActions, 'continueReading'>;
 }
 
 /**
- * The Quran tab, and the first thing the app shows.
- *
- * One thing to do — carry on reading — and one quiet line for today's adhkar.
- * Search and settings are small icons at the top; the surah list and bookmarks
- * are a quiet line at the bottom. Nothing else competes for the eye.
+ * The Quran tab, and the first thing the app shows: the day around the five
+ * prayers. The next prayer on top, then "now" — one task, one button — then
+ * the day's plan, and the Quran where you stopped reading.
  */
 export function HomeScreen({
   position,
@@ -39,9 +39,9 @@ export function HomeScreen({
   onOpenSettings,
   onOpenBookmarks,
   onOpenSearch,
-  onOpenToday,
-  onOpenCourse,
   onOpenPrayer,
+  progress,
+  actions: planActions,
 }: HomeScreenProps) {
   const { t, surahName } = useTranslation();
   const colors = useColors();
@@ -49,7 +49,8 @@ export function HomeScreen({
 
   const surah = SURAH_INDEX[position.surahNumber - 1] ?? SURAH_INDEX[0];
   // Where you are, not how far: standing on ayah 1 means nothing read yet.
-  const progress = Math.min(1, Math.max(0, (position.ayahNumber - 1) / surah.versesCount));
+  const day = useDayPlan(progress);
+  const actions: DayActions = { ...planActions, continueReading: onContinueReading };
 
   return (
     <SafeAreaView edges={edges} style={[styles.container, { backgroundColor: colors.background }]}>
@@ -67,6 +68,9 @@ export function HomeScreen({
         showsVerticalScrollIndicator={false}
       >
         <PrayerCard onOpen={onOpenPrayer} />
+        <NowCard data={day} actions={actions} />
+        <DayTimeline data={day} actions={actions} />
+
         <Pressable
           onPress={onContinueReading}
           android_ripple={null}
@@ -77,41 +81,28 @@ export function HomeScreen({
             ayah: position.ayahNumber,
           })}
           style={({ pressed }) => [
-            styles.card,
+            styles.reading,
             { backgroundColor: colors.surface },
-            pressed && { opacity: pressedOpacity + 0.4, transform: [{ scale: 0.99 }] },
+            pressed && styles.pressed,
           ]}
         >
-          <Text style={[styles.label, { color: colors.textSecondary }]}>
-            {t('home.continueReading')}
-          </Text>
+          <View style={styles.readingText}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {t('home.continueReading')}
+            </Text>
+            <Text style={[styles.surahName, { color: colors.textPrimary }]} numberOfLines={1}>
+              {surahName(surah)}
+              <Text style={[styles.meta, { color: colors.textSecondary }]}>
+                {'  '}
+                {surah.number}:{position.ayahNumber}
+              </Text>
+            </Text>
+          </View>
           <Text style={[styles.arabicName, { color: colors.textPrimary }]}>{surah.arabicName}</Text>
-          <Text style={[styles.surahName, { color: colors.textPrimary }]}>{surahName(surah)}</Text>
-          <Text style={[styles.meta, { color: colors.textSecondary }]}>
-            {t('home.positionMeta', { surah: surah.number, ayah: position.ayahNumber })}
-          </Text>
-
-          <View style={styles.cardFoot}>
-            <View
-              style={[styles.track, { backgroundColor: colors.divider }]}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            >
-              <View
-                style={[
-                  styles.fill,
-                  { backgroundColor: colors.accent, width: `${progress * 100}%` },
-                ]}
-              />
-            </View>
-            <View style={[styles.go, { backgroundColor: colors.accent }]}>
-              <Feather name="arrow-right" size={20} color={colors.onAccent} />
-            </View>
+          <View style={[styles.go, { backgroundColor: colors.accent }]}>
+            <Feather name="arrow-right" size={20} color={colors.onAccent} />
           </View>
         </Pressable>
-
-        <TodayLine onOpen={onOpenToday} />
-        <CourseLine onOpen={onOpenCourse} />
       </ScrollView>
 
       <View style={styles.links}>
@@ -177,16 +168,24 @@ const styles = StyleSheet.create({
     rowGap: spacing.md,
     paddingVertical: spacing.md,
   },
-  card: { borderRadius: 24, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
+  pressed: { opacity: pressedOpacity + 0.4 },
+  reading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: spacing.md,
+    borderRadius: 24,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  readingText: { flex: 1 },
   label: { fontSize: 13, lineHeight: 18, letterSpacing: 0.2 },
   arabicName: {
     fontFamily: ARABIC_FONT,
-    fontSize: 36,
-    lineHeight: 70,
+    fontSize: 26,
+    lineHeight: 52,
     textAlign: 'right',
-    marginTop: spacing.sm,
   },
-  surahName: { fontSize: 26, lineHeight: 32, fontWeight: '600' },
+  surahName: { fontSize: 18, lineHeight: 24, fontWeight: '600' },
   meta: { fontSize: 15, lineHeight: 21, marginTop: spacing.xs },
   cardFoot: {
     flexDirection: 'row',
