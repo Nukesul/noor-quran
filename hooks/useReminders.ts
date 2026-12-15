@@ -39,6 +39,8 @@ export function useReminderTexts(): ReminderTexts {
             : t('notify.hifzBody'),
       hadithFallback: t('notify.hadithFallback'),
       language: language === 'en' ? 'eng' : 'rus',
+      prayerTitle: (name) => t(`prayer.${name}` as const),
+      prayerBody: t('prayer.notifyBody'),
     }),
     [t, language],
   );
@@ -115,4 +117,18 @@ export function useReminders(): UseRemindersResult {
   );
 
   return { supported: remindersSupported, settings, denied, setReminder };
+}
+
+/** Re-schedules everything after a prayer setting changed (a bell, the city, the method). */
+export function useRescheduleReminders(): () => void {
+  const texts = useReminderTexts();
+  return useCallback(() => {
+    if (!remindersSupported) return;
+    void loadReminderSettings().then((settings) => applyReminders(settings, texts));
+  }, [texts]);
+}
+
+/** Asks for notifications when a prayer bell is first turned on. */
+export async function askNotificationPermission(channel: string): Promise<boolean> {
+  return remindersSupported ? requestReminderPermission(channel) : false;
 }

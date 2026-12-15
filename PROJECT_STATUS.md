@@ -96,3 +96,10 @@ Finish the current phase first.
 - Quran adhkar show Tanzil transliteration.
 - Morning/evening: added «Субхана-Ллахи ва би-хамди-хи» ×100 (Muslim 6843).
 - Not added: «Бисмилляхи-ллязи ля ядурру», «Амсайна…», «Бика асбахна», «‘Алималь-гайб», «ас’алюкаль-‘афия» — no Russian translation in the source; «Асбахту ушхидука» (Abu Dawud 5069) — weak isnad.
+
+## 2026-12-15 — Prayer times
+- adhan-js (MIT, Batoul Apps) on the phone; default Muslim World League + Hanafi Asr (matches 1Muslim in Maebashi: Dhuhr 11:40, Asr 14:51 on 15 Dec, tested). Method list and Asr choice on the prayer screen.
+- City: expo-location (foreground, low accuracy, once on request; reverse geocode for the name on the phone; search by name on the phone). Saved on the device only.
+- Home: card with the next prayer, countdown and the five times; tap → prayer screen (next prayer, six times, a bell per prayer, city, Asr, method).
+- Notifications: dated, 5 days ahead, scheduled inside applyReminders (which clears all first), topped up at launch; default sound (no licensed adhan recording yet).
+- Adhkar follow prayer times when the city is known: morning Fajr→Dhuhr, evening Asr→Isha, sleep Isha→Fajr.

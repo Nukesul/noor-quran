@@ -4,6 +4,8 @@ import { Platform } from 'react-native';
 
 import { dailyHadithFor } from '../../constants/dailyHadiths';
 import { loadHadith } from '../hadith/hadithService';
+import { loadPrayerState } from '../prayer/prayerStore';
+import { dayTimes, PRAYERS, type PrayerName } from '../prayer/prayerTimes';
 import { dayNumber } from '../hifz/schedule';
 import { splitNarration } from '../text/presentation';
 import type { ReminderId, ReminderSettings } from './reminderSettings';
@@ -21,13 +23,16 @@ export const remindersSupported = true;
 
 const CHANNEL_ID = 'reminders';
 const HADITH_DAYS_AHEAD = 7;
+/** Prayer times move a minute or two a day, so each is a dated notification, topped up at launch. */
+const PRAYER_DAYS_AHEAD = 5;
 const BODY_LIMIT = 180;
 
 /** Where a tapped reminder leads. */
 export type ReminderTarget =
   | { screen: 'adhkar'; category: 'morning' | 'evening' }
   | { screen: 'hifz' }
-  | { screen: 'hadith'; collection: 'bukhari'; book: number; number: number };
+  | { screen: 'hadith'; collection: 'bukhari'; book: number; number: number }
+  | { screen: 'prayer' };
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -69,6 +74,8 @@ export interface ReminderTexts {
   body: (id: Exclude<ReminderId, 'hadith'>) => string;
   hadithFallback: string;
   language: 'rus' | 'eng';
+  prayerTitle: (name: PrayerName) => string;
+  prayerBody: string;
 }
 
 function shorten(text: string): string {
@@ -86,7 +93,9 @@ function shorten(text: string): string {
 export async function applyReminders(settings: ReminderSettings, texts: ReminderTexts) {
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
-    const anyOn = Object.values(settings).some((item) => item.enabled);
+    const prayer = await loadPrayerState();
+    const prayersOn = !!prayer.place && PRAYERS.some((name) => prayer.notify[name]);
+    const anyOn = prayersOn || Object.values(settings).some((item) => item.enabled);
     if (!anyOn) return;
 
     const permission = await Notifications.getPermissionsAsync();
@@ -108,6 +117,26 @@ export async function applyReminders(settings: ReminderSettings, texts: Reminder
           channelId: CHANNEL_ID,
         },
       });
+    }
+
+    if (prayersOn && prayer.place) {
+      const now = new Date();
+      for (let ahead = 0; ahead < PRAYER_DAYS_AHEAD; ahead += 1) {
+        const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + ahead, 12);
+        const times = dayTimes(prayer.place, day, prayer.settings);
+        for (const name of PRAYERS) {
+          if (!prayer.notify[name] || times[name].getTime() <= now.getTime()) continue;
+          const data: ReminderTarget = { screen: 'prayer' };
+          await Notifications.scheduleNotificationAsync({
+            content: { title: texts.prayerTitle(name), body: texts.prayerBody, data },
+            trigger: {
+              type: Notifications.SchedulableTriggerInputTypes.DATE,
+              date: times[name],
+              channelId: CHANNEL_ID,
+            },
+          });
+        }
+      }
     }
 
     if (settings.hadith.enabled) {

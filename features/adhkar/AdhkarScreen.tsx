@@ -8,12 +8,7 @@ import { AnnotatedText } from '../../components/AnnotatedText';
 import { BackButton } from '../../components/BackButton';
 import { SwipeCard } from '../../components/SwipeCard';
 import { useScreenEdges } from '../../components/TabBar';
-import {
-  ADHKAR_CATEGORIES,
-  categoryForHour,
-  type AdhkarCategoryId,
-  type Dhikr,
-} from '../../constants/adhkar';
+import { ADHKAR_CATEGORIES, type AdhkarCategoryId, type Dhikr } from '../../constants/adhkar';
 import { HADITH_COLLECTIONS, type HadithCollection } from '../../constants/hadithCollections';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useTranslation, type TranslationKey } from '../../locales';
@@ -33,6 +28,8 @@ import { ARABIC_FONT, screenPadding, spacing, typography, useColors } from '../.
 import { useReduceMotion } from '../hifz/useReduceMotion';
 import { displayTranslit } from '../../services/quran/translitDisplay';
 import { useDhikrContent } from './useDhikrContent';
+import { usePrayerState } from '../../services/prayer/prayerStore';
+import { adhkarNow } from '../prayer/adhkarNow';
 
 interface AdhkarScreenProps {
   /** The list to open; by the hour when absent. */
@@ -82,9 +79,16 @@ export function AdhkarScreen({
   const edges = useScreenEdges();
   const reduceMotion = useReduceMotion();
   const today = dayNumber(new Date());
+  const prayer = usePrayerState();
   const [category, setCategory] = useState<AdhkarCategoryId>(
-    () => initialCategory ?? categoryForHour(new Date().getHours()),
+    () => initialCategory ?? adhkarNow(prayer, new Date()),
   );
+  // Once the city is read from storage, follow the real prayer times — unless a list was chosen.
+  const picked = useRef(!!initialCategory);
+  useEffect(() => {
+    if (prayer?.place && !picked.current) setCategory(adhkarNow(prayer, new Date()));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prayer?.place]);
   const [progress, setProgress] = useState<AdhkarDay>({ day: today, counts: {} });
   const [loaded, setLoaded] = useState(false);
   const [index, setIndex] = useState(0);
@@ -128,6 +132,7 @@ export function AdhkarScreen({
   );
 
   const choose = (id: AdhkarCategoryId) => {
+    picked.current = true;
     setCategory(id);
     onCategoryChange?.(id);
   };

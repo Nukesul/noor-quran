@@ -1,6 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CourseLine } from '../course/CourseLine';
+import { PrayerCard } from '../prayer/PrayerCard';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useScreenEdges } from '../../components/TabBar';
@@ -21,6 +22,7 @@ interface HomeScreenProps {
   /** The adhkar for this hour, in the Dhikr tab. */
   onOpenToday: () => void;
   onOpenCourse: () => void;
+  onOpenPrayer: () => void;
 }
 
 /**
@@ -39,6 +41,7 @@ export function HomeScreen({
   onOpenSearch,
   onOpenToday,
   onOpenCourse,
+  onOpenPrayer,
 }: HomeScreenProps) {
   const { t, surahName } = useTranslation();
   const colors = useColors();
@@ -59,6 +62,7 @@ export function HomeScreen({
       </View>
 
       <View style={styles.center}>
+        <PrayerCard onOpen={onOpenPrayer} />
         <Pressable
           onPress={onContinueReading}
           android_ripple={null}

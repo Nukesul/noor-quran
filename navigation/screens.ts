@@ -38,6 +38,8 @@ export type Screen =
   | { name: 'study'; request: StudyRequest; key: number; back: Screen }
   /** The reading course: its map, and one lesson on top of it. */
   | { name: 'course'; back: Screen }
+  /** Today's prayer times, the city and how they are counted. */
+  | { name: 'prayer'; back: Screen }
   | { name: 'lesson'; lessonId: string; key: number; back: Screen }
   | { name: 'addText'; draft?: MemoTextDraft; editing?: MemoText; back: Screen }
   | {

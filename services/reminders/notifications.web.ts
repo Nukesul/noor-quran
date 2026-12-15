@@ -11,7 +11,8 @@ export const remindersSupported = false;
 export type ReminderTarget =
   | { screen: 'adhkar'; category: 'morning' | 'evening' }
   | { screen: 'hifz' }
-  | { screen: 'hadith'; collection: 'bukhari'; book: number; number: number };
+  | { screen: 'hadith'; collection: 'bukhari'; book: number; number: number }
+  | { screen: 'prayer' };
 
 export interface ReminderTexts {
   channel: string;
@@ -19,6 +20,8 @@ export interface ReminderTexts {
   body: (id: Exclude<ReminderId, 'hadith'>) => string;
   hadithFallback: string;
   language: 'rus' | 'eng';
+  prayerTitle: (name: import('../prayer/prayerTimes').PrayerName) => string;
+  prayerBody: string;
 }
 
 export async function requestReminderPermission(_channelName: string): Promise<boolean> {

@@ -19,6 +19,7 @@ import { SearchScreen } from './features/search/SearchScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
 import { StudyScreen } from './features/study/StudyScreen';
 import { CourseScreen } from './features/course/CourseScreen';
+import { PrayerScreen } from './features/prayer/PrayerScreen';
 import { LessonScreen } from './features/course/LessonScreen';
 import { SurahListScreen } from './features/surahList/SurahListScreen';
 import { BookmarksProvider } from './hooks/BookmarksProvider';
@@ -110,6 +111,7 @@ function AppContent() {
   useReminderTaps((target: ReminderTarget) => {
     if (target.screen === 'adhkar') openDhikr({ mode: 'adhkar', category: target.category });
     else if (target.screen === 'hifz') goTab('hifz');
+    else if (target.screen === 'prayer') go({ name: 'prayer', back: QURAN_TAB });
     else openHadithAt(QURAN_TAB, target.collection, target.book, target.number);
   });
 
@@ -181,6 +183,7 @@ function AppContent() {
         onOpenSearch={() => go({ name: 'search', back: tabScreen })}
         onOpenToday={() => openDhikr({ mode: 'adhkar' })}
         onOpenCourse={() => go({ name: 'course', back: tabScreen })}
+        onOpenPrayer={() => go({ name: 'prayer', back: tabScreen })}
       />
     ),
     dhikr: () => (
@@ -364,6 +367,8 @@ function AppContent() {
             onBack={back}
           />
         );
+      case 'prayer':
+        return <PrayerScreen onBack={back} />;
       case 'course':
         return (
           <CourseScreen

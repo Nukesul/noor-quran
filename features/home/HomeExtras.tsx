@@ -2,7 +2,9 @@ import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ADHKAR_CATEGORIES, categoryForHour } from '../../constants/adhkar';
+import { ADHKAR_CATEGORIES } from '../../constants/adhkar';
+import { usePrayerState } from '../../services/prayer/prayerStore';
+import { adhkarNow } from '../prayer/adhkarNow';
 import { useTranslation, type TranslationKey } from '../../locales';
 import { countKey, loadAdhkarDay } from '../../services/adhkar/adhkarProgress';
 import { dayNumber } from '../../services/hifz/schedule';
@@ -20,7 +22,8 @@ export function TodayLine({ onOpen }: { onOpen: () => void }) {
   const { t } = useTranslation();
   const colors = useColors();
   const today = dayNumber(new Date());
-  const categoryId = categoryForHour(new Date().getHours());
+  const prayer = usePrayerState();
+  const categoryId = adhkarNow(prayer, new Date());
   const category = ADHKAR_CATEGORIES.find((item) => item.id === categoryId) ?? ADHKAR_CATEGORIES[0];
   const [done, setDone] = useState(0);
 
