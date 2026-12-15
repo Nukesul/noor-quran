@@ -19,6 +19,7 @@ interface HomeScreenProps {
   onOpenSurahList: () => void;
   onOpenSettings: () => void;
   onOpenBookmarks: () => void;
+  onOpenPrayerGuide: () => void;
   onOpenSearch: () => void;
   onOpenPrayer: () => void;
   /** Memorization progress, for the day plan's review and new-ayah tasks. */
@@ -38,6 +39,7 @@ export function HomeScreen({
   onOpenSurahList,
   onOpenSettings,
   onOpenBookmarks,
+  onOpenPrayerGuide,
   onOpenSearch,
   onOpenPrayer,
   progress,
@@ -127,6 +129,8 @@ export function HomeScreen({
         <QuietLink label={t('home.allSurahs')} onPress={onOpenSurahList} />
         <Text style={[styles.dot, { color: colors.divider }]}>·</Text>
         <QuietLink label={t('bookmarks.title')} onPress={onOpenBookmarks} />
+        <Text style={[styles.dot, { color: colors.divider }]}>·</Text>
+        <QuietLink label={t('guide.short')} onPress={onOpenPrayerGuide} />
       </View>
     </SafeAreaView>
   );

@@ -20,6 +20,8 @@ import { SearchScreen } from './features/search/SearchScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
 import { StudyScreen } from './features/study/StudyScreen';
 import { CourseScreen } from './features/course/CourseScreen';
+import { GuidedPrayerScreen } from './features/prayerGuide/GuidedPrayerScreen';
+import { PrayerGuideScreen } from './features/prayerGuide/PrayerGuideScreen';
 import { PrayerScreen } from './features/prayer/PrayerScreen';
 import { LessonScreen } from './features/course/LessonScreen';
 import { SurahListScreen } from './features/surahList/SurahListScreen';
@@ -183,6 +185,7 @@ function AppContent() {
         onOpenBookmarks={() => go({ name: 'bookmarks', back: tabScreen })}
         onOpenSearch={() => go({ name: 'search', back: tabScreen })}
         onOpenPrayer={() => go({ name: 'prayer', back: tabScreen })}
+        onOpenPrayerGuide={() => go({ name: 'prayerGuide', back: tabScreen })}
         progress={hifz.progress}
         actions={{
           openAdhkar: (category) => openDhikr({ mode: 'adhkar', category }),
@@ -378,9 +381,31 @@ function AppContent() {
         return (
           <PrayerScreen
             onBack={back}
+            onOpenGuide={() => go({ name: 'prayerGuide', back: screen })}
             onOpenHadith={(collection, book, number) =>
               openHadithAt(screen, collection, book, number)
             }
+          />
+        );
+      case 'prayerGuide':
+        return (
+          <PrayerGuideScreen
+            onBack={back}
+            onPray={(request) => go({ name: 'guidedPrayer', ...request, back: screen })}
+          />
+        );
+      case 'guidedPrayer':
+        return (
+          <GuidedPrayerScreen
+            key={`${screen.kind}${screen.rakats}${screen.title}`}
+            title={screen.title}
+            kind={screen.kind}
+            rakats={screen.rakats}
+            onBack={back}
+            onOpenHadith={(collection, book, number) =>
+              openHadithAt(screen, collection, book, number)
+            }
+            onOpenReader={(surahNumber, ayahNumber) => readFrom(screen, surahNumber, ayahNumber)}
           />
         );
       case 'course':

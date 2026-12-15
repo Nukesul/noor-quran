@@ -10,6 +10,7 @@
 import { ADHKAR_CATEGORIES } from '../constants/adhkar.ts';
 import { PROPHET_DUAS, TASBIH } from '../constants/tasbih.ts';
 import { SURAH_INDEX } from '../constants/surahIndex.ts';
+import { PRAYER_WORDS } from '../constants/prayerGuide/words.ts';
 
 const BASE = 'https://raw.githubusercontent.com/fawazahmed0/hadith-api/1/editions';
 const cache = new Map<string, Map<number, string>>();
@@ -64,6 +65,24 @@ for (const dhikr of ADHKAR_CATEGORIES.flatMap((category) => category.items)) {
     checks += 1;
     if (!value || !text.includes(value)) {
       failures.push(`adhkar ${dhikr.id}.${field} not found in ${collection} ${number}: «${value}»`);
+    }
+  }
+}
+
+// Prayer guide: the words of the prayer.
+for (const [id, words] of Object.entries(PRAYER_WORDS)) {
+  const { collection, book, number } = words.source;
+  const arabic = (await section(`ara-${collection}`, book)).get(number) ?? '';
+  const russian = (await section(`rus-${collection}`, book)).get(number) ?? '';
+  const pairs: [string, string, string][] = [
+    ['arabic', words.arabic, arabic],
+    ['translitRu', words.translitRu, russian],
+    ['meaningRu', words.meaningRu, russian],
+  ];
+  for (const [field, value, text] of pairs) {
+    checks += 1;
+    if (!value || !text.includes(value)) {
+      failures.push(`prayer ${id}.${field} not found in ${collection} ${number}: «${value}»`);
     }
   }
 }

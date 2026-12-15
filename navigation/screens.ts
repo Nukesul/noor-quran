@@ -1,3 +1,4 @@
+import type { PrayerKind } from '../services/prayerGuide/steps';
 import type { AdhkarCategoryId } from '../constants/adhkar';
 import type { HadithCollection } from '../constants/hadithCollections';
 import type { SearchState } from '../features/search/SearchScreen';
@@ -40,6 +41,9 @@ export type Screen =
   | { name: 'course'; back: Screen }
   /** Today's prayer times, the city and how they are counted. */
   | { name: 'prayer'; back: Screen }
+  /** How to pray (Hanafi): sections, and praying along step by step. */
+  | { name: 'prayerGuide'; back: Screen }
+  | { name: 'guidedPrayer'; kind: PrayerKind; rakats: number; title: string; back: Screen }
   | { name: 'lesson'; lessonId: string; key: number; back: Screen }
   | { name: 'addText'; draft?: MemoTextDraft; editing?: MemoText; back: Screen }
   | {

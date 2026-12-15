@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
+import { PoseFigure } from '../prayerGuide/PoseFigure';
 import { askNotificationPermission, useRescheduleReminders } from '../../hooks/useReminders';
 import { useTranslation } from '../../locales';
 import { citySearchSupported, findCity, locate } from '../../services/prayer/location';
@@ -31,7 +32,7 @@ import {
   type PrayerName,
 } from '../../services/prayer/prayerTimes';
 import { remindersSupported } from '../../services/reminders/notifications';
-import { screenPadding, spacing, useColors } from '../../theme';
+import { SERIF_FONT, screenPadding, spacing, useColors } from '../../theme';
 import { clock, countdown } from './format';
 import { DayDial } from './DayDial';
 
@@ -43,8 +44,11 @@ import { DayDial } from './DayDial';
 export function PrayerScreen({
   onBack,
   onOpenHadith,
+  onOpenGuide,
 }: {
   onBack: () => void;
+  /** How to pray: the prayer guide. */
+  onOpenGuide: () => void;
   /** The hadith on the forbidden times (Sahih Muslim 1929). */
   onOpenHadith: (collection: 'muslim', book: number, number: number) => void;
 }) {
@@ -194,6 +198,27 @@ export function PrayerScreen({
             })}
           </View>
         )}
+
+        <Pressable
+          onPress={onOpenGuide}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.guide,
+            { backgroundColor: colors.surface },
+            pressed && styles.pressed,
+          ]}
+        >
+          <PoseFigure pose="ruku" height={56} />
+          <View style={styles.guideText}>
+            <Text style={[styles.guideTitle, { color: colors.textPrimary }]}>
+              {t('guide.title')}
+            </Text>
+            <Text style={[styles.note, { color: colors.textSecondary, marginTop: 0 }]}>
+              {t('guide.entryHint')}
+            </Text>
+          </View>
+          <Feather name="chevron-right" size={20} color={colors.textSecondary} />
+        </Pressable>
 
         {forbidden.length > 0 && (
           <>
@@ -375,6 +400,16 @@ const styles = StyleSheet.create({
   bell: { width: 28, alignItems: 'center' },
   message: { fontSize: 14, lineHeight: 20 },
   section: { fontSize: 14, fontWeight: '600', marginTop: spacing.lg },
+  guide: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: spacing.md,
+    borderRadius: 20,
+    padding: spacing.md,
+    marginTop: spacing.lg,
+  },
+  guideText: { flex: 1, rowGap: 2 },
+  guideTitle: { fontFamily: SERIF_FONT, fontSize: 19 },
   action: {
     flexDirection: 'row',
     alignItems: 'center',
