@@ -7,7 +7,6 @@ import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useTranslation } from '../../locales';
 import type { ReadingPosition } from '../../services/quran/readingProgress';
 import {
-  ARABIC_FONT,
   pressedOpacity,
   screenPadding,
   spacing,
@@ -20,7 +19,8 @@ import { DayBeads, NowCard, type DayActions } from '../day/DayPlanView';
 import { UpdateBanner } from './UpdateBanner';
 import { WelcomeCard } from './WelcomeCard';
 import { useDayPlan } from '../day/useDayPlan';
-import { SkyHeader } from '../prayer/SkyHeader';
+import { NextPrayerCard, useRaised } from '../prayer/NextPrayerCard';
+import { SKY_OVERLAP, SkyHeader } from '../prayer/SkyHeader';
 
 interface HomeScreenProps {
   /** Saved reading position. Al-Fatihah 1:1 until something else is opened. */
@@ -61,6 +61,7 @@ export function HomeScreen({
   const { t, surahName } = useTranslation();
   const colors = useColors();
   const edges = useScreenEdges();
+  const raised = useRaised();
 
   const surah = SURAH_INDEX[position.surahNumber - 1] ?? SURAH_INDEX[0];
   // Where you are, not how far: standing on ayah 1 means nothing read yet.
@@ -79,7 +80,6 @@ export function HomeScreen({
         showsVerticalScrollIndicator={false}
       >
         <SkyHeader
-          onOpen={onOpenPrayer}
           actions={(ink) => (
             <View style={styles.topIcons}>
               <IconButton
@@ -98,6 +98,7 @@ export function HomeScreen({
           )}
         />
         <View style={styles.body}>
+          <NextPrayerCard onOpen={onOpenPrayer} />
           <UpdateBanner />
           <WelcomeCard onStartCourse={planActions.openCourse} />
           <NowCard data={day} actions={actions} />
@@ -112,12 +113,11 @@ export function HomeScreen({
               surah: surah.number,
               ayah: position.ayahNumber,
             })}
-            style={({ pressed }) => [
-              styles.reading,
-              { backgroundColor: colors.surface },
-              pressed && styles.pressed,
-            ]}
+            style={({ pressed }) => [styles.reading, raised, pressed && styles.pressed]}
           >
+            <View style={[styles.book, { backgroundColor: colors.accentSoft }]}>
+              <Feather name="book-open" size={22} color={colors.accent} />
+            </View>
             <View style={styles.readingText}>
               <Text style={[styles.label, { color: colors.textSecondary }]}>
                 {t('home.continueReading')}
@@ -130,11 +130,9 @@ export function HomeScreen({
                 </Text>
               </Text>
             </View>
-            <Text style={[styles.arabicName, { color: colors.textPrimary }]}>
-              {surah.arabicName}
-            </Text>
-            <View style={[styles.go, { backgroundColor: colors.accent }]}>
-              <Feather name="arrow-right" size={20} color={colors.onAccent} />
+            <View style={[styles.go, { backgroundColor: colors.accentSoft }]}>
+              <Text style={[styles.goText, { color: colors.accent }]}>{t('home.read')}</Text>
+              <Feather name="chevron-right" size={16} color={colors.accent} />
             </View>
           </Pressable>
 
@@ -222,18 +220,17 @@ function Tile({
   onPress: () => void;
 }) {
   const colors = useColors();
+  const raised = useRaised();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={title}
-      style={({ pressed }) => [
-        styles.tile,
-        { backgroundColor: colors.surface },
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.tile, raised, pressed && styles.pressed]}
     >
-      <Feather name={icon} size={20} color={colors.accent} />
+      <View style={[styles.tileIcon, { backgroundColor: colors.accentSoft }]}>
+        <Feather name={icon} size={18} color={colors.accent} />
+      </View>
       <Text style={[styles.tileTitle, { color: colors.textPrimary }]} numberOfLines={2}>
         {title}
       </Text>
@@ -257,11 +254,18 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     rowGap: spacing.sm,
   },
+  tileIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   tile: { width: '48.5%', borderRadius: 18, padding: spacing.md, rowGap: 4, minHeight: 112 },
   tileTitle: { fontFamily: SERIF_SEMI, fontSize: 16, lineHeight: 20, marginTop: spacing.xs },
   tileLine: { fontSize: 13, lineHeight: 18 },
   container: { flex: 1 },
-  body: { paddingHorizontal: screenPadding, rowGap: spacing.md, marginTop: -28 },
+  body: { paddingHorizontal: screenPadding, rowGap: spacing.md, marginTop: -SKY_OVERLAP },
   top: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -284,17 +288,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     columnGap: spacing.md,
     borderRadius: 24,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    padding: spacing.md,
   },
   readingText: { flex: 1 },
   label: { fontSize: 13, lineHeight: 18, letterSpacing: 0.2 },
-  arabicName: {
-    fontFamily: ARABIC_FONT,
-    fontSize: 26,
-    lineHeight: 52,
-    textAlign: 'right',
-  },
   surahName: { fontFamily: SERIF_SEMI, fontSize: 18, lineHeight: 24 },
   meta: { fontSize: 15, lineHeight: 21, marginTop: spacing.xs },
   cardFoot: {
@@ -305,5 +302,15 @@ const styles = StyleSheet.create({
   },
   track: { flex: 1, height: 3, borderRadius: 1.5, overflow: 'hidden' },
   fill: { height: 3, borderRadius: 1.5 },
-  go: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  go: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: 2,
+    minHeight: 40,
+    paddingLeft: 14,
+    paddingRight: 10,
+    borderRadius: 20,
+  },
+  goText: { fontSize: 15, fontWeight: '700' },
+  book: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
 });

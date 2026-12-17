@@ -78,6 +78,7 @@ export interface AppStrings {
   'prayer.short.maghrib': string;
   'prayer.short.isha': string;
   'prayer.next': string;
+  'prayer.noPrayerUntil': string;
   'prayer.inHours': string;
   'prayer.inWholeHours': string;
   'prayer.inMinutes': string;
@@ -229,14 +230,10 @@ export interface AppStrings {
   'home.tile.bookmarks': string;
   'home.tile.searchTitle': string;
   'home.tile.search': string;
-  'dial.now': string;
   'dial.h': string;
   'dial.hm': string;
   'dial.m': string;
   'dial.left': string;
-  'dial.window': string;
-  'dial.forbidden': string;
-  'dial.dayNight': string;
   'update.title': string;
   'update.text': string;
   'update.download': string;
@@ -366,6 +363,7 @@ export interface AppStrings {
   'dhikr.counterA11y': string;
 
   'home.continueReading': string;
+  'home.read': string;
   /** "{name}, сура {surah}, аят {ayah}" */
   'home.continueReadingA11y': string;
   /** "Сура {surah} · аят {ayah}" */

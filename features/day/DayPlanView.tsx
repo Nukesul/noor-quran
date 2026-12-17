@@ -8,8 +8,12 @@ import { useTranslation, type TranslationKey } from '../../locales';
 import { LESSONS } from '../../services/course/content';
 import type { PlanTask, TaskId } from '../../services/day/dayPlan';
 import type { StudyRequest } from '../../services/study/queue';
-import { SERIF_FONT, SERIF_SEMI, spacing, useColors } from '../../theme';
+import Svg, { Circle, Path } from 'react-native-svg';
+
+import { PrayerGlyph } from '../../components/PrayerGlyph';
+import { SERIF_FONT, SERIF_SEMI, spacing, useColors, useTheme } from '../../theme';
 import { lessonTitle } from '../course/labels';
+import { useRaised } from '../prayer/NextPrayerCard';
 import { ADHKAR_OF, type DayPlanData } from './useDayPlan';
 
 export interface DayActions {
@@ -65,74 +69,117 @@ function useDetail() {
   };
 }
 
+/** The deep green of the "now" card, the one green surface in the app. */
+function useNowPalette() {
+  const { isDark } = useTheme();
+  return {
+    bg: isDark ? '#253B2D' : '#3E6B4B',
+    ink: '#F5F2E9',
+    soft: 'rgba(245,242,233,0.72)',
+    button: '#F1EEE4',
+    buttonInk: '#21382A',
+  };
+}
+
+/** A string of prayer beads, drawn: the sign of dhikr on the "now" card. */
+function Beads({ color }: { color: string }) {
+  const beads = Array.from({ length: 13 }, (_, i) => {
+    const a = (i / 13) * Math.PI * 2 - Math.PI / 2 + 0.24;
+    return { x: 22 + Math.cos(a) * 13, y: 20 + Math.sin(a) * 13 };
+  });
+  return (
+    <Svg width={44} height={48} viewBox="0 0 44 48">
+      {beads.map((bead, i) => (
+        <Circle
+          key={i}
+          cx={bead.x}
+          cy={bead.y}
+          r={3}
+          fill="none"
+          stroke={color}
+          strokeWidth={1.8}
+        />
+      ))}
+      <Path d="M22 33 L22 40" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+      <Path
+        d="M18.5 46 L22 40 L25.5 46"
+        stroke={color}
+        strokeWidth={1.8}
+        fill="none"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+/** A soft arch on the right of the green card, like a mihrab seen in the mist. */
+function Arch({ color }: { color: string }) {
+  return (
+    <Svg width={150} height={190} viewBox="0 0 150 190" style={styles.arch} pointerEvents="none">
+      <Path
+        d="M20 190 L20 92 C20 54 52 34 75 6 C98 34 130 54 130 92 L130 190"
+        fill="none"
+        stroke={color}
+        strokeWidth={2}
+        opacity={0.16}
+      />
+      <Path
+        d="M40 190 L40 98 C40 72 60 56 75 36 C90 56 110 72 110 98 L110 190"
+        fill={color}
+        opacity={0.06}
+      />
+    </Svg>
+  );
+}
+
 /**
  * "Now": the one thing to do at this moment, with one button. Learning that
  * belongs to a later prayer can be started early; adhkar keep their times.
  */
 export function NowCard({ data, actions }: { data: DayPlanData; actions: DayActions }) {
   const { t } = useTranslation();
-  const colors = useColors();
+  const p = useNowPalette();
   const detail = useDetail();
   const task = data.plan.now;
 
-  if (!task) {
-    return (
-      <View style={[styles.now, { backgroundColor: colors.surface }]}>
-        <Text style={[styles.kicker, { color: colors.accent }]}>{t('day.now')}</Text>
-        <Text style={[styles.nowTitle, { color: colors.textPrimary }]}>{t('day.allDone')}</Text>
-        <Text style={[styles.nowDetail, { color: colors.textSecondary }]}>
-          {t('day.allDoneHint')}
-        </Text>
-        <Pressable
-          onPress={actions.continueReading}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.start,
-            { backgroundColor: colors.textPrimary },
-            pressed && styles.pressed,
-          ]}
-        >
-          <Text style={[styles.startText, { color: colors.background }]}>
-            {t('home.continueReading')}
-          </Text>
-        </Pressable>
-      </View>
-    );
-  }
+  const kicker = !task
+    ? t('day.now')
+    : task.early
+      ? t('day.early', { name: t(`prayer.${task.prayer}`) })
+      : t('day.nowAfter', { name: t(`prayer.${task.prayer}`) });
+  const title = task ? t(`day.task.${task.id}` as TranslationKey) : t('day.allDone');
+  const line = task
+    ? // Isolated, so an Arabic lesson title does not turn the whole line right-to-left.
+      `\u2066${detail(task.id, data)}\u2069  ·  ${t('day.minutes', { n: minutes(task.id, data) })}`
+    : t('day.allDoneHint');
 
   return (
-    <View style={[styles.now, { backgroundColor: colors.surface }]}>
-      <Text style={[styles.kicker, { color: colors.accent }]}>
-        {task.early
-          ? t('day.early', { name: t(`prayer.${task.prayer}`) })
-          : t('day.nowAfter', { name: t(`prayer.${task.prayer}`) })}
-      </Text>
+    <View style={[styles.now, { backgroundColor: p.bg }]}>
+      <Arch color={p.ink} />
       <View style={styles.nowHead}>
-        <Text style={[styles.nowTitle, { color: colors.textPrimary }]}>
-          {t(`day.task.${task.id}` as TranslationKey)}
-        </Text>
-        <Text style={[styles.minutes, { color: colors.textSecondary }]}>
-          {t('day.minutes', { n: minutes(task.id, data) })}
-        </Text>
+        <Beads color={p.ink} />
+        <View style={styles.nowText}>
+          <Text style={[styles.kicker, { color: p.soft }]}>{kicker}</Text>
+          <Text style={[styles.nowTitle, { color: p.ink }]}>{title}</Text>
+          <Text style={[styles.nowDetail, { color: p.soft }]} numberOfLines={2}>
+            {line}
+          </Text>
+        </View>
       </View>
-      <Text style={[styles.nowDetail, { color: colors.textSecondary }]} numberOfLines={2}>
-        {detail(task.id, data)}
-      </Text>
       <Pressable
-        onPress={() => run(task.id, data, actions)}
+        onPress={task ? () => run(task.id, data, actions) : actions.continueReading}
         accessibilityRole="button"
         style={({ pressed }) => [
           styles.start,
-          { backgroundColor: colors.textPrimary },
+          { backgroundColor: p.button },
           pressed && styles.pressed,
         ]}
       >
-        <Feather name="play" size={16} color={colors.background} />
-        <Text style={[styles.startText, { color: colors.background }]}>{t('day.start')}</Text>
+        {task && <Feather name="play" size={16} color={p.buttonInk} />}
+        <Text style={[styles.startText, { color: p.buttonInk }]}>
+          {task ? t('day.start') : t('home.continueReading')}
+        </Text>
       </Pressable>
-      <Text style={[styles.noPressure, { color: colors.textSecondary }]}>
-        {t('day.noPressure')}
-      </Text>
     </View>
   );
 }
@@ -163,6 +210,7 @@ export function DayBeads({
   const colors = useColors();
   const detail = useDetail();
   const [chosen, setChosen] = useState<string | null>(null);
+  const raised = useRaised();
   const counted = (slot: DayPlanData['plan']['slots'][number]) =>
     // Adhkar whose time has passed are not counted against the day: no red marks for what is gone.
     slot.tasks.filter((task) => task.state !== 'empty' && task.state !== 'missed');
@@ -175,7 +223,7 @@ export function DayBeads({
   const selected = data.plan.slots.find((slot) => slot.prayer === selectedPrayer);
 
   return (
-    <View style={[styles.beadsCard, { backgroundColor: colors.surface }]}>
+    <View style={[styles.beadsCard, raised]}>
       <View style={styles.beadsHead}>
         <View style={styles.beadsTitleBox}>
           <Text style={[styles.beadsTitle, { color: colors.textPrimary }]}>{t('day.today')}</Text>
@@ -210,25 +258,36 @@ export function DayBeads({
                 style={[
                   styles.chip,
                   isSelected
-                    ? { backgroundColor: colors.textPrimary }
+                    ? { backgroundColor: colors.accent }
                     : { backgroundColor: colors.background },
                   slot.prayer === data.plan.current &&
                     !isSelected && { borderWidth: 1.5, borderColor: colors.accent },
                 ]}
               >
+                <PrayerGlyph
+                  name={slot.prayer}
+                  size={20}
+                  color={isSelected ? colors.onAccent : colors.accent}
+                />
                 <Text
                   style={[
                     styles.chipText,
-                    { color: isSelected ? colors.background : colors.textPrimary },
+                    { color: isSelected ? colors.onAccent : colors.textPrimary },
                   ]}
                   numberOfLines={1}
                   adjustsFontSizeToFit
-                  minimumFontScale={0.8}
+                  minimumFontScale={0.75}
+                  maxFontSizeMultiplier={1.2}
                 >
                   {t(`prayer.${slot.prayer}`)}
                 </Text>
                 {tasks.length > 0 && finished === tasks.length && (
-                  <View style={[styles.chipDone, { backgroundColor: colors.accent }]}>
+                  <View
+                    style={[
+                      styles.chipDone,
+                      { backgroundColor: colors.accent, borderColor: raised.backgroundColor },
+                    ]}
+                  >
                     <Feather name="check" size={10} color="#FFFFFF" />
                   </View>
                 )}
@@ -309,25 +368,25 @@ const styles = StyleSheet.create({
   beads: { flexDirection: 'row', columnGap: 6 },
   bead: { flex: 1 },
   chip: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    columnGap: 4,
-    minHeight: 38,
-    borderRadius: 19,
-    paddingHorizontal: 3,
+    rowGap: 3,
+    minHeight: 58,
+    borderRadius: 18,
+    paddingHorizontal: 2,
   },
   chipDone: {
     position: 'absolute',
     top: -3,
     right: -2,
-    width: 16,
-    height: 16,
-    borderRadius: 8,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipText: { fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
+  chipText: { fontSize: 12, fontWeight: '600' },
   free: { fontSize: 14, paddingVertical: spacing.sm },
   beadTasks: {
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -335,28 +394,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
   },
   pressed: { opacity: 0.7 },
-  now: { borderRadius: 24, padding: spacing.lg, rowGap: 6 },
-  kicker: { fontSize: 14, fontWeight: '600' },
-  nowHead: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    columnGap: spacing.sm,
-  },
-  nowTitle: { fontFamily: SERIF_FONT, fontSize: 23, lineHeight: 29, flexShrink: 1 },
-  minutes: { fontSize: 15 },
-  nowDetail: { fontSize: 16, lineHeight: 22 },
+  now: { borderRadius: 24, padding: spacing.lg, rowGap: spacing.md, overflow: 'hidden' },
+  arch: { position: 'absolute', right: -24, bottom: -20 },
+  kicker: { fontSize: 13, fontWeight: '600' },
+  nowHead: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.md },
+  nowText: { flex: 1, rowGap: 2 },
+  nowTitle: { fontFamily: SERIF_FONT, fontSize: 23, lineHeight: 29 },
+  nowDetail: { fontSize: 14, lineHeight: 20, writingDirection: 'ltr', textAlign: 'left' },
   start: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     columnGap: 8,
-    minHeight: 54,
-    borderRadius: 18,
-    marginTop: spacing.sm,
+    minHeight: 52,
+    borderRadius: 26,
   },
   startText: { fontSize: 17, fontWeight: '700' },
-  noPressure: { fontSize: 13, textAlign: 'center', marginTop: 2 },
   task: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -364,6 +417,6 @@ const styles = StyleSheet.create({
     minHeight: 36,
     paddingVertical: 2,
   },
-  taskTitle: { fontSize: 15, flex: 1 },
-  taskDetail: { fontSize: 14, flexShrink: 1, maxWidth: '50%', textAlign: 'right' },
+  taskTitle: { fontSize: 15, flex: 1, minWidth: '38%' },
+  taskDetail: { fontSize: 14, flexShrink: 1, maxWidth: '60%', textAlign: 'right' },
 });
