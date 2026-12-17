@@ -22,6 +22,7 @@ import { StudyScreen } from './features/study/StudyScreen';
 import { CourseScreen } from './features/course/CourseScreen';
 import { GuidedPrayerScreen } from './features/prayerGuide/GuidedPrayerScreen';
 import { PrayerGuideScreen } from './features/prayerGuide/PrayerGuideScreen';
+import { CrashBoundary, noteScreen } from './components/CrashScreen';
 import { OnboardingScreen } from './features/onboarding/OnboardingScreen';
 import { useOnboardingVisible } from './features/onboarding/onboardingStore';
 import { PrayerScreen } from './features/prayer/PrayerScreen';
@@ -97,6 +98,7 @@ function AppContent() {
   const goTab = useCallback((next: Tab) => go({ name: 'tab', tab: next }), [go]);
   const tabScreen: Screen = { name: 'tab', tab };
   const onboarding = useOnboardingVisible();
+  noteScreen(screen.name === 'tab' ? `tab:${tab}` : screen.name);
 
   const openDhikr = useCallback(
     (request: DhikrRequest) => {
@@ -479,9 +481,11 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <ThemeProvider>
-        <AppContent />
-      </ThemeProvider>
+      <CrashBoundary>
+        <ThemeProvider>
+          <AppContent />
+        </ThemeProvider>
+      </CrashBoundary>
     </SafeAreaProvider>
   );
 }
