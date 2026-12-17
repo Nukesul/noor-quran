@@ -70,6 +70,31 @@ export async function requestReminderPermission(channelName: string): Promise<bo
   }
 }
 
+/**
+ * A notification in a few seconds, from the phone check in Settings: shows
+ * whether this phone delivers the app's notifications at all.
+ */
+export async function sendTestReminder(
+  channelName: string,
+  title: string,
+  body: string,
+): Promise<boolean> {
+  if (!(await requestReminderPermission(channelName))) return false;
+  try {
+    await Notifications.scheduleNotificationAsync({
+      content: { title, body },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+        seconds: 5,
+        channelId: CHANNEL_ID,
+      },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export interface ReminderTexts {
   channel: string;
   title: (id: ReminderId) => string;

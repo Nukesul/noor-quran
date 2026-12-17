@@ -18,7 +18,7 @@ import {
   verseId,
 } from '../../services/hifz/queue';
 import { dayNumber, isDue, MASTERED_STAGE } from '../../services/hifz/schedule';
-import { SERIF_FONT, screenPadding, spacing, typography, useColors } from '../../theme';
+import { SERIF_FONT, SERIF_SEMI, screenPadding, spacing, typography, useColors } from '../../theme';
 import type { MemoText } from '../../services/memo/texts';
 import type { StudyRequest } from '../../services/study/queue';
 import { DuaList } from '../memo/DuaList';
@@ -216,37 +216,38 @@ export function HifzScreen({
               />
             </View>
 
-            <View style={styles.stats}>
-              <Stat label={t('hifz.review')} value={stats.review} highlight={stats.review > 0} />
-              <Stat label={t('hifz.new')} value={freshThisSession} />
-            </View>
-
-            <Text style={[styles.optionLabel, { color: colors.textSecondary }]}>
-              {t('hifz.newPerSession')}
+            {/* The session in one line, and its one setting next to it. */}
+            <Text style={[styles.planLine, { color: colors.textPrimary }]}>
+              {t('hifz.todayPlan', { review: stats.review, fresh: freshThisSession })}
             </Text>
-            <View style={styles.options}>
-              {NEW_PER_SESSION_OPTIONS.map((option) => {
-                const active = option === newCount;
+            <View style={styles.planRow}>
+              <Text style={[styles.optionLabel, { color: colors.textSecondary }]}>
+                {t('hifz.newPerSession')}
+              </Text>
+              <View style={styles.options}>
+                {NEW_PER_SESSION_OPTIONS.map((option) => {
+                  const active = option === newCount;
 
-                return (
-                  <Pressable
-                    key={option}
-                    onPress={() => setNewCount(option)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    style={({ pressed }) => [
-                      styles.option,
-                      {
-                        borderColor: active ? colors.textPrimary : colors.divider,
-                        backgroundColor: active ? colors.verseSelected : 'transparent',
-                      },
-                      pressed && { opacity: 0.6 },
-                    ]}
-                  >
-                    <Text style={[styles.chipText, { color: colors.textPrimary }]}>{option}</Text>
-                  </Pressable>
-                );
-              })}
+                  return (
+                    <Pressable
+                      key={option}
+                      onPress={() => setNewCount(option)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      style={({ pressed }) => [
+                        styles.option,
+                        {
+                          borderColor: active ? colors.textPrimary : colors.divider,
+                          backgroundColor: active ? colors.verseSelected : 'transparent',
+                        },
+                        pressed && { opacity: 0.6 },
+                      ]}
+                    >
+                      <Text style={[styles.chipText, { color: colors.textPrimary }]}>{option}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
 
             {startAyah > 1 && stats.fresh > 0 && (
@@ -308,20 +309,16 @@ export function HifzScreen({
   );
 }
 
-function Stat({ label, value, highlight }: { label: string; value: number; highlight?: boolean }) {
-  const colors = useColors();
-
-  return (
-    <View style={styles.stat}>
-      <Text style={[styles.statValue, { color: highlight ? colors.accent : colors.textPrimary }]}>
-        {value}
-      </Text>
-      <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{label}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
+  planLine: { fontFamily: SERIF_SEMI, fontSize: 18, marginTop: spacing.lg },
+  planRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: spacing.sm,
+    marginTop: spacing.sm,
+    marginBottom: spacing.md,
+  },
   container: { flex: 1 },
   content: {
     paddingHorizontal: screenPadding,
@@ -383,18 +380,10 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     marginBottom: spacing.sm,
   },
-  stats: {
-    flexDirection: 'row',
-    columnGap: spacing.lg,
-    marginBottom: spacing.lg,
-  },
-  stat: { flex: 1 },
-  statValue: { fontSize: 36, lineHeight: 44, fontWeight: '600' },
-  statLabel: { fontSize: 15, lineHeight: 21 },
-  optionLabel: { fontSize: 15, lineHeight: 21, marginBottom: spacing.sm },
-  options: { flexDirection: 'row', columnGap: spacing.sm, marginBottom: spacing.lg },
+  optionLabel: { fontSize: 15, lineHeight: 21, flexShrink: 1 },
+  options: { flexDirection: 'row', columnGap: spacing.xs },
   option: {
-    minWidth: 64,
+    minWidth: 48,
     minHeight: 44,
     borderRadius: 22,
     borderWidth: 1,

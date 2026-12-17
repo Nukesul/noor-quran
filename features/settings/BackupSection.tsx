@@ -1,5 +1,6 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Feather from '@expo/vector-icons/Feather';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTranslation } from '../../locales';
@@ -13,6 +14,9 @@ import { iconSize, spacing, useColors } from '../../theme';
 
 type Note = { tone: 'ok' | 'error'; text: string } | null;
 
+/** When the last file was saved: a copy months old is barely a copy. */
+const LAST_KEY = 'noorquran.backupAt.v1';
+
 /**
  * Progress lives only on this phone. A file the person keeps elsewhere is
  * what survives a lost or reset phone.
@@ -23,13 +27,25 @@ export function BackupSection() {
   const [pending, setPending] = useState<Extract<PickedBackup, { kind: 'ok' }> | null>(null);
   const [note, setNote] = useState<Note>(null);
   const [busy, setBusy] = useState(false);
+  const [last, setLast] = useState<string | null>(null);
+
+  useEffect(() => {
+    AsyncStorage.getItem(LAST_KEY)
+      .then(setLast)
+      .catch(() => undefined);
+  }, []);
 
   const save = async () => {
     setNote(null);
     setBusy(true);
     try {
       const result = await saveBackupFile();
-      if (result === 'saved') setNote({ tone: 'ok', text: t('backup.saved') });
+      if (result === 'saved') {
+        setNote({ tone: 'ok', text: t('backup.saved') });
+        const now = new Date().toISOString();
+        setLast(now);
+        void AsyncStorage.setItem(LAST_KEY, now).catch(() => undefined);
+      }
     } catch {
       setNote({ tone: 'error', text: t('backup.saveFailed') });
     } finally {
@@ -68,6 +84,9 @@ export function BackupSection() {
   return (
     <View style={styles.wrap}>
       <Text style={[styles.hint, { color: colors.textSecondary }]}>{t('backup.hint')}</Text>
+      <Text style={[styles.last, { color: last ? colors.textPrimary : '#B3412F' }]}>
+        {last ? t('backup.last', { date: new Date(last).toLocaleDateString() }) : t('backup.never')}
+      </Text>
 
       <Row icon="download" label={t('backup.save')} onPress={save} disabled={busy} />
       <Row icon="upload" label={t('backup.restore')} onPress={pick} disabled={busy} />
@@ -142,6 +161,7 @@ function Row({
 const styles = StyleSheet.create({
   wrap: { rowGap: spacing.xs },
   hint: { fontSize: 14, lineHeight: 20, marginBottom: spacing.xs },
+  last: { fontSize: 14, fontWeight: '600', marginBottom: spacing.xs },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
