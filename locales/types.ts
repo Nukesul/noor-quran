@@ -39,6 +39,7 @@ export interface AppStrings {
   'sky.forbiddenSource': string;
   'day.now': string;
   'day.today': string;
+  'day.streak': string;
   'day.doneOf': string;
   'day.nowAfter': string;
   'day.early': string;
@@ -222,6 +223,10 @@ export interface AppStrings {
   'dial.window': string;
   'dial.forbidden': string;
   'dial.dayNight': string;
+  'update.title': string;
+  'update.text': string;
+  'update.download': string;
+  'update.later': string;
   'backup.title': string;
   'backup.last': string;
   'backup.never': string;

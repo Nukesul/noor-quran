@@ -18,6 +18,8 @@ export interface QuranDua {
 
 export const QURAN_DUAS: readonly QuranDua[] = [
   { surah: 1, from: 1, to: 7, themeRu: 'Аль-Фатиха', themeEn: 'Al-Fatihah' },
+  // Not a supplication, but recited after every prayer and before sleep: kept with the Fatiha.
+  { surah: 2, from: 255, to: 255, themeRu: 'Аят аль-Курси', themeEn: 'Ayat al-Kursi' },
   { surah: 2, from: 127, to: 127, themeRu: 'О принятии дел', themeEn: 'For deeds to be accepted' },
   {
     surah: 2,

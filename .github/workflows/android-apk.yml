@@ -50,12 +50,19 @@ jobs:
 
       # arm64 for every phone of the last several years, x86_64 for the Android
       # Studio emulator. Still half the build of the four-architecture default.
+      # The JS bundle is made inside this step: EXPO_PUBLIC_ variables are baked
+      # into it, so the app knows which build it is and can spot a newer one.
       - name: Build release APK
         working-directory: android
+        env:
+          EXPO_PUBLIC_BUILD_NUMBER: ${{ github.run_number }}
         run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 --no-daemon
 
       - name: Name the file
-        run: cp android/app/build/outputs/apk/release/app-release.apk NoorQuran.apk
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk NoorQuran.apk
+          echo "{\"build\": ${{ github.run_number }}, \"sha\": \"${GITHUB_SHA::7}\"}" > version.json
+          cat version.json
 
       - uses: actions/upload-artifact@v4
         with:
@@ -67,7 +74,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest-apk --cleanup-tag --yes || true
-          gh release create latest-apk NoorQuran.apk \
+          gh release create latest-apk NoorQuran.apk version.json \
             --target "$GITHUB_SHA" \
             --prerelease \
             --title "Noor Quran test APK" \

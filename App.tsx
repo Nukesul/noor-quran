@@ -43,7 +43,7 @@ import {
   type Screen,
   type Tab,
 } from './navigation/screens';
-import { dayNumber, isDue } from './services/hifz/schedule';
+import { dayNumber, isDue, streakDays } from './services/hifz/schedule';
 import { verseId } from './services/hifz/queue';
 import { useReminderTaps, type ReminderTarget } from './services/reminders/notifications';
 import type { StudyRequest } from './services/study/queue';
@@ -190,6 +190,7 @@ function AppContent() {
         onOpenPrayer={() => go({ name: 'prayer', back: tabScreen })}
         onOpenPrayerGuide={() => go({ name: 'prayerGuide', back: tabScreen })}
         progress={hifz.progress}
+        streak={streakDays(hifz.activeDays, dayNumber(new Date()))}
         actions={{
           openAdhkar: (category) => openDhikr({ mode: 'adhkar', category }),
           study: (request) => study(request, tabScreen),

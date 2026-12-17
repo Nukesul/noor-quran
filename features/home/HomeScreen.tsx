@@ -17,6 +17,7 @@ import {
 } from '../../theme';
 import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
 import { DayBeads, NowCard, type DayActions } from '../day/DayPlanView';
+import { UpdateBanner } from './UpdateBanner';
 import { WelcomeCard } from './WelcomeCard';
 import { useDayPlan } from '../day/useDayPlan';
 import { SkyHeader } from '../prayer/SkyHeader';
@@ -33,6 +34,8 @@ interface HomeScreenProps {
   onOpenPrayer: () => void;
   /** Memorization progress, for the day plan's review and new-ayah tasks. */
   progress: HifzProgressMap;
+  /** Days in a row with memorization practice. */
+  streak: number;
   /** Where each task of the day plan leads. */
   actions: Omit<DayActions, 'continueReading'>;
 }
@@ -52,6 +55,7 @@ export function HomeScreen({
   onOpenSearch,
   onOpenPrayer,
   progress,
+  streak,
   actions: planActions,
 }: HomeScreenProps) {
   const { t, surahName } = useTranslation();
@@ -94,9 +98,10 @@ export function HomeScreen({
           )}
         />
         <View style={styles.body}>
+          <UpdateBanner />
           <WelcomeCard onStartCourse={planActions.openCourse} />
           <NowCard data={day} actions={actions} />
-          <DayBeads data={day} actions={actions} />
+          <DayBeads data={day} actions={actions} streak={streak} />
 
           <Pressable
             onPress={onContinueReading}

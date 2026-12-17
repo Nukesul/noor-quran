@@ -193,7 +193,15 @@ function Bead({
  * as its tasks are done. Only the tasks of the chosen prayer are shown —
  * the current one to begin with — so the screen never asks for everything at once.
  */
-export function DayBeads({ data, actions }: { data: DayPlanData; actions: DayActions }) {
+export function DayBeads({
+  data,
+  actions,
+  streak = 0,
+}: {
+  data: DayPlanData;
+  actions: DayActions;
+  streak?: number;
+}) {
   const { t } = useTranslation();
   const colors = useColors();
   const detail = useDetail();
@@ -212,7 +220,17 @@ export function DayBeads({ data, actions }: { data: DayPlanData; actions: DayAct
   return (
     <View style={[styles.beadsCard, { backgroundColor: colors.surface }]}>
       <View style={styles.beadsHead}>
-        <Text style={[styles.beadsTitle, { color: colors.textPrimary }]}>{t('day.today')}</Text>
+        <View style={styles.beadsTitleBox}>
+          <Text style={[styles.beadsTitle, { color: colors.textPrimary }]}>{t('day.today')}</Text>
+          {streak >= 2 && (
+            <View style={[styles.streak, { backgroundColor: colors.background }]}>
+              <Feather name="zap" size={12} color={colors.accent} />
+              <Text style={[styles.streakText, { color: colors.accent }]}>
+                {t('day.streak', { n: streak })}
+              </Text>
+            </View>
+          )}
+        </View>
         <Text style={[styles.beadsCount, { color: colors.textSecondary }]}>
           {t('day.doneOf', { done, total })}
         </Text>
@@ -307,6 +325,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
   },
   beadsTitle: { fontFamily: SERIF_SEMI, fontSize: 19 },
+  beadsTitleBox: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.xs },
+  streak: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: 3,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+  },
+  streakText: { fontSize: 12, fontWeight: '700' },
   beadsCount: { fontSize: 14 },
   beads: { flexDirection: 'row', justifyContent: 'space-between' },
   bead: { flex: 1, alignItems: 'center', rowGap: 1, paddingVertical: 2 },

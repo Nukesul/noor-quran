@@ -290,9 +290,9 @@ export const WITR: { title: L; text: L; qunut: L } = {
     en: 'In the Hanafi school witr is wajib: three rakats with one salam after Isha and before dawn. After the second rakat, a sitting with the tashahhud, as in Maghrib. A surah after the Fatiha in every rakat. In the third, after the surah: takbir with raised hands and the qunut, then the bow.',
   },
   qunut: {
-    ru: 'Обычно читают дуа «Аллахумма инна наста‘инука…». Её текста нет в сборниках хадисов, которые приложение может проверить, поэтому здесь её нет — выучи у имама и добавь в «Мои тексты» для заучивания. Пока не знаешь её, ханафитские учёные разрешают читать «Раббана атина…» (аят 2:201).',
-    ky: 'Адатта «Аллахумма инна настаъийнука…» дубасы окулат. Анын тексти колдонмо текшере алган хадис жыйнактарында жок, ошондуктан бул жерде берилген жок — имамдан үйрөнүп, жаттоо үчүн «Менин тексттериме» кош. Аны билгенге чейин ханафий аалымдар «Раббана атина…» (2:201 аят) окууга уруксат беришет.',
-    en: 'Usually the dua “Allahumma inna nasta‘inuka…” is recited. Its text is not in the hadith collections the app can check, so it is not given here — learn it from an imam and add it to “My texts” to memorize. Until you know it, Hanafi scholars allow reciting “Rabbana atina…” (ayah 2:201).',
+    ru: 'Ханафиты обычно читают «Аллахумма инна наста‘инука…» — её текста нет в сборниках, которые приложение может проверить, поэтому выучи её у имама и добавь в «Мои тексты». В приложении есть другая кунут-дуа: ей Пророк ﷺ научил аль-Хасана для витра (Абу Дауд, № 1425) — она во вкладке «Заучивание → Дуа». Пока не знаешь ни одной, ханафитские учёные разрешают читать «Раббана атина…» (аят 2:201).',
+    ky: 'Ханафийлер адатта «Аллахумма инна настаъийнука…» дубасын окушат — анын тексти колдонмо текшере алган жыйнактарда жок, ошондуктан аны имамдан үйрөнүп, «Тексттериме» кош. Колдонмодо башка кунут дубасы бар: аны Пайгамбар ﷺ аль-Хасанга витр үчүн үйрөткөн (Абу Дауд, № 1425) — ал «Жаттоо → Дуба» өтмөгүндө. Бирөөнү да билбесең, ханафий аалымдар «Раббана атина…» (2:201 аят) окууга уруксат беришет.',
+    en: 'Hanafis usually recite “Allahumma inna nasta‘inuka…” — its text is not in the collections the app can check, so learn it from an imam and add it to “My texts”. The app has another qunut: the one the Prophet ﷺ taught al-Hasan for witr (Abu Dawud, no. 1425) — under Memorize → Duas. Until you know either, Hanafi scholars allow “Rabbana atina…” (ayah 2:201).',
   },
 };
 
