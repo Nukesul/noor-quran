@@ -17,6 +17,7 @@ export const en: LanguagePack = {
     'sky.forbiddenSource': 'Source: Sahih Muslim, no. 1929',
     'day.now': 'Now',
     'day.today': 'Today',
+    'day.free': 'Nothing after this prayer — rest.',
     'day.streak': '{n} days in a row',
     'day.doneOf': '{done} of {total} done',
     'day.nowAfter': 'Now · after {name}',
@@ -74,6 +75,19 @@ export const en: LanguagePack = {
     'prayer.notifyDenied': 'Notifications are off in the phone settings',
     'prayer.bellA11y': 'Notification: {name}',
     'prayer.notifyBody': 'It is time to pray',
+    'prayer.notifyTitle': '{name} · {time}',
+    'prayer.channel': 'Prayer times',
+    'prayer.timesChannel': 'Prayer times in the shade',
+    'prayer.timesTitle': 'Today’s prayer times',
+    'prayer.timesTitlePlace': 'Prayer today · {place}',
+    'prayer.pinned': 'Keep prayer times in the shade',
+    'prayer.pinnedHint':
+      'Like a status line: visible without opening the app. Swipe it away and it returns tomorrow or the next time you open the app.',
+    'prayer.alarm': 'Alarm',
+    'prayer.alarmHint':
+      'The Clock app opens with this time — its alarm rings even on silent. Prayer times move a minute or two each day, so set it again weekly.',
+    'prayer.alarmFailed':
+      'The Clock app did not open on this phone. Set an alarm for {time} by hand.',
     'prayer.asrTitle': 'Asr time',
     'prayer.asrHanafi': 'Hanafi',
     'prayer.asrStandard': 'Standard',

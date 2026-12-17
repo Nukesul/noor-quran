@@ -11,12 +11,13 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#F8F7F3",
+        "backgroundColor": "#2E4A39",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "permissions": ["com.android.alarm.permission.SET_ALARM"],
       "package": "com.anonymous.NoorQuran"
     },
     "web": {
@@ -46,7 +47,8 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Noor Quran записывает ваше чтение только на телефоне, чтобы вы могли сравнить его с чтецом."
+          "microphonePermission": "Noor Quran записывает ваше чтение только на телефоне, чтобы вы могли сравнить его с чтецом.",
+          "enableBackgroundPlayback": true
         }
       ],
       [

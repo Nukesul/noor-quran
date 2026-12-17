@@ -5,7 +5,7 @@ import { Platform } from 'react-native';
 import { dailyHadithFor } from '../../constants/dailyHadiths';
 import { loadHadith } from '../hadith/hadithService';
 import { loadPrayerState } from '../prayer/prayerStore';
-import { dayTimes, PRAYERS, type PrayerName } from '../prayer/prayerTimes';
+import { DAY_TIMES, dayTimes, PRAYERS, type DayTime, type PrayerName } from '../prayer/prayerTimes';
 import { FIXED, MOVABLE, type TaskId } from '../day/dayPlan';
 import { loadAssignment } from '../day/planStore';
 import { dayNumber } from '../hifz/schedule';
@@ -24,6 +24,11 @@ import type { ReminderId, ReminderSettings } from './reminderSettings';
 export const remindersSupported = true;
 
 const CHANNEL_ID = 'reminders';
+/** Prayer times come loud and on top: their own channel, so the phone's sound settings can tell them apart. */
+const PRAYER_CHANNEL_ID = 'prayer-v2';
+/** The quiet line with today's times in the notification shade. */
+const TIMES_CHANNEL_ID = 'prayer-times';
+const TIMES_PREFIX = 'prayer-times-';
 const HADITH_DAYS_AHEAD = 7;
 /** Prayer times move a minute or two a day, so each is a dated notification, topped up at launch. */
 const PRAYER_DAYS_AHEAD = 5;
@@ -40,17 +45,51 @@ Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowBanner: true,
     shouldShowList: true,
-    shouldPlaySound: false,
+    shouldPlaySound: true,
     shouldSetBadge: false,
   }),
 });
 
-async function ensureChannel(name: string): Promise<void> {
+async function ensureChannel(
+  name: string,
+  names?: { prayer: string; times: string },
+): Promise<void> {
   if (Platform.OS !== 'android') return;
   await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
     name,
     importance: Notifications.AndroidImportance.DEFAULT,
+    sound: 'default',
   });
+  if (!names) return;
+  await Notifications.setNotificationChannelAsync(PRAYER_CHANNEL_ID, {
+    name: names.prayer,
+    importance: Notifications.AndroidImportance.HIGH,
+    sound: 'default',
+    vibrationPattern: [0, 300, 200, 300],
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+  });
+  await Notifications.setNotificationChannelAsync(TIMES_CHANNEL_ID, {
+    name: names.times,
+    importance: Notifications.AndroidImportance.LOW,
+    showBadge: false,
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+  });
+}
+
+const hhmm = (date: Date) =>
+  `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+const dateKey = (date: Date) => `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+
+/** Removes yesterday's line of times from the shade before today's goes up. */
+async function clearTimesLines(): Promise<void> {
+  try {
+    const shown = await Notifications.getPresentedNotificationsAsync();
+    for (const item of shown)
+      if (item.request.identifier.startsWith(TIMES_PREFIX))
+        await Notifications.dismissNotificationAsync(item.request.identifier);
+  } catch {
+    // Nothing shown, or the list is not available: the new line simply joins.
+  }
 }
 
 /**
@@ -101,7 +140,12 @@ export interface ReminderTexts {
   body: (id: Exclude<ReminderId, 'hadith'>) => string;
   hadithFallback: string;
   language: 'rus' | 'eng';
-  prayerTitle: (name: PrayerName) => string;
+  prayerTitle: (name: PrayerName, time: string) => string;
+  /** Names for the two prayer channels in the phone's notification settings. */
+  prayerChannel: string;
+  timesChannel: string;
+  timesTitle: (place: string) => string;
+  dayTimeName: (name: DayTime) => string;
   /** The tasks that follow this prayer in the day plan, or the plain line when there are none. */
   prayerBody: (tasks: TaskId[]) => string;
 }
@@ -123,12 +167,52 @@ export async function applyReminders(settings: ReminderSettings, texts: Reminder
     await Notifications.cancelAllScheduledNotificationsAsync();
     const prayer = await loadPrayerState();
     const prayersOn = !!prayer.place && PRAYERS.some((name) => prayer.notify[name]);
-    const anyOn = prayersOn || Object.values(settings).some((item) => item.enabled);
+    const pinnedOn = !!prayer.place && prayer.pinned;
+    const anyOn = prayersOn || pinnedOn || Object.values(settings).some((item) => item.enabled);
+    await clearTimesLines();
     if (!anyOn) return;
 
     const permission = await Notifications.getPermissionsAsync();
     if (!permission.granted) return;
-    await ensureChannel(texts.channel);
+    await ensureChannel(texts.channel, { prayer: texts.prayerChannel, times: texts.timesChannel });
+
+    // Today's times in the shade, and each next day's at a few minutes past midnight.
+    if (pinnedOn && prayer.place) {
+      const place = prayer.place;
+      const now = new Date();
+      for (let ahead = 0; ahead < PRAYER_DAYS_AHEAD; ahead += 1) {
+        const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + ahead, 12);
+        const times = dayTimes(place, day, prayer.settings);
+        const content = {
+          title: texts.timesTitle(place.name),
+          body: DAY_TIMES.map((name) => `${texts.dayTimeName(name)} ${hhmm(times[name])}`).join(
+            ' · ',
+          ),
+          data: { screen: 'prayer' } satisfies ReminderTarget,
+          sticky: true,
+          autoDismiss: false,
+        };
+        const identifier = `${TIMES_PREFIX}${dateKey(day)}`;
+        if (ahead === 0) {
+          await Notifications.scheduleNotificationAsync({
+            identifier,
+            content,
+            trigger: { channelId: TIMES_CHANNEL_ID },
+          });
+        } else {
+          const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, 5);
+          await Notifications.scheduleNotificationAsync({
+            identifier,
+            content,
+            trigger: {
+              type: Notifications.SchedulableTriggerInputTypes.DATE,
+              date: at,
+              channelId: TIMES_CHANNEL_ID,
+            },
+          });
+        }
+      }
+    }
 
     const daily: Exclude<ReminderId, 'hadith'>[] = ['morning', 'evening', 'hifz'];
     for (const id of daily) {
@@ -162,14 +246,14 @@ export async function applyReminders(settings: ReminderSettings, texts: Reminder
           const data: ReminderTarget = { screen: 'prayer' };
           await Notifications.scheduleNotificationAsync({
             content: {
-              title: texts.prayerTitle(name),
+              title: texts.prayerTitle(name, hhmm(times[name])),
               body: texts.prayerBody(tasksAfter(name)),
               data,
             },
             trigger: {
               type: Notifications.SchedulableTriggerInputTypes.DATE,
               date: times[name],
-              channelId: CHANNEL_ID,
+              channelId: PRAYER_CHANNEL_ID,
             },
           });
         }

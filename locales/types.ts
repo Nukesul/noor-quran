@@ -39,6 +39,7 @@ export interface AppStrings {
   'sky.forbiddenSource': string;
   'day.now': string;
   'day.today': string;
+  'day.free': string;
   'day.streak': string;
   'day.doneOf': string;
   'day.nowAfter': string;
@@ -94,6 +95,16 @@ export interface AppStrings {
   'prayer.notifyDenied': string;
   'prayer.bellA11y': string;
   'prayer.notifyBody': string;
+  'prayer.notifyTitle': string;
+  'prayer.channel': string;
+  'prayer.timesChannel': string;
+  'prayer.timesTitle': string;
+  'prayer.timesTitlePlace': string;
+  'prayer.pinned': string;
+  'prayer.pinnedHint': string;
+  'prayer.alarm': string;
+  'prayer.alarmHint': string;
+  'prayer.alarmFailed': string;
   'prayer.asrTitle': string;
   'prayer.asrHanafi': string;
   'prayer.asrStandard': string;

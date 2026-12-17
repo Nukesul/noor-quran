@@ -40,7 +40,11 @@ export interface Recitation {
  * over when repeat is on. The screen stays awake while it plays, so listening
  * along does not mean tapping the phone every thirty seconds.
  */
-export function useRecitation(surahNumber: number, versesCount: number): Recitation {
+/**
+ * `title` names the surah on the lock screen and in the media notification,
+ * which also keeps Android playing when the app is in the background.
+ */
+export function useRecitation(surahNumber: number, versesCount: number, title = ''): Recitation {
   const player = useAudioPlayer(null, { updateInterval: 250 });
   const status = useAudioPlayerStatus(player);
 
@@ -61,8 +65,29 @@ export function useRecitation(surahNumber: number, versesCount: number): Recitat
   }, []);
 
   useEffect(() => {
-    void setAudioModeAsync({ playsInSilentMode: true }).catch(() => undefined);
+    // Keep reciting with the screen off or another app open, like any audio player.
+    void setAudioModeAsync({
+      playsInSilentMode: true,
+      shouldPlayInBackground: true,
+      interruptionMode: 'doNotMix',
+    }).catch(() => undefined);
   }, []);
+
+  // Lock-screen controls: on Android they are what keeps playback alive past
+  // ~3 minutes in the background. Shown while reciting, cleared when stopped.
+  useEffect(() => {
+    try {
+      if (wantsPlayState && ayah !== null)
+        player.setActiveForLockScreen(true, {
+          title: title ? `${title} · ${ayah}` : String(ayah),
+          artist: 'Mishary Alafasy',
+          albumTitle: 'Noor Quran',
+        });
+      else player.setActiveForLockScreen(false);
+    } catch {
+      // Older players without lock-screen support still play in the foreground.
+    }
+  }, [player, wantsPlayState, ayah, title]);
 
   // Load the current ayah from the current source.
   useEffect(() => {

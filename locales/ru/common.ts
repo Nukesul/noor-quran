@@ -23,6 +23,7 @@ export const ru: LanguagePack = {
     'sky.forbiddenSource': 'Источник: Сахих Муслим, № 1929',
     'day.now': 'Сейчас',
     'day.today': 'Сегодня',
+    'day.free': 'После этого намаза дел нет — можно отдохнуть.',
     'day.streak': '{n} дн. подряд',
     'day.doneOf': 'сделано {done} из {total}',
     'day.nowAfter': 'Сейчас · после намаза {name}',
@@ -81,6 +82,19 @@ export const ru: LanguagePack = {
     'prayer.notifyDenied': 'Уведомления выключены в настройках телефона',
     'prayer.bellA11y': 'Уведомление: {name}',
     'prayer.notifyBody': 'Время намаза',
+    'prayer.notifyTitle': '{name} · {time}',
+    'prayer.channel': 'Время намаза',
+    'prayer.timesChannel': 'Времена намаза в шторке',
+    'prayer.timesTitle': 'Времена намаза сегодня',
+    'prayer.timesTitlePlace': 'Намаз сегодня · {place}',
+    'prayer.pinned': 'Времена намаза всегда в шторке',
+    'prayer.pinnedHint':
+      'Как строка состояния: видно, не открывая приложение. Если смахнуть — вернётся завтра или при следующем открытии.',
+    'prayer.alarm': 'Будильник',
+    'prayer.alarmHint':
+      'Откроются «Часы» с этим временем — будильник звонит даже в беззвучном режиме. Время намаза каждый день сдвигается на минуту-две, поэтому раз в неделю ставь заново.',
+    'prayer.alarmFailed':
+      'На этом телефоне не открылись «Часы». Поставь будильник вручную на {time}.',
     'prayer.asrTitle': 'Время Асра',
     'prayer.asrHanafi': 'Ханафитский',
     'prayer.asrStandard': 'Стандартный',

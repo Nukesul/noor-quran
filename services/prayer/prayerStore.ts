@@ -20,6 +20,8 @@ export interface PrayerState {
   settings: PrayerSettings;
   /** Prayers with a notification at their time. All off until turned on. */
   notify: Record<PrayerName, boolean>;
+  /** Today's times kept in the notification shade, like a status line. On by default. */
+  pinned: boolean;
 }
 
 const KEY = 'noorquran.prayer.v1';
@@ -28,6 +30,7 @@ export const EMPTY_PRAYER_STATE: PrayerState = {
   place: null,
   settings: DEFAULT_PRAYER_SETTINGS,
   notify: OFF,
+  pinned: true,
 };
 
 let current: PrayerState | null = null;
@@ -48,7 +51,7 @@ function sanitize(raw: Partial<PrayerState> | null): PrayerState {
   const asr = raw?.settings?.asr === 'standard' ? 'standard' : 'hanafi';
   const notify = { ...OFF };
   for (const name of PRAYERS) notify[name] = raw?.notify?.[name] === true;
-  return { place, settings: { method, asr }, notify };
+  return { place, settings: { method, asr }, notify, pinned: raw?.pinned !== false };
 }
 
 let loading: Promise<PrayerState> | null = null;

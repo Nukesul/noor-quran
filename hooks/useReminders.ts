@@ -39,7 +39,13 @@ export function useReminderTexts(): ReminderTexts {
             : t('notify.hifzBody'),
       hadithFallback: t('notify.hadithFallback'),
       language: language === 'en' ? 'eng' : 'rus',
-      prayerTitle: (name) => t(`prayer.${name}` as const),
+      prayerTitle: (name, time) =>
+        t('prayer.notifyTitle', { name: t(`prayer.${name}` as const), time }),
+      prayerChannel: t('prayer.channel'),
+      timesChannel: t('prayer.timesChannel'),
+      timesTitle: (place) =>
+        place ? t('prayer.timesTitlePlace', { place }) : t('prayer.timesTitle'),
+      dayTimeName: (name) => t(`prayer.${name}` as const),
       prayerBody: (tasks) =>
         tasks.length === 0
           ? t('prayer.notifyBody')

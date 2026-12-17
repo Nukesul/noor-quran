@@ -123,7 +123,11 @@ export function ReaderScreen({
 
   // Bundled, so the count is known before the text has loaded.
   const versesCount = SURAH_INDEX[surahNumber - 1]?.versesCount ?? 1;
-  const recitation = useRecitation(surahNumber, versesCount);
+  const recitation = useRecitation(
+    surahNumber,
+    versesCount,
+    surahName(SURAH_INDEX[surahNumber - 1]),
+  );
   const [isPanelCollapsed, setIsPanelCollapsed] = useState(false);
   const [menuVerse, setMenuVerse] = useState<Verse | null>(null);
 

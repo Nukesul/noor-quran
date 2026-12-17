@@ -2,13 +2,16 @@ import Feather from '@expo/vector-icons/Feather';
 import { useState } from 'react';
 import {
   ActivityIndicator,
+  Linking,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
-  useWindowDimensions,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -94,6 +97,32 @@ export function PrayerScreen({
     }
     updatePrayerState((value) => ({ ...value, notify: { ...value.notify, [name]: on } }));
     reschedule();
+  };
+
+  const togglePinned = async () => {
+    if (!state) return;
+    const on = !state.pinned;
+    if (on && !(await askNotificationPermission(t('reminders.title')))) {
+      setMessage(t('prayer.notifyDenied'));
+      return;
+    }
+    updatePrayerState((value) => ({ ...value, pinned: on }));
+    reschedule();
+  };
+
+  /** Opens the phone's Clock with the time filled in: its alarm rings even on silent. */
+  const setAlarm = async (name: PrayerName, at: Date) => {
+    try {
+      await Linking.sendIntent('android.intent.action.SET_ALARM', [
+        { key: 'android.intent.extra.alarm.HOUR', value: at.getHours() },
+        { key: 'android.intent.extra.alarm.MINUTES', value: at.getMinutes() },
+        { key: 'android.intent.extra.alarm.MESSAGE', value: t(`prayer.${name}`) },
+        { key: 'android.intent.extra.alarm.SKIP_UI', value: false },
+      ]);
+      setMessage(t('prayer.alarmHint'));
+    } catch {
+      setMessage(t('prayer.alarmFailed', { time: clock(at) }));
+    }
   };
 
   const place = state?.place ?? null;
@@ -199,6 +228,17 @@ export function PrayerScreen({
                       ? `${clock(times[name])} – ${clock(windows[name as PrayerName].end)}`
                       : clock(times[name])}
                   </Text>
+                  {Platform.OS === 'android' && isPrayer && (
+                    <Pressable
+                      onPress={() => void setAlarm(name as PrayerName, times[name])}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${t('prayer.alarm')}: ${t(`prayer.${name}`)}`}
+                      hitSlop={8}
+                      style={styles.bell}
+                    >
+                      <Feather name="clock" size={18} color={colors.textSecondary} />
+                    </Pressable>
+                  )}
                   {remindersSupported && isPrayer ? (
                     <Pressable
                       onPress={() => toggleBell(name as PrayerName)}
@@ -233,6 +273,33 @@ export function PrayerScreen({
               );
             })}
           </View>
+        )}
+
+        {remindersSupported && place && (
+          <Pressable
+            onPress={() => void togglePinned()}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: !!state?.pinned }}
+            style={({ pressed }) => [
+              styles.pinned,
+              { backgroundColor: colors.surface },
+              pressed && styles.pressed,
+            ]}
+          >
+            <View style={styles.guideText}>
+              <Text style={[styles.pinnedTitle, { color: colors.textPrimary }]}>
+                {t('prayer.pinned')}
+              </Text>
+              <Text style={[styles.note, { color: colors.textSecondary, marginTop: 0 }]}>
+                {t('prayer.pinnedHint')}
+              </Text>
+            </View>
+            <Switch
+              value={!!state?.pinned}
+              onValueChange={() => void togglePinned()}
+              trackColor={{ true: colors.accent, false: colors.divider }}
+            />
+          </Pressable>
         )}
 
         <Pressable
@@ -450,6 +517,15 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
   },
   guideText: { flex: 1, rowGap: 2 },
+  pinned: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: spacing.md,
+    borderRadius: 20,
+    padding: spacing.md,
+    marginTop: spacing.lg,
+  },
+  pinnedTitle: { fontSize: 16, fontWeight: '600' },
   guideTitle: { fontFamily: SERIF_FONT, fontSize: 19 },
   action: {
     flexDirection: 'row',

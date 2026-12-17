@@ -16,6 +16,7 @@ import { useTranslation } from '../../locales';
 import { locate } from '../../services/prayer/location';
 import { updatePrayerState, useNow, usePrayerState } from '../../services/prayer/prayerStore';
 import {
+  DAY_TIMES,
   dayTimes,
   momentStatus,
   nextPrayer,
@@ -25,8 +26,10 @@ import { skyPhase, type SkyPhase } from '../../services/prayer/sky';
 import { SERIF_FONT, spacing } from '../../theme';
 import { clock, countdown } from './format';
 
-/** Height under the status bar: brand row, the next prayer, a strip of hills. */
+/** Height under the status bar: brand row, the next prayer, today's times, a strip of hills. */
 const HEIGHT = 236;
+/** Extra room for the row of today's times once a city is known. */
+const STRIP = 50;
 /** The small dome on the right where the sun or moon travels. */
 const DOME_W = 116;
 const DOME_H = 66;
@@ -81,6 +84,8 @@ export function SkyHeader({ onOpen, actions }: SkyHeaderProps) {
 
   const place = state?.place ?? null;
   const times = place && state ? dayTimes(place, now, state.settings) : clockTimes(now);
+  const height = HEIGHT + (place ? STRIP : 0);
+  const nextName = place && state ? nextPrayer(place, now, state.settings).name : null;
   const sky = skyPhase(times, now);
   const c = SKY[sky.phase];
 
@@ -93,9 +98,9 @@ export function SkyHeader({ onOpen, actions }: SkyHeaderProps) {
   const bodyX = domeCx + domeR * Math.cos(angle);
   const bodyY = domeCy + domeR * Math.sin(angle);
   const dome = `M${domeCx - domeR} ${domeCy} A${domeR} ${domeR} 0 0 1 ${domeCx + domeR} ${domeCy}`;
-  const base = HEIGHT - 30;
-  const far = `M0 ${base + 6} C${width * 0.2} ${base - 14} ${width * 0.32} ${base + 4} ${width * 0.5} ${base - 6} S${width * 0.82} ${base - 2} ${width} ${base - 10} L${width} ${HEIGHT} L0 ${HEIGHT} Z`;
-  const near = `M0 ${base + 26} C${width * 0.25} ${base + 12} ${width * 0.42} ${base + 26} ${width * 0.62} ${base + 18} S${width * 0.9} ${base + 22} ${width} ${base + 16} L${width} ${HEIGHT} L0 ${HEIGHT} Z`;
+  const base = height - 30;
+  const far = `M0 ${base + 6} C${width * 0.2} ${base - 14} ${width * 0.32} ${base + 4} ${width * 0.5} ${base - 6} S${width * 0.82} ${base - 2} ${width} ${base - 10} L${width} ${height} L0 ${height} Z`;
+  const near = `M0 ${base + 26} C${width * 0.25} ${base + 12} ${width * 0.42} ${base + 26} ${width * 0.62} ${base + 18} S${width * 0.9} ${base + 22} ${width} ${base + 16} L${width} ${height} L0 ${height} Z`;
 
   const find = async () => {
     setBusy(true);
@@ -114,8 +119,9 @@ export function SkyHeader({ onOpen, actions }: SkyHeaderProps) {
   if (place && state) {
     const status = momentStatus(place, now, state.settings);
     const next = nextPrayer(place, now, state.settings);
-    title = `${t(`prayer.${next.name}`)} ${clock(next.at)}`;
-    line = countdown(now, next.at, t);
+    // The name alone is big; its time is already gold in the row below.
+    title = t(`prayer.${next.name}`);
+    line = `${clock(next.at)} · ${countdown(now, next.at, t)}`;
     if (status.kind === 'forbidden') {
       label = (
         <View style={styles.forbidden}>
@@ -140,11 +146,11 @@ export function SkyHeader({ onOpen, actions }: SkyHeaderProps) {
     <View
       style={[
         styles.wrap,
-        { backgroundColor: c.sky, height: HEIGHT + insets.top, paddingTop: insets.top },
+        { backgroundColor: c.sky, height: height + insets.top, paddingTop: insets.top },
       ]}
     >
-      <Svg width={width} height={HEIGHT} style={[StyleSheet.absoluteFill, { top: insets.top }]}>
-        <Rect x={0} y={0} width={width} height={HEIGHT} fill={c.sky} />
+      <Svg width={width} height={height} style={[StyleSheet.absoluteFill, { top: insets.top }]}>
+        <Rect x={0} y={0} width={width} height={height} fill={c.sky} />
         <Path d={far} fill={c.far} />
         <Path d={near} fill={c.near} />
       </Svg>
@@ -154,14 +160,19 @@ export function SkyHeader({ onOpen, actions }: SkyHeaderProps) {
         {actions(c.ink)}
       </View>
 
+      {place && (
+        <Pressable onPress={onOpen} accessibilityRole="button" style={styles.status}>
+          <Text style={[styles.place, { color: c.ink }]} numberOfLines={1}>
+            {place.name}
+          </Text>
+          {label}
+        </Pressable>
+      )}
+
       <View style={styles.body}>
         <Pressable onPress={onOpen} accessibilityRole="button" style={styles.text}>
           {place ? (
             <>
-              <Text style={[styles.place, { color: c.ink }]} numberOfLines={1}>
-                {place.name}
-              </Text>
-              {label}
               <Text style={[styles.title, { color: c.ink }]} numberOfLines={1} adjustsFontSizeToFit>
                 {title}
               </Text>
@@ -193,6 +204,33 @@ export function SkyHeader({ onOpen, actions }: SkyHeaderProps) {
           {sky.body === 'moon' && <Circle cx={bodyX + 4} cy={bodyY - 3} r={8} fill={c.sky} />}
         </Svg>
       </View>
+      {place && state && (
+        // Today's six times in one row, the next prayer in gold: readable at a glance.
+        <Pressable
+          onPress={onOpen}
+          accessibilityRole="button"
+          style={[styles.strip, { backgroundColor: `${c.ink}1A` }]}
+        >
+          {DAY_TIMES.map((name) => {
+            const next = name === nextName;
+            return (
+              <View key={name} style={[styles.cell, next && styles.cellNext]}>
+                <Text
+                  style={[styles.cellName, { color: next ? '#2B2317' : c.ink }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  {t(`prayer.${name}`)}
+                </Text>
+                <Text style={[styles.cellTime, { color: next ? '#2B2317' : c.ink }]}>
+                  {clock(times[name])}
+                </Text>
+              </View>
+            );
+          })}
+        </Pressable>
+      )}
+
       {!place && (
         <View style={styles.findRow}>
           <Pressable
@@ -238,6 +276,24 @@ const styles = StyleSheet.create({
     columnGap: spacing.sm,
   },
   text: { flex: 1, rowGap: 2 },
+  status: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, rowGap: 2 },
+  strip: {
+    flexDirection: 'row',
+    marginHorizontal: spacing.md,
+    marginTop: spacing.sm,
+    borderRadius: 16,
+    padding: 4,
+  },
+  cell: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 6,
+    paddingHorizontal: 1,
+    borderRadius: 12,
+  },
+  cellNext: { backgroundColor: '#E3BC6A' },
+  cellName: { fontSize: 10.5, fontWeight: '600', opacity: 0.9 },
+  cellTime: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   dome: { marginBottom: 6 },
   place: { fontSize: 13, opacity: 0.8 },
   label: { fontSize: 14, fontWeight: '600', opacity: 0.9 },
