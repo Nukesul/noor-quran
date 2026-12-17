@@ -1,14 +1,29 @@
-import Svg, { Circle, Line, Polyline } from 'react-native-svg';
+import Svg, { Circle, Line, Polygon, Polyline } from 'react-native-svg';
 
-import { FIGURES, GROUND, HEAD_R, WIDTH, type Pose } from '../../services/prayerGuide/poses';
+import {
+  FIGURES,
+  FIGURES_WOMEN,
+  GROUND,
+  HEAD_R,
+  WIDTH,
+  type Pose,
+} from '../../services/prayerGuide/poses';
 import { useColors } from '../../theme';
 
 const points = (list: [number, number][]) => list.map((point) => point.join(',')).join(' ');
 
 /** A faceless figure in one position of the prayer, facing the qibla on the left. */
-export function PoseFigure({ pose, height = 180 }: { pose: Pose; height?: number }) {
+export function PoseFigure({
+  pose,
+  height = 180,
+  women = false,
+}: {
+  pose: Pose;
+  height?: number;
+  women?: boolean;
+}) {
   const colors = useColors();
-  const figure = FIGURES[pose];
+  const figure = (women ? FIGURES_WOMEN : FIGURES)[pose];
   const [hx, hy] = figure.head;
   const stroke = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
@@ -23,6 +38,15 @@ export function PoseFigure({ pose, height = 180 }: { pose: Pose; height?: number
         strokeWidth={3}
         strokeLinecap="round"
       />
+      {figure.robe && (
+        <Polygon
+          points={points(figure.robe)}
+          fill={colors.textPrimary}
+          stroke={colors.textPrimary}
+          strokeWidth={6}
+          strokeLinejoin="round"
+        />
+      )}
       <Polyline
         points={points(figure.legs)}
         stroke={colors.textPrimary}

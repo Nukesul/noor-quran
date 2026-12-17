@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
 import type { HadithCollection } from '../../constants/hadithCollections';
-import { STEP_TEXT } from '../../constants/prayerGuide/content';
+import { STEP_HOW_WOMEN, STEP_TEXT } from '../../constants/prayerGuide/content';
 import { useTranslation } from '../../locales';
 import { prayerSteps, type PrayerKind } from '../../services/prayerGuide/steps';
 import { SERIF_FONT, screenPadding, spacing, useColors } from '../../theme';
@@ -21,6 +21,7 @@ export function GuidedPrayerScreen({
   title,
   kind,
   rakats,
+  women = false,
   onBack,
   onOpenHadith,
   onOpenReader,
@@ -28,6 +29,7 @@ export function GuidedPrayerScreen({
   title: string;
   kind: PrayerKind;
   rakats: number;
+  women?: boolean;
   onBack: () => void;
   onOpenHadith: (collection: HadithCollection['id'], book: number, number: number) => void;
   onOpenReader: (surah: number, ayah: number) => void;
@@ -43,7 +45,9 @@ export function GuidedPrayerScreen({
   // A new step starts quiet.
   useEffect(() => stop, [index, stop]);
 
-  const text = STEP_TEXT[step.id === 'qiyam' && step.rakat > 1 ? 'qiyamNext' : step.id];
+  const textId = step.id === 'qiyam' && step.rakat > 1 ? 'qiyamNext' : step.id;
+  const text = STEP_TEXT[textId];
+  const how = (women && STEP_HOW_WOMEN[textId]) || text.how;
   const last = index === steps.length - 1;
 
   return (
@@ -72,11 +76,11 @@ export function GuidedPrayerScreen({
         </View>
 
         <View style={[styles.stage, { backgroundColor: colors.surface }]}>
-          <PoseFigure pose={step.pose} height={190} />
+          <PoseFigure pose={step.pose} height={190} women={women} />
         </View>
 
         <Text style={[styles.title, { color: colors.textPrimary }]}>{text.title[language]}</Text>
-        <Text style={[styles.how, { color: colors.textPrimary }]}>{text.how[language]}</Text>
+        <Text style={[styles.how, { color: colors.textPrimary }]}>{how[language]}</Text>
 
         <View style={styles.says}>
           {step.say.map((say) => (

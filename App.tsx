@@ -413,6 +413,7 @@ function AppContent() {
             title={screen.title}
             kind={screen.kind}
             rakats={screen.rakats}
+            women={screen.women}
             onBack={back}
             onOpenHadith={(collection, book, number) =>
               openHadithAt(screen, collection, book, number)

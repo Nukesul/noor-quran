@@ -1,10 +1,18 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Feather from '@expo/vector-icons/Feather';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
-import { BREAKS_PRAYER, GUIDE_NOTE, SAHW, WITR, WUDU } from '../../constants/prayerGuide/content';
+import {
+  BREAKS_PRAYER,
+  GUIDE_NOTE,
+  SAHW,
+  WITR,
+  WOMEN_NOTES,
+  WUDU,
+} from '../../constants/prayerGuide/content';
 import { useTranslation } from '../../locales';
 import type { Pose } from '../../services/prayerGuide/poses';
 import { PRAYER_PLANS, type PrayerKind, type PrayerPart } from '../../services/prayerGuide/steps';
@@ -15,9 +23,11 @@ export interface GuidedRequest {
   kind: PrayerKind;
   rakats: number;
   title: string;
+  women: boolean;
 }
 
 const STRIP: Pose[] = ['takbir', 'fold', 'ruku', 'sajda', 'sit'];
+const WHO_KEY = 'noorquran.guideWho.v1';
 
 /** How to pray, in the Hanafi school: the order, the rakats of each prayer, wudu, witr, mistakes. */
 export function PrayerGuideScreen({
@@ -30,6 +40,16 @@ export function PrayerGuideScreen({
   const { t, language } = useTranslation();
   const colors = useColors();
   const partLabel = (part: PrayerPart) => `${part.rakats} ${t(`guide.part.${part.kind}`)}`;
+  const [women, setWomen] = useState(false);
+  useEffect(() => {
+    AsyncStorage.getItem(WHO_KEY)
+      .then((value) => setWomen(value === 'women'))
+      .catch(() => undefined);
+  }, []);
+  const choose = (value: boolean) => {
+    setWomen(value);
+    void AsyncStorage.setItem(WHO_KEY, value ? 'women' : 'men').catch(() => undefined);
+  };
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -37,12 +57,33 @@ export function PrayerGuideScreen({
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={[styles.title, { color: colors.textPrimary }]}>{t('guide.title')}</Text>
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          {t('guide.subtitle')}
+          {women ? t('guide.subtitleWomen') : t('guide.subtitle')}
         </Text>
+        <View style={[styles.switch, { backgroundColor: colors.surface }]}>
+          {[false, true].map((value) => (
+            <Pressable
+              key={String(value)}
+              onPress={() => choose(value)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: women === value }}
+              style={[styles.switchItem, women === value && { backgroundColor: colors.background }]}
+            >
+              <Text
+                style={[
+                  styles.switchText,
+                  { color: women === value ? colors.textPrimary : colors.textSecondary },
+                ]}
+              >
+                {value ? t('guide.women') : t('guide.men')}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
 
         <Pressable
           onPress={() =>
             onPray({
+              women,
               kind: 'fard',
               rakats: 2,
               title: `${t('prayer.fajr')} · ${t('guide.example')}`,
@@ -57,7 +98,7 @@ export function PrayerGuideScreen({
         >
           <View style={styles.strip}>
             {STRIP.map((pose) => (
-              <PoseFigure key={pose} pose={pose} height={64} />
+              <PoseFigure key={pose} pose={pose} height={64} women={women} />
             ))}
           </View>
           <Text style={[styles.heroTitle, { color: colors.textPrimary }]}>
@@ -89,6 +130,7 @@ export function PrayerGuideScreen({
                     key={index}
                     onPress={() =>
                       onPray({
+                        women,
                         kind: part.kind,
                         rakats: part.rakats,
                         title: `${t(`prayer.${plan.prayer}`)} · ${partLabel(part)}`,
@@ -120,6 +162,14 @@ export function PrayerGuideScreen({
         ))}
         <Text style={[styles.note, { color: colors.textSecondary }]}>{t('guide.legend')}</Text>
 
+        {women && (
+          <Fold title={WOMEN_NOTES.title[language]} defaultOpen>
+            {WOMEN_NOTES.items.map((item, index) => (
+              <Bullet key={index}>{item[language]}</Bullet>
+            ))}
+          </Fold>
+        )}
+
         <Fold title={WUDU.title[language]} defaultOpen>
           {WUDU.steps.map((step, index) => (
             <View key={index} style={styles.numbered}>
@@ -143,7 +193,7 @@ export function PrayerGuideScreen({
           <Text style={[styles.body, { color: colors.textSecondary }]}>{WITR.qunut[language]}</Text>
           <Pressable
             onPress={() =>
-              onPray({ kind: 'witr', rakats: 3, title: `${t('guide.part.witr')} · 3` })
+              onPray({ kind: 'witr', rakats: 3, title: `${t('guide.part.witr')} · 3`, women })
             }
             accessibilityRole="button"
             style={({ pressed }) => [
@@ -232,7 +282,16 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xl * 2 },
   title: { fontFamily: SERIF_FONT, fontSize: 32, marginTop: spacing.sm },
-  subtitle: { fontSize: 15, marginTop: 4, marginBottom: spacing.lg },
+  subtitle: { fontSize: 15, marginTop: 4, marginBottom: spacing.md },
+  switch: { flexDirection: 'row', borderRadius: 14, padding: 4, marginBottom: spacing.lg },
+  switchItem: {
+    flex: 1,
+    minHeight: 40,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  switchText: { fontSize: 15, fontWeight: '600' },
   hero: { borderRadius: 22, padding: spacing.lg, rowGap: spacing.sm },
   strip: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
   heroTitle: { fontFamily: SERIF_FONT, fontSize: 24, marginTop: spacing.sm },

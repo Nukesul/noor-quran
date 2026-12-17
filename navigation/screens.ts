@@ -43,7 +43,14 @@ export type Screen =
   | { name: 'prayer'; back: Screen }
   /** How to pray (Hanafi): sections, and praying along step by step. */
   | { name: 'prayerGuide'; back: Screen }
-  | { name: 'guidedPrayer'; kind: PrayerKind; rakats: number; title: string; back: Screen }
+  | {
+      name: 'guidedPrayer';
+      kind: PrayerKind;
+      rakats: number;
+      title: string;
+      women: boolean;
+      back: Screen;
+    }
   | { name: 'lesson'; lessonId: string; key: number; back: Screen }
   | { name: 'addText'; draft?: MemoTextDraft; editing?: MemoText; back: Screen }
   | {

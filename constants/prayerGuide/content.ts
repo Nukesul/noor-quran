@@ -297,7 +297,80 @@ export const WITR: { title: L; text: L; qunut: L } = {
 };
 
 export const GUIDE_NOTE: L = {
-  ru: 'Порядок — по ханафитскому мазхабу, по книге «Нур аль-Изах» (аш-Шурунбуляли). Слова намаза — дословно из хадисов, номер указан под каждым. Здесь показан намаз мужчины; у женщин есть отличия. Покажи эту страницу имаму своей мечети и уточни, если что-то не так.',
-  ky: 'Тартиби — ханафий мазхабы боюнча, «Нур аль-Изах» (аш-Шурунбуляли) китебине ылайык. Намаздагы сөздөр — хадистерден сөзмө-сөз, ар биринин астында номери бар. Бул жерде эркектин намазы көрсөтүлгөн; аялдарда айырмачылыктар бар. Бул баракты мечитиңдин имамына көрсөтүп, тактап ал.',
-  en: 'The order follows the Hanafi school, after «Nur al-Idah» (ash-Shurunbulali). The words of the prayer are verbatim from hadith, each with its number. This is the men’s prayer; women’s differs in places. Show this page to the imam of your mosque and check anything unclear.',
+  ru: 'Порядок — по ханафитскому мазхабу, по книге «Нур аль-Изах» (аш-Шурунбуляли). Слова намаза — дословно из хадисов, номер указан под каждым. Где намаз женщины отличается, это показано при выборе «Женщина». Покажи эту страницу имаму своей мечети и уточни, если что-то не так.',
+  ky: 'Тартиби — ханафий мазхабы боюнча, «Нур аль-Изах» (аш-Шурунбуляли) китебине ылайык. Намаздагы сөздөр — хадистерден сөзмө-сөз, ар биринин астында номери бар. Аялдын намазы айырмаланган жерлер «Аял» тандалганда көрсөтүлөт. Бул баракты мечитиңдин имамына көрсөтүп, тактап ал.',
+  en: 'The order follows the Hanafi school, after «Nur al-Idah» (ash-Shurunbulali). The words of the prayer are verbatim from hadith, each with its number. Where the women’s prayer differs, choose “Women” to see it. Show this page to the imam of your mosque and check anything unclear.',
+};
+
+/**
+ * Where a woman's prayer differs (Hanafi school, after «Нур аль-Изах» and
+ * «Мараки аль-Фалах»): only the steps listed here; the rest is the same.
+ */
+export const STEP_HOW_WOMEN: Partial<Record<StepId | 'qiyamNext', L>> = {
+  takbir: {
+    ru: 'Подними руки до уровня плеч — не до ушей, можно не вынимая из рукавов — и скажи «Аллаху акбар». С этого момента ты в намазе.',
+    ky: 'Колуңду ийиниңе чейин көтөр — кулагыңа чейин эмес, жеңиңден чыгарбасаң да болот — жана «Аллаху акбар» де. Ушул учурдан тартып намаздасың.',
+    en: 'Raise your hands to the shoulders — not the ears, they may stay in the sleeves — and say “Allahu akbar”. From now on you are in the prayer.',
+  },
+  qiyam: {
+    ru: 'Положи правую ладонь на левую на груди, не обхватывая запястье. Смотри на место сажды. Всё ниже читай про себя.',
+    ky: 'Оң алаканыңды сол алаканыңдын үстүнө төшүңө кой, билекти кармабай. Сажда кыла турган жерди кара. Төмөнкүлөрдү ичиңден оку.',
+    en: 'Place the right palm over the left on the chest, without holding the wrist. Look at the place of prostration. Recite all of the below silently.',
+  },
+  qiyamNext: {
+    ru: 'Со словами «Аллаху акбар» встань и снова сложи руки на груди, как в первом ракаате. Читай про себя.',
+    ky: '«Аллаху акбар» деп туруп, колуңду биринчи ракааттагыдай кайра төшүңө кой. Ичиңден оку.',
+    en: 'Rise with “Allahu akbar” and fold your hands on the chest again, as in the first rakat. Recite silently.',
+  },
+  qunutTakbir: {
+    ru: 'После суры третьего ракаата подними руки до плеч и скажи «Аллаху акбар».',
+    ky: 'Үчүнчү ракааттагы сүрөдөн кийин колуңду ийиниңе чейин көтөрүп, «Аллаху акбар» де.',
+    en: 'After the surah of the third rakat, raise your hands to the shoulders and say “Allahu akbar”.',
+  },
+  ruku: {
+    ru: 'Со словами «Аллаху акбар» наклонись чуть меньше, чем мужчины: так, чтобы ладони легли на колени. Пальцы сомкнуты, локти прижаты к телу.',
+    ky: '«Аллаху акбар» деп эркектерден бир аз азыраак эңкей: алаканың тизеңе жеткидей. Манжалар жабык, чыканактар денеге жабышкан.',
+    en: 'Bow with “Allahu akbar” a little less than men: enough for the palms to rest on the knees. Fingers together, elbows close to the body.',
+  },
+  sajda: {
+    ru: 'Со словами «Аллаху акбар» опустись собранно: живот прижат к бёдрам, предплечья лежат на полу и прижаты к телу, лоб и нос на полу.',
+    ky: '«Аллаху акбар» деп жыйнакы түш: ичиң санга жабышкан, билегиң жерде жатып денеге жабышкан, маңдайың менен мурунуң жерде.',
+    en: 'Go down with “Allahu akbar”, gathered: belly to the thighs, forearms on the floor close to the body, forehead and nose on the floor.',
+  },
+  jalsa: {
+    ru: 'Со словами «Аллаху акбар» сядь на пол, выведя обе ступни вправо (таваррук), руки на бёдрах, пальцы сомкнуты. Посиди мгновение.',
+    ky: '«Аллаху акбар» деп эки бутуңду оң жакка чыгарып жерге отур (таваррук), колуң санда, манжалар жабык. Бир аз отур.',
+    en: 'Sit up with “Allahu akbar” on the floor with both feet out to the right (tawarruk), hands on the thighs, fingers together. Pause a moment.',
+  },
+  qada: {
+    ru: 'Сядь так же, выведя ступни вправо. Прочитай только ат-тахият и вставай со словами «Аллаху акбар» на следующий ракаат.',
+    ky: 'Ошондой эле бутуңду оңго чыгарып отур. Аттахиятты гана окуп, «Аллаху акбар» деп кийинки ракаатка тур.',
+    en: 'Sit the same way, feet out to the right. Recite only the tashahhud, then rise with “Allahu akbar” for the next rakat.',
+  },
+  qadaFinal: {
+    ru: 'Сядь так же, выведя ступни вправо. Прочитай ат-тахият, салават и дуа. При «ля иляха» подними указательный палец, при «илля-Ллах» опусти.',
+    ky: 'Ошондой эле бутуңду оңго чыгарып отур. Аттахият, салават жана дубаны оку. «Ля иляха» дегенде сөөмөйүңдү көтөрүп, «илля-Ллах» дегенде түшүр.',
+    en: 'Sit the same way, feet out to the right. Recite the tashahhud, salawat and a dua. Raise the index finger at “la ilaha”, lower it at “illa-Llah”.',
+  },
+};
+
+export const WOMEN_NOTES: { title: L; items: L[] } = {
+  title: { ru: 'Для женщин', ky: 'Аялдар үчүн', en: 'For women' },
+  items: [
+    {
+      ru: 'Всё в намазе читается про себя, вслух — никогда.',
+      ky: 'Намаздагынын баары ичтен окулат, эч качан катуу эмес.',
+      en: 'Everything in the prayer is recited silently, never aloud.',
+    },
+    {
+      ru: 'Тело покрыто целиком, кроме лица, кистей рук и ступней.',
+      ky: 'Бет, кол манжалары жана таман гана ачык, калган дене толук жабык.',
+      en: 'The whole body is covered except the face, hands and feet.',
+    },
+    {
+      ru: 'Во время месячных и послеродового кровотечения женщина не молится, и эти намазы потом не восполняются.',
+      ky: 'Этек кир жана төрөттөн кийинки кан учурунда аял намаз окубайт, бул намаздар кийин толукталбайт.',
+      en: 'During menstruation and post-natal bleeding a woman does not pray, and those prayers are not made up later.',
+    },
+  ],
 };

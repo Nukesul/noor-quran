@@ -116,6 +116,9 @@ export interface AppStrings {
   'guide.title': string;
   'guide.short': string;
   'guide.subtitle': string;
+  'guide.subtitleWomen': string;
+  'guide.men': string;
+  'guide.women': string;
   'guide.entryHint': string;
   'guide.back': string;
   'guide.example': string;
