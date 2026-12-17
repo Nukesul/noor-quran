@@ -75,6 +75,7 @@ export interface AppStrings {
   'prayer.short.isha': string;
   'prayer.next': string;
   'prayer.inHours': string;
+  'prayer.inWholeHours': string;
   'prayer.inMinutes': string;
   'prayer.needCity': string;
   'prayer.locate': string;
@@ -210,6 +211,14 @@ export interface AppStrings {
   'home.tile.bookmarks': string;
   'home.tile.searchTitle': string;
   'home.tile.search': string;
+  'dial.now': string;
+  'dial.h': string;
+  'dial.hm': string;
+  'dial.m': string;
+  'dial.left': string;
+  'dial.window': string;
+  'dial.forbidden': string;
+  'dial.dayNight': string;
   'backup.title': string;
   'backup.last': string;
   'backup.never': string;

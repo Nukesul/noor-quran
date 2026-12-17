@@ -33,7 +33,7 @@ import {
 } from '../../services/prayer/prayerTimes';
 import { remindersSupported } from '../../services/reminders/notifications';
 import { SERIF_FONT, screenPadding, spacing, useColors } from '../../theme';
-import { clock, countdown } from './format';
+import { clock, countdown, duration } from './format';
 import { DayDial } from './DayDial';
 
 /**
@@ -136,6 +136,7 @@ export function PrayerScreen({
             now={now}
             next={next.name}
             center={center}
+            current={status?.kind === 'prayer' ? status.prayer : undefined}
           />
         )}
 
@@ -143,7 +144,25 @@ export function PrayerScreen({
           <View style={[styles.list, { backgroundColor: colors.surface }]}>
             {DAY_TIMES.map((name: DayTime) => {
               const isPrayer = name !== 'sunrise';
-              const active = name === next?.name;
+              const isNow = status?.kind === 'prayer' && status.prayer === name;
+              const active = isNow || (name === next?.name && status?.kind !== 'prayer');
+              const span = isNow && windows ? windows[name as PrayerName] : null;
+              const share = span
+                ? Math.min(
+                    1,
+                    Math.max(
+                      0,
+                      (now.getTime() - span.start.getTime()) /
+                        (span.end.getTime() - span.start.getTime()),
+                    ),
+                  )
+                : 0;
+              const caption =
+                isNow && span
+                  ? t('dial.left', { time: duration(now, span.end, t) })
+                  : name === next?.name
+                    ? countdown(now, next.at, t)
+                    : null;
               return (
                 <View
                   key={name}
@@ -153,15 +172,22 @@ export function PrayerScreen({
                     active && { backgroundColor: colors.background },
                   ]}
                 >
-                  <Text
-                    style={[
-                      styles.timeName,
-                      { color: isPrayer ? colors.textPrimary : colors.textSecondary },
-                      active && { color: colors.accent, fontWeight: '700' },
-                    ]}
-                  >
-                    {t(`prayer.${name}`)}
-                  </Text>
+                  <View style={styles.timeNameBox}>
+                    <Text
+                      style={[
+                        styles.timeName,
+                        { color: isPrayer ? colors.textPrimary : colors.textSecondary },
+                        active && { color: colors.accent, fontWeight: '700' },
+                      ]}
+                    >
+                      {t(`prayer.${name}`)}
+                    </Text>
+                    {caption && (
+                      <Text style={[styles.timeCaption, { color: colors.textSecondary }]}>
+                        {caption}
+                      </Text>
+                    )}
+                  </View>
                   <Text
                     style={[
                       styles.timeValue,
@@ -192,6 +218,16 @@ export function PrayerScreen({
                     </Pressable>
                   ) : (
                     <View style={styles.bell} />
+                  )}
+                  {isNow && (
+                    <View style={[styles.rowTrack, { backgroundColor: colors.divider }]}>
+                      <View
+                        style={[
+                          styles.rowFill,
+                          { backgroundColor: colors.accent, width: `${share * 100}%` },
+                        ]}
+                      />
+                    </View>
                   )}
                 </View>
               );
@@ -378,6 +414,11 @@ export function PrayerScreen({
 }
 
 const styles = StyleSheet.create({
+  timeNameBox: { flex: 1, rowGap: 1 },
+  timeCaption: { fontSize: 12 },
+  // How much of the current prayer's time has passed.
+  rowTrack: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3 },
+  rowFill: { height: 3 },
   container: { flex: 1 },
   content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xl * 2, rowGap: spacing.sm },
   pressed: { opacity: 0.7 },
