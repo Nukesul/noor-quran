@@ -130,3 +130,4 @@ Finish the current phase first.
 - First run: «Ты умеешь читать по-арабски?» card on Home once (noorquran.welcome.v1), beginners go to the course.
 - Screen titles in Source Serif everywhere (typography.surahName); ring arcs thicker with a 44 px touch area.
 - 2026-12-17: study screen in the new style — numbered step pills (done ones ticked), the ayah in a card on Listen, Recall and Say, firmer progress bar, item kind as a pill. Behaviour unchanged.
+- 2026-12-17: new style carried to lessons (firmer progress bar, «Новое» as a pill, serif questions), Dhikr cards, Hadith collections and section headings, Home «now» card, bookmarks, my texts, search topics. Behaviour unchanged; course, adhkar and day-plan web flows pass.

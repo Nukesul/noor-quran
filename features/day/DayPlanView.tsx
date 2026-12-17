@@ -7,7 +7,7 @@ import { useTranslation, type TranslationKey } from '../../locales';
 import { LESSONS } from '../../services/course/content';
 import type { PlanTask, TaskId } from '../../services/day/dayPlan';
 import type { StudyRequest } from '../../services/study/queue';
-import { spacing, useColors } from '../../theme';
+import { spacing, useColors, SERIF_FONT } from '../../theme';
 import { lessonTitle } from '../course/labels';
 import { clock } from '../prayer/format';
 import { ADHKAR_OF, type DayPlanData } from './useDayPlan';
@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     columnGap: spacing.sm,
   },
-  nowTitle: { fontSize: 24, lineHeight: 30, fontWeight: '700', flexShrink: 1 },
+  nowTitle: { fontFamily: SERIF_FONT, fontSize: 24, lineHeight: 30, flexShrink: 1 },
   minutes: { fontSize: 15 },
   nowDetail: { fontSize: 16, lineHeight: 22 },
   start: {

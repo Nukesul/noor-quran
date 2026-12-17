@@ -8,7 +8,7 @@ import { hadithStudyId } from '../../services/study/queue';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useTranslation } from '../../locales';
 import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
-import { spacing, useColors } from '../../theme';
+import { spacing, useColors, SERIF_SEMI } from '../../theme';
 import { ItemStatus } from './ItemStatus';
 
 interface DuaListProps {
@@ -101,6 +101,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   rowText: { flex: 1, rowGap: 3 },
-  title: { fontSize: 17, lineHeight: 23, fontWeight: '600' },
+  title: { fontFamily: SERIF_SEMI, fontSize: 18, lineHeight: 23 },
   meta: { fontSize: 14, lineHeight: 19 },
 });

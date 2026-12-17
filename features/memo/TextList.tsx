@@ -5,7 +5,7 @@ import { useMemoTexts } from '../../hooks/MemoTextsProvider';
 import { useTranslation } from '../../locales';
 import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
 import { textProgressId, type MemoText } from '../../services/memo/texts';
-import { spacing, useColors } from '../../theme';
+import { spacing, useColors, SERIF_SEMI } from '../../theme';
 import { ItemStatus } from './ItemStatus';
 
 interface TextListProps {
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   rowMain: { flex: 1, paddingVertical: spacing.md, rowGap: 3 },
-  title: { fontSize: 17, lineHeight: 23, fontWeight: '600' },
+  title: { fontFamily: SERIF_SEMI, fontSize: 18, lineHeight: 23 },
   meta: { fontSize: 14, lineHeight: 19 },
   edit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

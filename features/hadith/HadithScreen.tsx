@@ -29,7 +29,14 @@ import {
 import { useTranslation } from '../../locales';
 import { hadithMatn, loadHadithBook, type Hadith } from '../../services/hadith/hadithService';
 import { LONG_CHAIN, splitNarration } from '../../services/text/presentation';
-import { ARABIC_FONT, screenPadding, spacing, typography, useColors } from '../../theme';
+import {
+  ARABIC_FONT,
+  SERIF_SEMI,
+  screenPadding,
+  spacing,
+  typography,
+  useColors,
+} from '../../theme';
 
 interface HadithScreenProps {
   collectionId?: HadithCollection['id'];
@@ -522,8 +529,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   rootContent: { paddingTop: spacing.lg },
   sectionLabel: {
-    fontSize: 13,
-    letterSpacing: 0.3,
+    fontFamily: SERIF_SEMI,
+    fontSize: 18,
     marginTop: spacing.md,
     marginBottom: spacing.xs,
   },
@@ -548,7 +555,7 @@ const styles = StyleSheet.create({
   topicText: { fontSize: 15 },
   collection: { borderRadius: 20, padding: spacing.lg, marginBottom: spacing.md, rowGap: 6 },
   collectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  collectionName: { fontSize: 18, lineHeight: 24, fontWeight: '600', flexShrink: 1 },
+  collectionName: { fontFamily: SERIF_SEMI, fontSize: 19, lineHeight: 25, flexShrink: 1 },
   collectionArabic: { fontFamily: ARABIC_FONT, fontSize: 24, lineHeight: 46 },
   meta: { fontSize: 14, lineHeight: 19 },
   footnote: { fontSize: 13, lineHeight: 19, marginTop: spacing.md },

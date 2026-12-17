@@ -6,7 +6,14 @@ import { useScreenEdges } from '../../components/TabBar';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useTranslation } from '../../locales';
 import type { ReadingPosition } from '../../services/quran/readingProgress';
-import { ARABIC_FONT, pressedOpacity, screenPadding, spacing, useColors } from '../../theme';
+import {
+  ARABIC_FONT,
+  pressedOpacity,
+  screenPadding,
+  spacing,
+  useColors,
+  SERIF_SEMI,
+} from '../../theme';
 import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
 import { DayTimeline, NowCard, type DayActions } from '../day/DayPlanView';
 import { WelcomeCard } from './WelcomeCard';
@@ -211,7 +218,7 @@ const styles = StyleSheet.create({
     lineHeight: 52,
     textAlign: 'right',
   },
-  surahName: { fontSize: 18, lineHeight: 24, fontWeight: '600' },
+  surahName: { fontFamily: SERIF_SEMI, fontSize: 18, lineHeight: 24 },
   meta: { fontSize: 15, lineHeight: 21, marginTop: spacing.xs },
   cardFoot: {
     flexDirection: 'row',

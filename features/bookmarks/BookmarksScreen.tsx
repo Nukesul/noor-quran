@@ -6,7 +6,14 @@ import { BackButton } from '../../components/BackButton';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useBookmarks } from '../../hooks/BookmarksProvider';
 import { useTranslation } from '../../locales';
-import { ARABIC_FONT, screenPadding, spacing, typography, useColors } from '../../theme';
+import {
+  ARABIC_FONT,
+  screenPadding,
+  spacing,
+  typography,
+  useColors,
+  SERIF_SEMI,
+} from '../../theme';
 
 interface BookmarksScreenProps {
   onOpen: (surahNumber: number, ayahNumber: number) => void;
@@ -99,7 +106,7 @@ const styles = StyleSheet.create({
     minHeight: 64,
   },
   rowText: { flex: 1 },
-  name: { fontSize: 18, lineHeight: 24, fontWeight: '600' },
+  name: { fontFamily: SERIF_SEMI, fontSize: 18, lineHeight: 24 },
   meta: { fontSize: 14, lineHeight: 20 },
   arabic: { fontFamily: ARABIC_FONT, fontSize: 22, lineHeight: 42 },
   remove: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

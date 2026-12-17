@@ -24,7 +24,7 @@ import {
   type Target,
   type WordRef,
 } from '../../services/course/engine';
-import { ARABIC_FONT, screenPadding, spacing, useColors, SERIF_FONT } from '../../theme';
+import { ARABIC_FONT, SERIF_FONT, screenPadding, spacing, useColors } from '../../theme';
 import { ColoredArabic, type ColorRange } from './ColoredArabic';
 import { COURSE_DATA, courseAyah } from './courseData';
 import { saveLessonResult, useCourseProgress } from './courseStore';
@@ -169,7 +169,11 @@ function Intro({
   return (
     <>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        <Text style={[styles.kicker, { color: colors.textSecondary }]}>{t('course.new')}</Text>
+        <Text
+          style={[styles.kicker, { color: colors.textSecondary, backgroundColor: colors.surface }]}
+        >
+          {t('course.new')}
+        </Text>
         {letter && (
           <Text style={[styles.bigLetter, { color: colors.textPrimary }]}>{letter.char}</Text>
         )}
@@ -246,7 +250,9 @@ function ReadThenHear({
   return (
     <>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        <Text style={[styles.kicker, { color: colors.textSecondary }]}>
+        <Text
+          style={[styles.kicker, { color: colors.textSecondary, backgroundColor: colors.surface }]}
+        >
           {t('course.readYourself')}
         </Text>
         <View style={styles.ayahWords}>
@@ -636,8 +642,8 @@ const styles = StyleSheet.create({
     minHeight: 52,
   },
   close: { width: 36, height: 44, justifyContent: 'center' },
-  track: { flex: 1, height: 4, borderRadius: 2, overflow: 'hidden' },
-  fill: { height: 4, borderRadius: 2 },
+  track: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3 },
   body: {
     flexGrow: 1,
     justifyContent: 'center',
@@ -645,7 +651,15 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.lg,
     rowGap: spacing.sm,
   },
-  kicker: { fontSize: 14, textAlign: 'center' },
+  kicker: {
+    fontSize: 13,
+    textAlign: 'center',
+    alignSelf: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
   bigLetter: { fontFamily: ARABIC_FONT, fontSize: 110, lineHeight: 190, textAlign: 'center' },
   introName: { fontFamily: SERIF_FONT, fontSize: 26, textAlign: 'center' },
   introWhat: { fontSize: 17, lineHeight: 24, textAlign: 'center' },
@@ -689,7 +703,7 @@ const styles = StyleSheet.create({
     rowGap: spacing.lg,
   },
   promptLetter: { fontFamily: ARABIC_FONT, fontSize: 72, lineHeight: 130, textAlign: 'center' },
-  prompt: { fontSize: 22, lineHeight: 30, fontWeight: '600', textAlign: 'center' },
+  prompt: { fontFamily: SERIF_FONT, fontSize: 24, lineHeight: 32, textAlign: 'center' },
   heardBox: { alignItems: 'center', rowGap: spacing.sm },
   playCircle: {
     width: 84,

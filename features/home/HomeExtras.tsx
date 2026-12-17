@@ -8,7 +8,7 @@ import { adhkarNow } from '../prayer/adhkarNow';
 import { useTranslation, type TranslationKey } from '../../locales';
 import { countKey, loadAdhkarDay } from '../../services/adhkar/adhkarProgress';
 import { dayNumber } from '../../services/hifz/schedule';
-import { iconSize, pressedOpacity, spacing, typography, useColors } from '../../theme';
+import { iconSize, pressedOpacity, spacing, typography, useColors, SERIF_SEMI } from '../../theme';
 
 const CATEGORY_LABEL: Record<string, TranslationKey> = {
   morning: 'adhkar.cat.morning',
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.md },
   icon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1 },
-  title: { fontSize: 20, lineHeight: 26, fontWeight: '600' },
+  title: { fontFamily: SERIF_SEMI, fontSize: 20, lineHeight: 26 },
   meta: { fontSize: 15, lineHeight: 21 },
   emphasis: { fontWeight: '600' },
   label: { ...typography.surahLabel, marginBottom: spacing.sm },

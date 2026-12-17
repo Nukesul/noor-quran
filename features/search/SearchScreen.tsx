@@ -21,7 +21,14 @@ import type { CorpusLanguage, HadithEntry, QuranEntry } from '../../services/sea
 import { parseQuery, toTerm, type Term } from '../../services/search/normalize';
 import { splitNarration } from '../../services/text/presentation';
 import { highlight, searchHadith, searchQuran, type MatchMode } from '../../services/search/search';
-import { ARABIC_FONT, screenPadding, spacing, touchTarget, useColors } from '../../theme';
+import {
+  ARABIC_FONT,
+  screenPadding,
+  spacing,
+  touchTarget,
+  useColors,
+  SERIF_SEMI,
+} from '../../theme';
 import { useSearchCorpus, type CorpusState } from './useSearchCorpus';
 
 type Scope = 'all' | 'quran' | 'hadith';
@@ -617,7 +624,7 @@ const styles = StyleSheet.create({
   downloadButtonText: { fontSize: 14, fontWeight: '600' },
   topicHeader: { borderRadius: 18, padding: spacing.md, marginBottom: spacing.sm, rowGap: 6 },
   topicHeaderRow: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.sm },
-  topicTitle: { flex: 1, fontSize: 18, fontWeight: '600' },
+  topicTitle: { flex: 1, fontFamily: SERIF_SEMI, fontSize: 18 },
   topicBooksLabel: { fontSize: 13, marginTop: 4 },
   topicBook: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.sm, minHeight: 36 },
   topicBookText: { fontSize: 15, flex: 1 },

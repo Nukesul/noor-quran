@@ -6,7 +6,7 @@ import { LESSONS, LETTERS } from '../../services/course/content';
 import type { Progress } from '../../services/course/engine';
 import { wordsWithLetter } from '../../services/course/engine';
 import { letterMap, type LetterCell } from '../../services/course/letterMap';
-import { ARABIC_FONT, spacing, useColors } from '../../theme';
+import { ARABIC_FONT, spacing, useColors, SERIF_SEMI } from '../../theme';
 import { COURSE_DATA, courseAyah } from './courseData';
 import { useClip, wordsClip } from './useClip';
 
@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm,
   },
   captionText: { flex: 1, rowGap: 2 },
-  name: { fontSize: 17, fontWeight: '600' },
+  name: { fontFamily: SERIF_SEMI, fontSize: 18 },
   sound: { fontSize: 14, lineHeight: 19 },
   word: { fontFamily: ARABIC_FONT, fontSize: 28, lineHeight: 54 },
   pressed: { opacity: 0.6 },

@@ -24,7 +24,14 @@ import { hadithStudyId } from '../../services/study/queue';
 import { isShortHadith } from '../../services/study/shortHadith';
 import { dayNumber } from '../../services/hifz/schedule';
 import { LONG_CHAIN, splitNarration } from '../../services/text/presentation';
-import { ARABIC_FONT, screenPadding, spacing, typography, useColors } from '../../theme';
+import {
+  ARABIC_FONT,
+  SERIF_SEMI,
+  screenPadding,
+  spacing,
+  typography,
+  useColors,
+} from '../../theme';
 import { useReduceMotion } from '../hifz/useReduceMotion';
 import { displayTranslit } from '../../services/quran/translitDisplay';
 import { useDhikrContent } from './useDhikrContent';
@@ -593,7 +600,7 @@ const styles = StyleSheet.create({
   card: { flex: 1, borderRadius: 26, borderWidth: 1, overflow: 'hidden' },
   cardContent: { padding: spacing.lg, paddingBottom: spacing.md },
   head: { flexDirection: 'row', alignItems: 'flex-start', columnGap: spacing.md },
-  cardTitle: { flex: 1, fontSize: 19, lineHeight: 26, fontWeight: '600' },
+  cardTitle: { flex: 1, fontFamily: SERIF_SEMI, fontSize: 20, lineHeight: 26 },
   times: { fontSize: 15, fontWeight: '700', marginTop: 3 },
   sourceLine: { fontSize: 13, lineHeight: 18, marginTop: 2 },
   loading: { marginVertical: spacing.xl },
