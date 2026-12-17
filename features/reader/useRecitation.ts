@@ -3,6 +3,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { LOAD_TIMEOUT_MS, PLAYBACK_RATES, RECITATION_URLS } from '../../services/audio/recitation';
+import { localAyahUri } from '../../services/offline/offlineAudio';
 
 const KEEP_AWAKE_TAG = 'noorquran.recitation';
 
@@ -66,7 +67,10 @@ export function useRecitation(surahNumber: number, versesCount: number): Recitat
   // Load the current ayah from the current source.
   useEffect(() => {
     if (ayah === null) return;
-    const url = RECITATION_URLS[sourceIndex]?.(surahNumber, ayah);
+    // A downloaded ayah plays from the phone; otherwise the hosts, in order.
+    const url =
+      (sourceIndex === 0 ? localAyahUri(surahNumber, ayah) : null) ??
+      RECITATION_URLS[sourceIndex]?.(surahNumber, ayah);
     if (!url) return;
 
     try {

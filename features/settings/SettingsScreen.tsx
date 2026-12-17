@@ -8,6 +8,7 @@ import { ReminderSection } from './ReminderSection';
 import { DayPlanSettings } from '../day/DayPlanSettings';
 import { BackupSection } from './BackupSection';
 import { PhoneCheck } from './PhoneCheck';
+import { OfflineSection } from './OfflineSection';
 import { openOnboarding } from '../onboarding/onboardingStore';
 import { APP_VERSION } from '../../constants/appVersion';
 import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
@@ -194,6 +195,10 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
 
         <Section title={t('check.title')}>
           <PhoneCheck />
+        </Section>
+
+        <Section title={t('offline.title')}>
+          <OfflineSection />
         </Section>
 
         <Section title={t('backup.title')}>

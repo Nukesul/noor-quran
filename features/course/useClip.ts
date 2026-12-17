@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { clipWindow, fadeVolume, type ClipWindow } from '../../services/audio/clipWindow';
 import { LOAD_TIMEOUT_MS } from '../../services/audio/recitation';
 import type { CourseAyah } from '../../services/course/engine';
-import { timedRecordingUrl } from '../../services/quran/wordTiming';
+import { ayahSource } from '../../services/offline/offlineAudio';
 
 /** A piece of Alafasy's recording of one ayah: a word, a few words, or all of it. */
 export interface Clip {
@@ -47,7 +47,7 @@ export function useClip(): ClipPlayer {
     (next: Clip) => {
       setFailed(false);
       setClip(next);
-      const url = timedRecordingUrl(next.surah, next.ayah);
+      const url = ayahSource(next.surah, next.ayah);
       // A little before the word, fading in: no click, no cut-off breath.
       const window = clipWindow(next.startMs, next.endMs);
       windowRef.current = window;

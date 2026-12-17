@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { clipWindow, fadeVolume } from '../../services/audio/clipWindow';
 import { LOAD_TIMEOUT_MS } from '../../services/audio/recitation';
-import { timedRecordingUrl } from '../../services/quran/wordTiming';
+import { ayahSource } from '../../services/offline/offlineAudio';
 
 export interface WordPlaying {
   /** Index into `ayahs`. */
@@ -58,7 +58,7 @@ export function useWordRecitation(
   // Load the ayah the current mode needs, then seek and play.
   useEffect(() => {
     if (!mode) return;
-    const url = timedRecordingUrl(surah, ayahs[mode.ayah]);
+    const url = ayahSource(surah, ayahs[mode.ayah]);
     const word = mode.kind === 'word' ? timings[mode.ayah]?.[mode.word] : undefined;
     const start = clipWindow(word?.[0], word?.[1]).fromMs;
     try {

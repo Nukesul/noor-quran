@@ -230,6 +230,16 @@ export interface AppStrings {
   'update.text': string;
   'update.download': string;
   'update.later': string;
+  'offline.title': string;
+  'offline.hint': string;
+  'offline.count': string;
+  'offline.ready': string;
+  'offline.failed': string;
+  'offline.download': string;
+  'offline.resume': string;
+  'offline.pause': string;
+  'offline.remove': string;
+  'offline.web': string;
   'backup.title': string;
   'backup.last': string;
   'backup.never': string;
