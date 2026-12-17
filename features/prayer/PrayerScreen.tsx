@@ -11,6 +11,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -36,7 +37,9 @@ import {
 import { remindersSupported } from '../../services/reminders/notifications';
 import { SERIF_FONT, screenPadding, spacing, useColors } from '../../theme';
 import { clock, countdown } from './format';
-import { FORBIDDEN_RED, NextPrayerCard, useRaised } from './NextPrayerCard';
+import { FORBIDDEN_RED, ON_SKY, useRaised } from './NextPrayerCard';
+import { DayDial } from './DayDial';
+import { SkyScope } from '../sky/Sky';
 import { PrayerGlyph } from '../../components/PrayerGlyph';
 
 /**
@@ -44,7 +47,7 @@ import { PrayerGlyph } from '../../components/PrayerGlyph';
  * each, then the city and how the times are counted. Clean on top, the
  * settings below, out of the way.
  */
-export function PrayerScreen({
+function PrayerBody({
   onBack,
   onOpenHadith,
   onOpenGuide,
@@ -56,6 +59,7 @@ export function PrayerScreen({
   onOpenHadith: (collection: 'muslim', book: number, number: number) => void;
 }) {
   const { t } = useTranslation();
+  const { width } = useWindowDimensions();
   const colors = useColors();
   const state = usePrayerState();
   const now = useNow();
@@ -133,17 +137,49 @@ export function PrayerScreen({
   const raised = useRaised();
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView style={styles.container}>
       <BackButton onPress={onBack} accessibilityLabel={t('course.back')} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.cityRow}>
-          <Feather name="map-pin" size={15} color={colors.textSecondary} />
-          <Text style={[styles.city, { color: colors.textSecondary }]}>
-            {place?.name ?? t('prayer.noCity')}
-          </Text>
+          <Feather name="map-pin" size={15} color="#FFFFFF" />
+          <Text style={[styles.city, ON_SKY]}>{place?.name ?? t('prayer.noCity')}</Text>
         </View>
 
-        <NextPrayerCard variant="screen" />
+        {times && next && (
+          <View style={[styles.dialCard, raised]}>
+            <DayDial
+              size={Math.min(width - screenPadding * 2 - 8, 380)}
+              times={times}
+              forbidden={forbidden}
+              now={now}
+              next={next.name}
+              current={status?.kind === 'prayer' ? status.prayer : undefined}
+              center={{
+                kicker: t('prayer.next'),
+                title: t(`prayer.${next.name}`),
+                line: `${clock(next.at)} · ${countdown(now, next.at, t)}`,
+              }}
+            />
+            {status?.kind === 'forbidden' && (
+              <View style={[styles.status, { backgroundColor: `${FORBIDDEN_RED}26` }]}>
+                <Feather name="slash" size={14} color={FORBIDDEN_RED} />
+                <Text style={[styles.statusText, { color: FORBIDDEN_RED }]}>
+                  {t(`sky.forbidden.${status.window}`)} · {countdown(now, status.endsAt, t)}
+                </Text>
+              </View>
+            )}
+            {status?.kind === 'prayer' && (
+              <View style={[styles.status, { backgroundColor: colors.accentSoft }]}>
+                <Text style={[styles.statusText, { color: colors.textPrimary }]}>
+                  {t('sky.timeOf', {
+                    name: t(`prayer.${status.prayer}`),
+                    end: clock(status.endsAt),
+                  })}
+                </Text>
+              </View>
+            )}
+          </View>
+        )}
 
         {times && (
           <View style={[styles.list, raised]}>
@@ -476,16 +512,26 @@ const styles = StyleSheet.create({
   },
   rowActions: { flexDirection: 'row', columnGap: 4 },
   bold: { fontWeight: '700' },
-  container: { flex: 1 },
-  content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xl * 2, rowGap: spacing.sm },
+  container: { flex: 1, backgroundColor: 'transparent' },
+  dialCard: { borderRadius: 26, paddingVertical: 20, rowGap: spacing.md, alignItems: 'center' },
+  status: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 14,
+  },
+  statusText: { fontSize: 14, fontWeight: '600' },
+  content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xl * 2, rowGap: 14 },
   pressed: { opacity: 0.7 },
   cityRow: { flexDirection: 'row', alignItems: 'center', columnGap: 6, marginTop: spacing.sm },
-  city: { fontSize: 15 },
+  city: { fontSize: 16, fontWeight: '600' },
   hero: { paddingVertical: spacing.md, rowGap: 2 },
   heroLabel: { fontSize: 14 },
   heroName: { fontSize: 34, fontWeight: '700' },
   heroCountdown: { fontSize: 18, fontWeight: '600' },
-  list: { borderRadius: 20, overflow: 'hidden' },
+  list: { borderRadius: 26, overflow: 'hidden' },
   timeRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -563,3 +609,12 @@ const styles = StyleSheet.create({
   note: { fontSize: 13, lineHeight: 19, marginTop: spacing.sm },
   source: { fontSize: 14, fontWeight: '600' },
 });
+
+/** The prayer screen under the sky of the moment, like Home. */
+export function PrayerScreen(props: Parameters<typeof PrayerBody>[0]) {
+  return (
+    <SkyScope sceneY={250}>
+      <PrayerBody {...props} />
+    </SkyScope>
+  );
+}

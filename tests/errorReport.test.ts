@@ -5,7 +5,10 @@ import { errorReport } from '../services/errors/errorReport.ts';
 
 test('the report says what broke, where and in which build, briefly', () => {
   const error = new Error('Cannot read property x of undefined');
-  error.stack = ['Error: Cannot read property x of undefined', ...Array(40).fill('    at f (a.js:1:1)')].join('\n');
+  error.stack = [
+    'Error: Cannot read property x of undefined',
+    ...Array(40).fill('    at f (a.js:1:1)'),
+  ].join('\n');
   const report = errorReport(error, { build: 39, platform: 'android', screen: 'study' });
   assert.match(report, /Noor Quran · build 39 · android/);
   assert.match(report, /screen: study/);

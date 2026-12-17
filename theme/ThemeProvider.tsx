@@ -33,6 +33,8 @@ interface ThemeContextValue {
   isDark: boolean;
   /** Change the user's preference. Persists to AsyncStorage. */
   setMode: (mode: ThemeMode) => void;
+  /** Cards are see-through glass over a picture (the sky), not paper. */
+  glass?: boolean;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -112,4 +114,26 @@ export function useTheme(): ThemeContextValue {
 /** Convenience: just the colors, for components that don't need mode/isDark. */
 export function useColors(): Colors {
   return useTheme().colors;
+}
+
+/**
+ * A part of the screen with its own palette — the sky on Home and the prayer
+ * screen, where cards are glass over the picture. Everything inside asks
+ * useColors() as usual and gets these colours.
+ */
+export function ColorsOverride({
+  colors,
+  isDark,
+  children,
+}: {
+  colors: Colors;
+  isDark: boolean;
+  children: ReactNode;
+}) {
+  const context = useTheme();
+  const value = useMemo<ThemeContextValue>(
+    () => ({ ...context, colors, isDark, glass: true }),
+    [context, colors, isDark],
+  );
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

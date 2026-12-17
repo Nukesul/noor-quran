@@ -69,13 +69,30 @@ function useDetail() {
   };
 }
 
-/** The deep green of the "now" card, the one green surface in the app. */
+/**
+ * The "now" card's colours: deep green on a plain page; on the sky, the same
+ * glass as the other cards with a green button, so the sky stays the picture.
+ */
 function useNowPalette() {
-  const { isDark } = useTheme();
+  const { isDark, glass } = useTheme();
+  const colors = useColors();
+  if (glass) {
+    return {
+      bg: colors.surface,
+      edge: colors.divider,
+      ink: colors.textPrimary,
+      soft: colors.textSecondary,
+      mark: colors.accent,
+      button: colors.accent,
+      buttonInk: colors.onAccent,
+    };
+  }
   return {
     bg: isDark ? '#253B2D' : '#3E6B4B',
+    edge: 'transparent',
     ink: '#F5F2E9',
     soft: 'rgba(245,242,233,0.72)',
+    mark: '#F5F2E9',
     button: '#F1EEE4',
     buttonInk: '#21382A',
   };
@@ -154,10 +171,15 @@ export function NowCard({ data, actions }: { data: DayPlanData; actions: DayActi
     : t('day.allDoneHint');
 
   return (
-    <View style={[styles.now, { backgroundColor: p.bg }]}>
-      <Arch color={p.ink} />
+    <View
+      style={[
+        styles.now,
+        { backgroundColor: p.bg, borderColor: p.edge, borderWidth: StyleSheet.hairlineWidth },
+      ]}
+    >
+      <Arch color={p.mark} />
       <View style={styles.nowHead}>
-        <Beads color={p.ink} />
+        <Beads color={p.mark} />
         <View style={styles.nowText}>
           <Text style={[styles.kicker, { color: p.soft }]}>{kicker}</Text>
           <Text style={[styles.nowTitle, { color: p.ink }]}>{title}</Text>
@@ -346,7 +368,7 @@ export function DayBeads({
 }
 
 const styles = StyleSheet.create({
-  beadsCard: { borderRadius: 24, padding: spacing.md, rowGap: spacing.sm, marginTop: spacing.md },
+  beadsCard: { borderRadius: 26, padding: 20, rowGap: spacing.md },
   beadsHead: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -394,7 +416,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
   },
   pressed: { opacity: 0.7 },
-  now: { borderRadius: 24, padding: spacing.lg, rowGap: spacing.md, overflow: 'hidden' },
+  now: { borderRadius: 26, padding: 20, rowGap: 18, overflow: 'hidden' },
   arch: { position: 'absolute', right: -24, bottom: -20 },
   kicker: { fontSize: 13, fontWeight: '600' },
   nowHead: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.md },

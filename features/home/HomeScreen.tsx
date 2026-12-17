@@ -19,8 +19,14 @@ import { DayBeads, NowCard, type DayActions } from '../day/DayPlanView';
 import { UpdateBanner } from './UpdateBanner';
 import { WelcomeCard } from './WelcomeCard';
 import { useDayPlan } from '../day/useDayPlan';
-import { NextPrayerCard, useRaised } from '../prayer/NextPrayerCard';
-import { SKY_OVERLAP, SkyHeader } from '../prayer/SkyHeader';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { DayTimesCard, ON_SKY, PrayerHero, useRaised } from '../prayer/NextPrayerCard';
+import { SkyScope } from '../sky/Sky';
+
+/** Where the hills stand, below the top of the content; and the gap that lets them show. */
+const SCENE = 300;
+const SCENE_GAP = 96;
 
 interface HomeScreenProps {
   /** Saved reading position. Al-Fatihah 1:1 until something else is opened. */
@@ -45,7 +51,7 @@ interface HomeScreenProps {
  * prayers. The next prayer on top, then "now" — one task, one button — then
  * the day's plan, and the Quran where you stopped reading.
  */
-export function HomeScreen({
+function HomeBody({
   position,
   onContinueReading,
   onOpenSurahList,
@@ -62,6 +68,7 @@ export function HomeScreen({
   const colors = useColors();
   const edges = useScreenEdges();
   const raised = useRaised();
+  const insets = useSafeAreaInsets();
 
   const surah = SURAH_INDEX[position.surahNumber - 1] ?? SURAH_INDEX[0];
   // Where you are, not how far: standing on ayah 1 means nothing read yet.
@@ -69,36 +76,36 @@ export function HomeScreen({
   const actions: DayActions = { ...planActions, continueReading: onContinueReading };
 
   return (
-    // The sky runs up under the status bar, so the top edge is the sky's to pad.
-    <SafeAreaView
-      edges={edges.filter((edge) => edge !== 'top')}
-      style={[styles.container, { backgroundColor: colors.background }]}
-    >
+    <SafeAreaView edges={edges.filter((edge) => edge !== 'top')} style={styles.container}>
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.center}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
         showsVerticalScrollIndicator={false}
       >
-        <SkyHeader
-          actions={(ink) => (
-            <View style={styles.topIcons}>
-              <IconButton
-                icon="search"
-                color={ink}
-                label={t('search.homeHint')}
-                onPress={onOpenSearch}
-              />
-              <IconButton
-                icon="settings"
-                color={ink}
-                label={t('home.settingsA11y')}
-                onPress={onOpenSettings}
-              />
-            </View>
-          )}
-        />
+        <View style={styles.top}>
+          <Text style={[styles.brand, ON_SKY]}>Noor</Text>
+          <View style={styles.topIcons}>
+            <IconButton
+              icon="search"
+              color="#FFFFFF"
+              label={t('search.homeHint')}
+              onPress={onOpenSearch}
+            />
+            <IconButton
+              icon="settings"
+              color="#FFFFFF"
+              label={t('home.settingsA11y')}
+              onPress={onOpenSettings}
+            />
+          </View>
+        </View>
+        <View style={styles.hero}>
+          <PrayerHero onOpen={onOpenPrayer} />
+        </View>
+        {/* Room for the hills and the mosque to show before the cards begin. */}
+        <View style={{ height: SCENE_GAP }} />
         <View style={styles.body}>
-          <NextPrayerCard onOpen={onOpenPrayer} />
+          <DayTimesCard onOpen={onOpenPrayer} />
           <UpdateBanner />
           <WelcomeCard onStartCourse={planActions.openCourse} />
           <NowCard data={day} actions={actions} />
@@ -184,6 +191,19 @@ export function HomeScreen({
   );
 }
 
+/**
+ * Home under the sky of this moment: it fills the screen, and everything on
+ * it — the hooks of the body included — takes the sky's glass colours.
+ */
+export function HomeScreen(props: HomeScreenProps) {
+  const insets = useSafeAreaInsets();
+  return (
+    <SkyScope sceneY={insets.top + SCENE}>
+      <HomeBody {...props} />
+    </SkyScope>
+  );
+}
+
 function IconButton({
   icon,
   label,
@@ -264,24 +284,21 @@ const styles = StyleSheet.create({
   tile: { width: '48.5%', borderRadius: 18, padding: spacing.md, rowGap: 4, minHeight: 112 },
   tileTitle: { fontFamily: SERIF_SEMI, fontSize: 16, lineHeight: 20, marginTop: spacing.xs },
   tileLine: { fontSize: 13, lineHeight: 18 },
-  container: { flex: 1 },
-  body: { paddingHorizontal: screenPadding, rowGap: spacing.md, marginTop: -SKY_OVERLAP },
+  container: { flex: 1, backgroundColor: 'transparent' },
+  body: { paddingHorizontal: screenPadding, rowGap: 18 },
+  hero: { paddingHorizontal: screenPadding, paddingTop: spacing.sm, minHeight: 196 },
+  content: { paddingBottom: spacing.xl },
   top: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     minHeight: 56,
+    paddingHorizontal: screenPadding,
   },
-  brand: { fontSize: 20, fontWeight: '600', letterSpacing: 0.3 },
+  brand: { fontFamily: SERIF_FONT, fontSize: 26 },
   topIcons: { flexDirection: 'row', marginRight: -spacing.sm },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   scroll: { flex: 1 },
-  center: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    rowGap: spacing.md,
-    paddingVertical: spacing.md,
-  },
   pressed: { opacity: pressedOpacity + 0.4 },
   reading: {
     flexDirection: 'row',

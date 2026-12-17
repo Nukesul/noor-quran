@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { chooseWord, createRecall, pickOptions, ratingFromMistakes } from '../services/study/recall.ts';
+import {
+  chooseWord,
+  createRecall,
+  pickOptions,
+  ratingFromMistakes,
+} from '../services/study/recall.ts';
 
 const fixed = () => 0.42;
 

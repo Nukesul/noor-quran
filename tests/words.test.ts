@@ -1,10 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { alignedTimings, firstLetterCue, quranWords, wordTranslits } from '../services/study/words.ts';
+import {
+  alignedTimings,
+  firstLetterCue,
+  quranWords,
+  wordTranslits,
+} from '../services/study/words.ts';
 
 test('pause marks standing alone join the word before them', () => {
-  assert.deepEqual(quranWords('ٱلْقَيُّومُ ۚ لَا تَأْخُذُهُۥ'), ['ٱلْقَيُّومُ ۚ', 'لَا', 'تَأْخُذُهُۥ']);
+  assert.deepEqual(quranWords('ٱلْقَيُّومُ ۚ لَا تَأْخُذُهُۥ'), [
+    'ٱلْقَيُّومُ ۚ',
+    'لَا',
+    'تَأْخُذُهُۥ',
+  ]);
 });
 
 test('a lone ayah-end or sajdah mark is not a word either', () => {

@@ -14,6 +14,7 @@ import { DhikrScreen } from './features/dhikr/DhikrScreen';
 import { HadithScreen } from './features/hadith/HadithScreen';
 import { HifzScreen } from './features/hifz/HifzScreen';
 import { HomeScreen } from './features/home/HomeScreen';
+import { SkyBar } from './features/sky/Sky';
 import { AddTextScreen } from './features/memo/AddTextScreen';
 import { ReaderScreen } from './features/reader/ReaderScreen';
 import { SearchScreen } from './features/search/SearchScreen';
@@ -240,7 +241,10 @@ function AppContent() {
 
   return (
     <>
-      <StatusBar style={isDark ? 'light' : 'dark'} />
+      {/* Home and the prayer screen are under the sky: white status icons there. */}
+      <StatusBar
+        style={isDark || (onTab && tab === 'quran') || screen.name === 'prayer' ? 'light' : 'dark'}
+      />
 
       <LanguageProvider>
         <QuranTranslationProvider>
@@ -263,7 +267,14 @@ function AppContent() {
 
                     {!onTab && <View style={styles.fill}>{renderPushed()}</View>}
 
-                    {onTab && <TabBar tab={tab} onChange={goTab} dots={{ hifz: hifzDue }} />}
+                    {onTab &&
+                      (tab === 'quran' ? (
+                        <SkyBar>
+                          <TabBar tab={tab} onChange={goTab} dots={{ hifz: hifzDue }} />
+                        </SkyBar>
+                      ) : (
+                        <TabBar tab={tab} onChange={goTab} dots={{ hifz: hifzDue }} />
+                      ))}
 
                     {onboarding && (
                       <OnboardingScreen

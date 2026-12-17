@@ -1,10 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { FADE_MS, PAD_AFTER_MS, PAD_BEFORE_MS, clipWindow, fadeVolume } from '../services/audio/clipWindow.ts';
+import {
+  FADE_MS,
+  PAD_AFTER_MS,
+  PAD_BEFORE_MS,
+  clipWindow,
+  fadeVolume,
+} from '../services/audio/clipWindow.ts';
 
 test('a word clip starts a little before the word and ends a little after it', () => {
-  assert.deepEqual(clipWindow(1000, 1500), { fromMs: 1000 - PAD_BEFORE_MS, toMs: 1500 + PAD_AFTER_MS });
+  assert.deepEqual(clipWindow(1000, 1500), {
+    fromMs: 1000 - PAD_BEFORE_MS,
+    toMs: 1500 + PAD_AFTER_MS,
+  });
 });
 
 test('the window never starts before the recording', () => {

@@ -1,4 +1,4 @@
-import Svg, { Circle, Line, Path } from 'react-native-svg';
+import Svg, { Circle, G, Line, Path } from 'react-native-svg';
 
 import type { DayTime } from '../services/prayer/prayerTimes';
 
@@ -15,6 +15,27 @@ export function PrayerGlyph({
   name: DayTime;
   size?: number;
   color: string;
+}) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <GlyphShapes name={name} color={color} />
+    </Svg>
+  );
+}
+
+/** The same picture as a group, to place inside another drawing (24×24 units). */
+export function GlyphShapes({
+  name,
+  color,
+  x = 0,
+  y = 0,
+  scale = 1,
+}: {
+  name: DayTime;
+  color: string;
+  x?: number;
+  y?: number;
+  scale?: number;
 }) {
   const stroke = { stroke: color, strokeWidth: 1.8, strokeLinecap: 'round' as const, fill: 'none' };
   const horizon = <Line x1={3} y1={18} x2={21} y2={18} {...stroke} />;
@@ -95,9 +116,5 @@ export function PrayerGlyph({
       );
       break;
   }
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
-      {body}
-    </Svg>
-  );
+  return <G transform={`translate(${x} ${y}) scale(${scale})`}>{body}</G>;
 }

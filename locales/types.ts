@@ -234,6 +234,9 @@ export interface AppStrings {
   'dial.hm': string;
   'dial.m': string;
   'dial.left': string;
+  'dial.window': string;
+  'dial.forbidden': string;
+  'dial.dayNight': string;
   'update.title': string;
   'update.text': string;
   'update.download': string;

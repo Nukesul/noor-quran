@@ -24,11 +24,12 @@ const data = JSON.parse(readFileSync('data/course/ayahs.json', 'utf8')) as Cours
 /** Deterministic random for tests. */
 function seeded(seed: number) {
   let s = seed;
-  return () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
+  return () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
 }
 
 const lesson = (id: string) => LESSONS.find((l) => l.id === id)!;
-const buildLesson = (item: Lesson, d: CourseData, random: () => number, weak: string[]) => build(item, d, random, weak, LETTERS);
+const buildLesson = (item: Lesson, d: CourseData, random: () => number, weak: string[]) =>
+  build(item, d, random, weak, LETTERS);
 const nextLesson = (progress: Progress) => next(progress, LESSONS);
 
 test('every lesson builds, with 6–16 scored exercises', () => {
@@ -46,7 +47,8 @@ test('every scored exercise has distinct options and exactly one right answer', 
       assert.equal(new Set(keys).size, keys.length, `${item.id} ${exercise.kind}`);
       assert.ok(exercise.options.length >= 2);
       const right = exercise.options.filter((_, index) => rightAnswer(exercise, index));
-      if (exercise.kind === 'spotRule') assert.ok(right.length >= 1 && right.length < exercise.options.length);
+      if (exercise.kind === 'spotRule')
+        assert.ok(right.length >= 1 && right.length < exercise.options.length);
       else assert.equal(right.length, 1, `${item.id} ${exercise.kind}`);
     }
   }
@@ -54,7 +56,10 @@ test('every scored exercise has distinct options and exactly one right answer', 
 
 test('"which word has ب" offers one word with ب and words without it', () => {
   const exercises = buildLesson(lesson('letters-1'), data, seeded(3), []);
-  const pick = exercises.find((e): e is Extract<Exercise, { kind: 'pickWord' }> => e.kind === 'pickWord' && e.target.id === 'ب')!;
+  const pick = exercises.find(
+    (e): e is Extract<Exercise, { kind: 'pickWord' }> =>
+      e.kind === 'pickWord' && e.target.id === 'ب',
+  )!;
   pick.options.forEach((option, index) =>
     assert.equal(baseLetters(option.word).includes('ب'), index === pick.answer),
   );
@@ -107,7 +112,8 @@ test('a warm-up never offers letters still ahead in the course', () => {
     const [warm] = buildLesson(lesson('rule-ghunnah'), data, seeded(seed), ['letter:ب']);
     assert.ok(warm.kind === 'hearFirstLetter' || warm.kind === 'pickWord');
     if (warm.kind === 'hearFirstLetter') {
-      for (const option of warm.options) assert.ok(LETTERS.findIndex((l) => l.char === option) < 4, option);
+      for (const option of warm.options)
+        assert.ok(LETTERS.findIndex((l) => l.char === option) < 4, option);
     }
   }
 });

@@ -51,7 +51,12 @@ test('adhkar follow the prayers: morning after Fajr, evening after Asr, sleep af
   assert.equal(at('2026-12-14T19:00:00Z'), 'sleep'); // 04:00, before Fajr
 });
 
-import { FORBIDDEN_MINUTES, forbiddenWindows, momentStatus, prayerWindows } from '../services/prayer/prayerTimes.ts';
+import {
+  FORBIDDEN_MINUTES,
+  forbiddenWindows,
+  momentStatus,
+  prayerWindows,
+} from '../services/prayer/prayerTimes.ts';
 
 test('each prayer’s time lasts until the next begins; Fajr ends at sunrise, Isha at tomorrow’s Fajr', () => {
   const windows = prayerWindows(MAEBASHI, NOW, DEFAULT_PRAYER_SETTINGS);

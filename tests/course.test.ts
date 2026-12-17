@@ -3,7 +3,13 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { LETTERS, LESSONS, MARKS, RULES } from '../services/course/content.ts';
-import { baseLetters, wordsWithLetter, wordsWithMark, wordsWithRule, type CourseData } from '../services/course/engine.ts';
+import {
+  baseLetters,
+  wordsWithLetter,
+  wordsWithMark,
+  wordsWithRule,
+  type CourseData,
+} from '../services/course/engine.ts';
 
 const data = JSON.parse(readFileSync('data/course/ayahs.json', 'utf8')) as CourseData;
 
@@ -43,17 +49,30 @@ test('every rule lesson has at least 3 words with that rule', () => {
 
 test('lessons have unique ids and cover all letters, marks and rules', () => {
   assert.equal(new Set(LESSONS.map((lesson) => lesson.id)).size, LESSONS.length);
-  const letters = new Set(LESSONS.flatMap((lesson) => (lesson.kind === 'letters' ? lesson.letters : [])));
+  const letters = new Set(
+    LESSONS.flatMap((lesson) => (lesson.kind === 'letters' ? lesson.letters : [])),
+  );
   assert.equal(letters.size, 28);
-  for (const mark of MARKS) assert.ok(LESSONS.some((l) => l.kind === 'mark' && l.mark === mark.id), mark.id);
-  for (const rule of RULES) assert.ok(LESSONS.some((l) => l.kind === 'rule' && l.rules.includes(rule.id)), rule.id);
+  for (const mark of MARKS)
+    assert.ok(
+      LESSONS.some((l) => l.kind === 'mark' && l.mark === mark.id),
+      mark.id,
+    );
+  for (const rule of RULES)
+    assert.ok(
+      LESSONS.some((l) => l.kind === 'rule' && l.rules.includes(rule.id)),
+      rule.id,
+    );
 });
 
 test('reading lessons point at existing ayahs', () => {
   for (const lesson of LESSONS) {
     if (lesson.kind !== 'read') continue;
     for (let ayah = lesson.from; ayah <= lesson.to; ayah++) {
-      assert.ok(data.ayahs.some((a) => a.surah === lesson.surah && a.ayah === ayah), `${lesson.surah}:${ayah}`);
+      assert.ok(
+        data.ayahs.some((a) => a.surah === lesson.surah && a.ayah === ayah),
+        `${lesson.surah}:${ayah}`,
+      );
     }
   }
 });
