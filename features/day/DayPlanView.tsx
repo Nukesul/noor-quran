@@ -1,5 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import type { AdhkarCategoryId } from '../../constants/adhkar';
@@ -7,7 +9,7 @@ import { useTranslation, type TranslationKey } from '../../locales';
 import { LESSONS } from '../../services/course/content';
 import type { PlanTask, TaskId } from '../../services/day/dayPlan';
 import type { StudyRequest } from '../../services/study/queue';
-import { spacing, useColors, SERIF_FONT } from '../../theme';
+import { SERIF_FONT, SERIF_SEMI, spacing, useColors } from '../../theme';
 import { lessonTitle } from '../course/labels';
 import { clock } from '../prayer/format';
 import { ADHKAR_OF, type DayPlanData } from './useDayPlan';
@@ -145,92 +147,187 @@ const STATE_ICON: Record<PlanTask['state'], 'check' | 'circle' | 'minus' | 'cloc
   upcoming: 'clock',
 };
 
-/** The day at a glance: five prayers, each with its few tasks; tap any to do it. */
-export function DayTimeline({ data, actions }: { data: DayPlanData; actions: DayActions }) {
+/** One prayer of the day as a bead: a ring that fills as its tasks get done. */
+function Bead({
+  share,
+  allDone,
+  current,
+  selected,
+}: {
+  share: number;
+  allDone: boolean;
+  current: boolean;
+  selected: boolean;
+}) {
+  const colors = useColors();
+  const size = 46;
+  const r = 18;
+  const c = size / 2;
+  const end = -Math.PI / 2 + 2 * Math.PI * Math.min(share, 0.9999);
+  const arc = `M${c} ${c - r} A${r} ${r} 0 ${share > 0.5 ? 1 : 0} 1 ${c + r * Math.cos(end)} ${c + r * Math.sin(end)}`;
+  return (
+    <Svg width={size} height={size}>
+      <Circle cx={c} cy={c} r={r + 4} fill={selected ? colors.background : 'transparent'} />
+      <Circle cx={c} cy={c} r={r} stroke={colors.divider} strokeWidth={4} fill="none" />
+      {share > 0 && (
+        <Path d={arc} stroke={colors.accent} strokeWidth={4} strokeLinecap="round" fill="none" />
+      )}
+      {allDone ? (
+        <Path
+          d={`M${c - 6} ${c} l4 4 l8 -8`}
+          stroke={colors.accent}
+          strokeWidth={2.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
+      ) : current ? (
+        <Circle cx={c} cy={c} r={5} fill={colors.accent} />
+      ) : null}
+    </Svg>
+  );
+}
+
+/**
+ * The day as five beads, one per prayer, instead of a long list: each fills
+ * as its tasks are done. Only the tasks of the chosen prayer are shown —
+ * the current one to begin with — so the screen never asks for everything at once.
+ */
+export function DayBeads({ data, actions }: { data: DayPlanData; actions: DayActions }) {
   const { t } = useTranslation();
   const colors = useColors();
   const detail = useDetail();
+  const [chosen, setChosen] = useState<string | null>(null);
+  const counted = (slot: DayPlanData['plan']['slots'][number]) =>
+    // Adhkar whose time has passed are not counted against the day: no red marks for what is gone.
+    slot.tasks.filter((task) => task.state !== 'empty' && task.state !== 'missed');
+  const total = data.plan.slots.reduce((sum, slot) => sum + counted(slot).length, 0);
+  const done = data.plan.slots.reduce(
+    (sum, slot) => sum + counted(slot).filter((task) => task.state === 'done').length,
+    0,
+  );
+  const selectedPrayer = chosen ?? data.plan.current;
+  const selected = data.plan.slots.find((slot) => slot.prayer === selectedPrayer);
 
   return (
-    <View style={[styles.timeline, { backgroundColor: colors.surface }]}>
-      {data.plan.slots.map((slot, index) => {
-        const current = slot.prayer === data.plan.current;
-        return (
-          <View
-            key={slot.prayer}
-            style={[
-              styles.slot,
-              index > 0 && {
-                borderTopWidth: StyleSheet.hairlineWidth,
-                borderColor: colors.divider,
-              },
-            ]}
-          >
-            <View style={styles.slotHead}>
+    <View style={[styles.beadsCard, { backgroundColor: colors.surface }]}>
+      <View style={styles.beadsHead}>
+        <Text style={[styles.beadsTitle, { color: colors.textPrimary }]}>{t('day.today')}</Text>
+        <Text style={[styles.beadsCount, { color: colors.textSecondary }]}>
+          {t('day.doneOf', { done, total })}
+        </Text>
+      </View>
+      <View style={styles.beads}>
+        {data.plan.slots.map((slot) => {
+          const tasks = counted(slot);
+          const finished = tasks.filter((task) => task.state === 'done').length;
+          const isSelected = slot.prayer === selectedPrayer;
+          return (
+            <Pressable
+              key={slot.prayer}
+              onPress={() => setChosen(slot.prayer)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isSelected }}
+              accessibilityLabel={`${t(`prayer.${slot.prayer}`)} ${finished}/${tasks.length}`}
+              style={({ pressed }) => [styles.bead, pressed && styles.pressed]}
+            >
+              <Bead
+                share={tasks.length ? finished / tasks.length : 0}
+                allDone={tasks.length > 0 && finished === tasks.length}
+                current={slot.prayer === data.plan.current}
+                selected={isSelected}
+              />
               <Text
-                style={[styles.slotName, { color: current ? colors.accent : colors.textPrimary }]}
+                style={[
+                  styles.beadName,
+                  { color: isSelected ? colors.textPrimary : colors.textSecondary },
+                  isSelected && styles.beadNameOn,
+                ]}
+                numberOfLines={1}
               >
                 {t(`prayer.${slot.prayer}`)}
               </Text>
-              <Text style={[styles.slotTime, { color: colors.textSecondary }]}>
-                {data.approximate ? '≈ ' : ''}
+              <Text style={[styles.beadTime, { color: colors.textSecondary }]}>
                 {clock(slot.at)}
               </Text>
-            </View>
-            {slot.tasks.map((task) => {
-              const finished = task.state === 'done' || task.state === 'empty';
-              const quiet = finished || task.state === 'missed';
-              const tappable = task.state !== 'missed' && task.state !== 'empty';
-              return (
-                <Pressable
-                  key={task.id}
-                  onPress={tappable ? () => run(task.id, data, actions) : undefined}
-                  disabled={!tappable}
-                  accessibilityRole="button"
-                  accessibilityState={{ checked: finished, disabled: !tappable }}
-                  style={({ pressed }) => [styles.task, pressed && styles.pressed]}
+            </Pressable>
+          );
+        })}
+      </View>
+      {selected && (
+        <View style={[styles.beadTasks, { borderColor: colors.divider }]}>
+          {selected.tasks.map((task) => {
+            const finished = task.state === 'done' || task.state === 'empty';
+            const quiet = finished || task.state === 'missed';
+            const tappable = task.state !== 'missed' && task.state !== 'empty';
+            return (
+              <Pressable
+                key={task.id}
+                onPress={tappable ? () => run(task.id, data, actions) : undefined}
+                disabled={!tappable}
+                accessibilityRole="button"
+                accessibilityState={{ checked: finished, disabled: !tappable }}
+                style={({ pressed }) => [styles.task, pressed && styles.pressed]}
+              >
+                <Feather
+                  name={STATE_ICON[task.state]}
+                  size={15}
+                  color={finished ? colors.accent : colors.textSecondary}
+                />
+                <Text
+                  style={[
+                    styles.taskTitle,
+                    { color: quiet ? colors.textSecondary : colors.textPrimary },
+                  ]}
+                  numberOfLines={2}
                 >
-                  <Feather
-                    name={STATE_ICON[task.state]}
-                    size={15}
-                    color={finished ? colors.accent : colors.textSecondary}
-                  />
-                  <Text
-                    style={[
-                      styles.taskTitle,
-                      { color: quiet ? colors.textSecondary : colors.textPrimary },
-                    ]}
-                    numberOfLines={2}
-                  >
-                    {t(`day.task.${task.id}` as TranslationKey)}
-                  </Text>
-                  <Text
-                    style={[styles.taskDetail, { color: colors.textSecondary }]}
-                    numberOfLines={2}
-                  >
-                    {task.state === 'missed' ? t('day.missed') : detail(task.id, data)}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        );
-      })}
+                  {t(`day.task.${task.id}` as TranslationKey)}
+                </Text>
+                <Text
+                  style={[styles.taskDetail, { color: colors.textSecondary }]}
+                  numberOfLines={2}
+                >
+                  {task.state === 'missed' ? t('day.missed') : detail(task.id, data)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  beadsCard: { borderRadius: 24, padding: spacing.md, rowGap: spacing.sm, marginTop: spacing.md },
+  beadsHead: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    paddingHorizontal: spacing.xs,
+  },
+  beadsTitle: { fontFamily: SERIF_SEMI, fontSize: 19 },
+  beadsCount: { fontSize: 14 },
+  beads: { flexDirection: 'row', justifyContent: 'space-between' },
+  bead: { flex: 1, alignItems: 'center', rowGap: 1, paddingVertical: 2 },
+  beadName: { fontSize: 12 },
+  beadNameOn: { fontWeight: '700' },
+  beadTime: { fontSize: 11, fontVariant: ['tabular-nums'] },
+  beadTasks: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: spacing.xs,
+    paddingHorizontal: spacing.xs,
+  },
   pressed: { opacity: 0.7 },
   now: { borderRadius: 24, padding: spacing.lg, rowGap: 6 },
-  kicker: { fontSize: 13, fontWeight: '700', letterSpacing: 0.4, textTransform: 'uppercase' },
+  kicker: { fontSize: 14, fontWeight: '600' },
   nowHead: {
     flexDirection: 'row',
     alignItems: 'baseline',
     justifyContent: 'space-between',
     columnGap: spacing.sm,
   },
-  nowTitle: { fontFamily: SERIF_FONT, fontSize: 24, lineHeight: 30, flexShrink: 1 },
+  nowTitle: { fontFamily: SERIF_FONT, fontSize: 23, lineHeight: 29, flexShrink: 1 },
   minutes: { fontSize: 15 },
   nowDetail: { fontSize: 16, lineHeight: 22 },
   start: {
@@ -244,11 +341,6 @@ const styles = StyleSheet.create({
   },
   startText: { fontSize: 17, fontWeight: '700' },
   noPressure: { fontSize: 13, textAlign: 'center', marginTop: 2 },
-  timeline: { borderRadius: 24, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
-  slot: { paddingVertical: spacing.sm, rowGap: 2 },
-  slotHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  slotName: { fontSize: 16, fontWeight: '700' },
-  slotTime: { fontSize: 14, fontVariant: ['tabular-nums'] },
   task: {
     flexDirection: 'row',
     alignItems: 'center',

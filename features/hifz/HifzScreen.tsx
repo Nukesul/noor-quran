@@ -97,6 +97,10 @@ export function HifzScreen({
     return {
       // Everything due goes into the session — ayahs of any surah, supplications, texts, hadiths.
       review: Object.values(progress).filter((entry) => isDue(entry, today)).length,
+      reviewHere: Array.from(
+        { length: summary.versesCount },
+        (_, i) => progress[verseId(summary.number, i + 1)],
+      ).filter((entry) => entry && isDue(entry, today)).length,
       fresh: newIds(progress, summary.number, summary.versesCount).length,
       mastered,
       learning,
@@ -220,6 +224,11 @@ export function HifzScreen({
             <Text style={[styles.planLine, { color: colors.textPrimary }]}>
               {t('hifz.todayPlan', { review: stats.review, fresh: freshThisSession })}
             </Text>
+            {stats.review > stats.reviewHere && (
+              <Text style={[styles.planNote, { color: colors.textSecondary }]}>
+                {t('hifz.reviewAll')}
+              </Text>
+            )}
             <View style={styles.planRow}>
               <Text style={[styles.optionLabel, { color: colors.textSecondary }]}>
                 {t('hifz.newPerSession')}
@@ -311,6 +320,7 @@ export function HifzScreen({
 
 const styles = StyleSheet.create({
   planLine: { fontFamily: SERIF_SEMI, fontSize: 18, marginTop: spacing.lg },
+  planNote: { fontSize: 13, lineHeight: 18, marginTop: 2 },
   planRow: {
     flexDirection: 'row',
     alignItems: 'center',

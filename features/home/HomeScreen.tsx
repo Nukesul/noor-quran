@@ -16,7 +16,7 @@ import {
   SERIF_SEMI,
 } from '../../theme';
 import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
-import { DayTimeline, NowCard, type DayActions } from '../day/DayPlanView';
+import { DayBeads, NowCard, type DayActions } from '../day/DayPlanView';
 import { WelcomeCard } from './WelcomeCard';
 import { useDayPlan } from '../day/useDayPlan';
 import { SkyHeader } from '../prayer/SkyHeader';
@@ -96,7 +96,7 @@ export function HomeScreen({
         <View style={styles.body}>
           <WelcomeCard onStartCourse={planActions.openCourse} />
           <NowCard data={day} actions={actions} />
-          <DayTimeline data={day} actions={actions} />
+          <DayBeads data={day} actions={actions} />
 
           <Pressable
             onPress={onContinueReading}

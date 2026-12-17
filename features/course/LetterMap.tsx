@@ -125,14 +125,22 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row-reverse', justifyContent: 'space-between' },
   cell: {
     width: 40,
-    height: 46,
+    height: 50,
+    overflow: 'hidden',
     borderRadius: 12,
     borderWidth: 1.5,
     borderColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  letter: { fontFamily: ARABIC_FONT, fontSize: 24, lineHeight: 44 },
+  // No fixed line height: on Android a line shorter than Amiri's own pushes the
+  // letter to the bottom of its cell. The cell centres the natural line instead.
+  letter: {
+    fontFamily: ARABIC_FONT,
+    fontSize: 24,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
+  },
   faint: { opacity: 0.4 },
   weak: { position: 'absolute', top: 5, left: 5, width: 7, height: 7, borderRadius: 4 },
   caption: {

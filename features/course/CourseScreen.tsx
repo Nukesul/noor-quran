@@ -8,7 +8,14 @@ import { useTranslation } from '../../locales';
 import { LESSONS, LETTERS, UNITS } from '../../services/course/content';
 import { nextLesson } from '../../services/course/engine';
 import { letterMap, unitProgress } from '../../services/course/letterMap';
-import { SERIF_FONT, screenPadding, spacing, useColors } from '../../theme';
+import {
+  ARABIC_FONT,
+  SERIF_FONT,
+  SERIF_SEMI,
+  screenPadding,
+  spacing,
+  useColors,
+} from '../../theme';
 import { useCourseProgress } from './courseStore';
 import { lessonTitle } from './labels';
 import { LetterMap } from './LetterMap';
@@ -17,6 +24,8 @@ import { LetterMap } from './LetterMap';
  * The course map: units top to bottom, the next lesson standing out. Any
  * finished lesson can be opened again.
  */
+const ARABIC = /[\u0600-\u06FF]/;
+
 export function CourseScreen({
   onOpenLesson,
   onBack,
@@ -59,17 +68,31 @@ export function CourseScreen({
               pressed && styles.pressed,
             ]}
           >
-            <Text style={[styles.nextLabel, { color: colors.textSecondary }]}>
-              {doneCount === 0 ? t('course.start') : t('course.next')}
-            </Text>
-            <Text style={[styles.nextTitle, { color: colors.textPrimary }]}>
-              {lessonTitle(next, language, name)}
-            </Text>
-            <Text style={[styles.nextUnit, { color: colors.textSecondary }]}>
-              {UNITS[next.unit].title[language]}
-            </Text>
+            <View style={styles.nextRow}>
+              <View style={styles.nextText}>
+                <Text style={[styles.nextLabel, { color: colors.textSecondary }]}>
+                  {doneCount === 0 ? t('course.start') : t('course.next')}
+                </Text>
+                <Text style={[styles.nextUnit, { color: colors.textPrimary }]}>
+                  {UNITS[next.unit].title[language]}
+                </Text>
+              </View>
+              <Text
+                style={[
+                  styles.nextTitle,
+                  ARABIC.test(lessonTitle(next, language, name)) && styles.nextArabic,
+                  { color: colors.textPrimary },
+                ]}
+                numberOfLines={2}
+              >
+                {lessonTitle(next, language, name)}
+              </Text>
+            </View>
             <View style={[styles.go, { backgroundColor: colors.accent }]}>
-              <Feather name="arrow-right" size={20} color={colors.onAccent} />
+              <Feather name="play" size={17} color={colors.onAccent} />
+              <Text style={[styles.goText, { color: colors.onAccent }]}>
+                {t('course.startLesson')}
+              </Text>
             </View>
           </Pressable>
         )}
@@ -142,15 +165,24 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xl * 2 },
   title: { fontFamily: SERIF_FONT, fontSize: 32, marginTop: spacing.sm },
   subtitle: { fontSize: 15, marginTop: 4, marginBottom: spacing.lg },
-  nextCard: { borderRadius: 22, padding: spacing.lg, marginVertical: spacing.lg, rowGap: 4 },
-  nextLabel: { fontSize: 14 },
-  nextTitle: { fontFamily: SERIF_FONT, fontSize: 26 },
-  nextUnit: { fontSize: 14 },
-  go: {
-    alignSelf: 'flex-end',
-    width: 44,
-    height: 44,
+  nextCard: {
     borderRadius: 22,
+    padding: spacing.lg,
+    marginVertical: spacing.lg,
+    rowGap: spacing.md,
+  },
+  nextRow: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.md },
+  nextText: { flex: 1, rowGap: 2 },
+  nextLabel: { fontSize: 14 },
+  nextTitle: { fontFamily: SERIF_FONT, fontSize: 22, flexShrink: 1, textAlign: 'right' },
+  nextArabic: { fontFamily: ARABIC_FONT, fontSize: 30, writingDirection: 'rtl' },
+  nextUnit: { fontFamily: SERIF_SEMI, fontSize: 18 },
+  goText: { fontSize: 16, fontWeight: '600' },
+  go: {
+    flexDirection: 'row',
+    columnGap: spacing.xs,
+    minHeight: 50,
+    borderRadius: 25,
     alignItems: 'center',
     justifyContent: 'center',
   },

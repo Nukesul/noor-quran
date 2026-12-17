@@ -7,8 +7,8 @@ import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
 import { ringArcs, type ArcState } from '../../services/hifz/ring';
 import { ARABIC_FONT, SERIF_SEMI, spacing, useColors } from '../../theme';
 
-/** Due today — the one warm colour, so it is the first thing seen. */
-const DUE = '#D98A3D';
+/** Due today: a soft gold — an invitation to review, not an alarm. */
+const DUE = '#E3BC6A';
 const STROKE = 20;
 /** The touch area of an arc, wider than its line so a finger finds it. */
 const HIT = 44;
@@ -99,7 +99,10 @@ export function SurahRing({
         <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
           <Text style={[styles.arabic, { color: colors.textPrimary }]}>{arabicName}</Text>
           <Text style={[styles.count, { color: colors.textPrimary }]}>
-            {t('hifz.surahProgress', { mastered: counts.learned, total })}
+            {counts.learned} / {total}
+          </Text>
+          <Text style={[styles.countLabel, { color: colors.textSecondary }]}>
+            {t('hifz.ring.learned')}
           </Text>
         </View>
       </View>
@@ -127,7 +130,8 @@ const styles = StyleSheet.create({
   wrap: { alignItems: 'center', rowGap: spacing.md },
   center: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 },
   arabic: { fontFamily: ARABIC_FONT, fontSize: 34, lineHeight: 64 },
-  count: { fontFamily: SERIF_SEMI, fontSize: 16 },
+  count: { fontFamily: SERIF_SEMI, fontSize: 20, textAlign: 'center' },
+  countLabel: { fontSize: 13, textAlign: 'center' },
   legend: {
     flexDirection: 'row',
     flexWrap: 'wrap',

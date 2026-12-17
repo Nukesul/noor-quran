@@ -25,7 +25,11 @@ import { skyPhase, type SkyPhase } from '../../services/prayer/sky';
 import { SERIF_FONT, spacing } from '../../theme';
 import { clock, countdown } from './format';
 
-const HEIGHT = 300;
+/** Height under the status bar: brand row, the next prayer, a strip of hills. */
+const HEIGHT = 236;
+/** The small dome on the right where the sun or moon travels. */
+const DOME_W = 116;
+const DOME_H = 66;
 
 /** Flat colours per phase: sky, sun/moon, text, near and far hills. */
 export const SKY: Record<
@@ -81,22 +85,17 @@ export function SkyHeader({ onOpen, actions }: SkyHeaderProps) {
   const c = SKY[sky.phase];
 
   // The arc: a shallow circle from the eastern to the western horizon.
-  const left = 24;
-  const right = width - 24;
-  // Low enough that the noon sun stays under the text.
-  const base = 262;
-  const half = (right - left) / 2;
-  const radius = half * 1.25;
-  const cx = width / 2;
-  const cy = base + Math.sqrt(radius * radius - half * half);
-  const a0 = Math.atan2(base - cy, left - cx);
-  const a1 = Math.atan2(base - cy, right - cx);
-  const angle = a0 + (a1 - a0) * sky.progress;
-  const bodyX = cx + radius * Math.cos(angle);
-  const bodyY = cy + radius * Math.sin(angle);
-  const arc = `M${left} ${base} A${radius} ${radius} 0 0 1 ${right} ${base}`;
-  const far = `M0 ${base + 6} C${width * 0.2} ${base - 22} ${width * 0.32} ${base + 4} ${width * 0.5} ${base - 8} S${width * 0.82} ${base - 4} ${width} ${base - 14} L${width} ${HEIGHT} L0 ${HEIGHT} Z`;
-  const near = `M0 ${base + 36} C${width * 0.25} ${base + 14} ${width * 0.42} ${base + 34} ${width * 0.62} ${base + 24} S${width * 0.9} ${base + 30} ${width} ${base + 22} L${width} ${HEIGHT} L0 ${HEIGHT} Z`;
+  // The sun on a little dome to the right of the text: it can never run into the words.
+  const domeR = DOME_W / 2 - 8;
+  const domeCx = DOME_W / 2;
+  const domeCy = DOME_H - 6;
+  const angle = Math.PI + Math.PI * sky.progress;
+  const bodyX = domeCx + domeR * Math.cos(angle);
+  const bodyY = domeCy + domeR * Math.sin(angle);
+  const dome = `M${domeCx - domeR} ${domeCy} A${domeR} ${domeR} 0 0 1 ${domeCx + domeR} ${domeCy}`;
+  const base = HEIGHT - 30;
+  const far = `M0 ${base + 6} C${width * 0.2} ${base - 14} ${width * 0.32} ${base + 4} ${width * 0.5} ${base - 6} S${width * 0.82} ${base - 2} ${width} ${base - 10} L${width} ${HEIGHT} L0 ${HEIGHT} Z`;
+  const near = `M0 ${base + 26} C${width * 0.25} ${base + 12} ${width * 0.42} ${base + 26} ${width * 0.62} ${base + 18} S${width * 0.9} ${base + 22} ${width} ${base + 16} L${width} ${HEIGHT} L0 ${HEIGHT} Z`;
 
   const find = async () => {
     setBusy(true);
@@ -146,16 +145,6 @@ export function SkyHeader({ onOpen, actions }: SkyHeaderProps) {
     >
       <Svg width={width} height={HEIGHT} style={[StyleSheet.absoluteFill, { top: insets.top }]}>
         <Rect x={0} y={0} width={width} height={HEIGHT} fill={c.sky} />
-        <Path
-          d={arc}
-          fill="none"
-          stroke={c.ink}
-          strokeOpacity={0.22}
-          strokeWidth={2}
-          strokeDasharray="3 7"
-        />
-        <Circle cx={bodyX} cy={bodyY} r={sky.body === 'sun' ? 20 : 14} fill={c.body} />
-        {sky.body === 'moon' && <Circle cx={bodyX + 6} cy={bodyY - 4} r={12} fill={c.sky} />}
         <Path d={far} fill={c.far} />
         <Path d={near} fill={c.near} />
       </Svg>
@@ -165,25 +154,45 @@ export function SkyHeader({ onOpen, actions }: SkyHeaderProps) {
         {actions(c.ink)}
       </View>
 
-      <Pressable onPress={onOpen} accessibilityRole="button" style={styles.text}>
-        {place ? (
-          <>
-            <Text style={[styles.place, { color: c.ink }]} numberOfLines={1}>
-              {place.name}
-            </Text>
-            {label}
-            <Text style={[styles.title, { color: c.ink }]} numberOfLines={1} adjustsFontSizeToFit>
-              {title}
-            </Text>
-            <Text style={[styles.line, { color: c.ink }]}>{line}</Text>
-          </>
-        ) : (
-          <>
-            <Text style={[styles.title, { color: c.ink }]}>{t('prayer.title')}</Text>
-            <Text style={[styles.line, { color: c.ink }]}>{error ?? t('prayer.needCity')}</Text>
-          </>
-        )}
-      </Pressable>
+      <View style={styles.body}>
+        <Pressable onPress={onOpen} accessibilityRole="button" style={styles.text}>
+          {place ? (
+            <>
+              <Text style={[styles.place, { color: c.ink }]} numberOfLines={1}>
+                {place.name}
+              </Text>
+              {label}
+              <Text style={[styles.title, { color: c.ink }]} numberOfLines={1} adjustsFontSizeToFit>
+                {title}
+              </Text>
+              <Text style={[styles.line, { color: c.ink }]}>{line}</Text>
+            </>
+          ) : (
+            <>
+              <Text style={[styles.title, { color: c.ink }]}>{t('prayer.title')}</Text>
+              <Text style={[styles.line, { color: c.ink }]}>{error ?? t('prayer.needCity')}</Text>
+            </>
+          )}
+        </Pressable>
+        <Svg width={DOME_W} height={DOME_H} style={styles.dome}>
+          <Path
+            d={dome}
+            fill="none"
+            stroke={c.ink}
+            strokeOpacity={0.25}
+            strokeWidth={2}
+            strokeDasharray="2 5"
+          />
+          <Path
+            d={`M${domeCx - domeR - 6} ${domeCy} L${domeCx + domeR + 6} ${domeCy}`}
+            stroke={c.ink}
+            strokeOpacity={0.2}
+            strokeWidth={1.5}
+          />
+          <Circle cx={bodyX} cy={bodyY} r={sky.body === 'sun' ? 11 : 9} fill={c.body} />
+          {sky.body === 'moon' && <Circle cx={bodyX + 4} cy={bodyY - 3} r={8} fill={c.sky} />}
+        </Svg>
+      </View>
       {!place && (
         <View style={styles.findRow}>
           <Pressable
@@ -220,17 +229,20 @@ const styles = StyleSheet.create({
     minHeight: 52,
   },
   brand: { fontFamily: SERIF_FONT, fontSize: 24 },
-  text: {
-    paddingHorizontal: spacing.lg,
+  body: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    paddingLeft: spacing.lg,
+    paddingRight: spacing.md,
     paddingTop: spacing.xs,
-    rowGap: 2,
-    alignSelf: 'flex-start',
-    maxWidth: '100%',
+    columnGap: spacing.sm,
   },
+  text: { flex: 1, rowGap: 2 },
+  dome: { marginBottom: 6 },
   place: { fontSize: 13, opacity: 0.8 },
   label: { fontSize: 14, fontWeight: '600', opacity: 0.9 },
-  title: { fontFamily: SERIF_FONT, fontSize: 38, lineHeight: 46 },
-  line: { fontSize: 16, fontWeight: '600' },
+  title: { fontFamily: SERIF_FONT, fontSize: 34, lineHeight: 42 },
+  line: { fontSize: 15, fontWeight: '600', opacity: 0.85 },
   forbidden: {
     flexDirection: 'row',
     alignItems: 'center',

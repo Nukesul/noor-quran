@@ -38,6 +38,8 @@ export interface AppStrings {
   'sky.forbiddenNote': string;
   'sky.forbiddenSource': string;
   'day.now': string;
+  'day.today': string;
+  'day.doneOf': string;
   'day.nowAfter': string;
   'day.early': string;
   'day.start': string;
@@ -109,6 +111,7 @@ export interface AppStrings {
   'course.close': string;
   'course.progress': string;
   'course.lettersKnown': string;
+  'course.startLesson': string;
   'guide.title': string;
   'guide.short': string;
   'guide.subtitle': string;
@@ -590,6 +593,7 @@ export interface AppStrings {
   'surahList.filterMedinan': string;
   'hifz.newPerSession': string;
   'hifz.todayPlan': string;
+  'hifz.reviewAll': string;
   'hifz.heard': string;
   'hifz.streak': string;
   'hifz.streakShort': string;
