@@ -24,7 +24,14 @@ import {
   type Target,
   type WordRef,
 } from '../../services/course/engine';
-import { ARABIC_FONT, SERIF_FONT, screenPadding, spacing, useColors } from '../../theme';
+import {
+  ARABIC_FONT,
+  centeredArabic,
+  SERIF_FONT,
+  screenPadding,
+  spacing,
+  useColors,
+} from '../../theme';
 import { ColoredArabic, type ColorRange } from './ColoredArabic';
 import { COURSE_DATA, courseAyah } from './courseData';
 import { saveLessonResult, useCourseProgress } from './courseStore';
@@ -175,7 +182,15 @@ function Intro({
           {t('course.new')}
         </Text>
         {letter && (
-          <Text style={[styles.bigLetter, { color: colors.textPrimary }]}>{letter.char}</Text>
+          <Text
+            style={[
+              styles.bigLetter,
+              centeredArabic(110, 'letter', letter.char),
+              { color: colors.textPrimary },
+            ]}
+          >
+            {letter.char}
+          </Text>
         )}
         <Text style={[styles.introName, { color: colors.textPrimary }]}>
           {targetName(target, language)}
@@ -385,7 +400,15 @@ function Question({
   if (exercise.kind === 'pickWord' && exercise.target.type === 'letter') {
     // The letter itself, in the Arabic font: inside a sentence alif reads as a Latin "I".
     shown = (
-      <Text style={[styles.promptLetter, { color: colors.textPrimary }]}>{exercise.target.id}</Text>
+      <Text
+        style={[
+          styles.promptLetter,
+          centeredArabic(72, 'letter', exercise.target.id),
+          { color: colors.textPrimary },
+        ]}
+      >
+        {exercise.target.id}
+      </Text>
     );
   }
   if (heard) {
@@ -442,7 +465,9 @@ function Question({
                   pressed && styles.pressed,
                 ]}
               >
-                <Text style={[styles.optionLetter, { color: colors.textPrimary }]}>{letter}</Text>
+                <Text style={[centeredArabic(52, 'letter', letter), { color: colors.textPrimary }]}>
+                  {letter}
+                </Text>
               </Pressable>
             ))}
           </View>
@@ -660,7 +685,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: 'hidden',
   },
-  bigLetter: { fontFamily: ARABIC_FONT, fontSize: 110, lineHeight: 190, textAlign: 'center' },
+  bigLetter: { textAlign: 'center' },
   introName: { fontFamily: SERIF_FONT, fontSize: 26, textAlign: 'center' },
   introWhat: { fontSize: 17, lineHeight: 24, textAlign: 'center' },
   ayah: {
@@ -687,7 +712,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: 2,
   },
-  exampleText: { fontFamily: ARABIC_FONT, fontSize: 30, lineHeight: 60 },
+  exampleText: centeredArabic(30, 'word'),
   ayahWords: {
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
@@ -702,7 +727,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: screenPadding,
     rowGap: spacing.lg,
   },
-  promptLetter: { fontFamily: ARABIC_FONT, fontSize: 72, lineHeight: 130, textAlign: 'center' },
+  promptLetter: { textAlign: 'center' },
   prompt: { fontFamily: SERIF_FONT, fontSize: 24, lineHeight: 32, textAlign: 'center' },
   heardBox: { alignItems: 'center', rowGap: spacing.sm },
   playCircle: {
@@ -723,11 +748,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  optionLetter: { fontFamily: ARABIC_FONT, fontSize: 52, lineHeight: 100 },
   wordOption: { minHeight: 68, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  optionWord: { fontFamily: ARABIC_FONT, fontSize: 32, lineHeight: 62 },
+  optionWord: centeredArabic(32, 'word'),
   wordChip: { borderRadius: 14, paddingHorizontal: spacing.sm },
-  chipText: { fontFamily: ARABIC_FONT, fontSize: 28, lineHeight: 58 },
+  chipText: centeredArabic(28, 'word'),
   footer: {
     flexDirection: 'row',
     columnGap: spacing.sm,

@@ -32,3 +32,81 @@ export const typography = {
 } satisfies Record<string, TextStyle>;
 
 export type Typography = typeof typography;
+
+/**
+ * Amiri Quran's own line: ascent 1.815 em and descent 0.634 em (hhea and typo
+ * agree), so its baseline sits at three quarters of a 2.45 em line. A letter
+ * centred by its line therefore lands low in a box, and its tail is clipped —
+ * the bug in the course's letter map.
+ *
+ * This sets the line to exactly that natural height (so Android and the web
+ * place the baseline in the same spot), collapses the box to what the glyphs
+ * really need, and moves the glyphs up so their middle is the box's middle.
+ *
+ * Only for a single line: a letter, a word, a short chip. Ayah text keeps its
+ * own generous line height.
+ */
+const AMIRI_ASCENT = 1.815;
+const AMIRI_LINE = 2.449;
+/**
+ * Where the middle of each bare letter sits over the baseline, in em, measured
+ * from the glyph outlines of Amiri Quran (isolated forms). With it a lone letter
+ * is centred by its own shape: ث with its dots above, ج with its tail below.
+ */
+const LETTER_MIDDLE: Record<string, number> = {
+  ا: 0.35,
+  ب: 0.06,
+  ت: 0.25,
+  ث: 0.3,
+  ج: -0.13,
+  ح: -0.13,
+  خ: -0.01,
+  د: 0.19,
+  ذ: 0.32,
+  ر: 0.03,
+  ز: 0.18,
+  س: 0.07,
+  ش: 0.23,
+  ص: 0.08,
+  ض: 0.19,
+  ط: 0.35,
+  ظ: 0.35,
+  ع: 0,
+  غ: 0.1,
+  ف: 0.36,
+  ق: 0.22,
+  ك: 0.4,
+  ل: 0.34,
+  م: -0.1,
+  ن: 0.27,
+  ه: 0.15,
+  و: 0.03,
+  ى: 0.1,
+  ي: -0.02,
+  ء: 0.15,
+};
+
+export function centeredArabic(
+  fontSize: number,
+  kind: 'letter' | 'word' = 'letter',
+  /** The letter itself, when the box holds one bare letter: centres it exactly. */
+  char?: string,
+) {
+  // Letters reach about 0.5 em under and 0.7 em over the baseline; words also
+  // carry their marks, roughly 0.6 em under and 1.1 em over.
+  const box = kind === 'letter' ? 1.4 : 1.9;
+  const own = char === undefined ? undefined : LETTER_MIDDLE[char];
+  const middle = own ?? (kind === 'letter' ? 0.16 : 0.25);
+  const lineHeight = Math.round(fontSize * AMIRI_LINE);
+  const height = Math.round(fontSize * box);
+  return {
+    fontFamily: ARABIC_FONT,
+    fontSize,
+    lineHeight,
+    marginVertical: (height - lineHeight) / 2,
+    includeFontPadding: false,
+    transform: [
+      { translateY: Math.round((middle + lineHeight / 2 / fontSize - AMIRI_ASCENT) * fontSize) },
+    ],
+  } satisfies TextStyle;
+}

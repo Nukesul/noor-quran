@@ -9,7 +9,7 @@ import { LESSONS, LETTERS, UNITS } from '../../services/course/content';
 import { nextLesson } from '../../services/course/engine';
 import { letterMap, unitProgress } from '../../services/course/letterMap';
 import {
-  ARABIC_FONT,
+  centeredArabic,
   SERIF_FONT,
   SERIF_SEMI,
   screenPadding,
@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
   nextText: { flex: 1, rowGap: 2 },
   nextLabel: { fontSize: 14 },
   nextTitle: { fontFamily: SERIF_FONT, fontSize: 22, flexShrink: 1, textAlign: 'right' },
-  nextArabic: { fontFamily: ARABIC_FONT, fontSize: 30, writingDirection: 'rtl' },
+  nextArabic: { ...centeredArabic(30), writingDirection: 'rtl' },
   nextUnit: { fontFamily: SERIF_SEMI, fontSize: 18 },
   goText: { fontSize: 16, fontWeight: '600' },
   go: {

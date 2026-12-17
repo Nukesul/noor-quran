@@ -6,7 +6,7 @@ import { LESSONS, LETTERS } from '../../services/course/content';
 import type { Progress } from '../../services/course/engine';
 import { wordsWithLetter } from '../../services/course/engine';
 import { letterMap, type LetterCell } from '../../services/course/letterMap';
-import { ARABIC_FONT, spacing, useColors, SERIF_SEMI } from '../../theme';
+import { centeredArabic, spacing, useColors, SERIF_SEMI } from '../../theme';
 import { COURSE_DATA, courseAyah } from './courseData';
 import { useClip, wordsClip } from './useClip';
 
@@ -75,7 +75,7 @@ export function LetterMap({ progress }: { progress: Progress | null }) {
               >
                 <Text
                   style={[
-                    styles.letter,
+                    centeredArabic(24, 'letter', cell.char),
                     {
                       color:
                         cell.state === 'new'
@@ -133,14 +133,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // No fixed line height: on Android a line shorter than Amiri's own pushes the
-  // letter to the bottom of its cell. The cell centres the natural line instead.
-  letter: {
-    fontFamily: ARABIC_FONT,
-    fontSize: 24,
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-  },
+  // Amiri's baseline sits low in its own line: centredArabic puts the glyph,
+  // not the line, in the middle of the cell.
   faint: { opacity: 0.4 },
   weak: { position: 'absolute', top: 5, left: 5, width: 7, height: 7, borderRadius: 4 },
   caption: {
@@ -154,6 +148,6 @@ const styles = StyleSheet.create({
   captionText: { flex: 1, rowGap: 2 },
   name: { fontFamily: SERIF_SEMI, fontSize: 18 },
   sound: { fontSize: 14, lineHeight: 19 },
-  word: { fontFamily: ARABIC_FONT, fontSize: 28, lineHeight: 54 },
+  word: centeredArabic(28, 'word'),
   pressed: { opacity: 0.6 },
 });
