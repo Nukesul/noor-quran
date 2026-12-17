@@ -8,7 +8,8 @@
 
 const APP = 'noor-quran';
 const VERSION = 1;
-const PREFIX = 'noorquran.';
+/** Keys of this app: the current style, and two older ones still used by some settings. */
+const PREFIXES = ['noorquran.', 'noor-quran:', '@noorquran/'];
 const CACHES = [
   'noorquran.surahCache.',
   'noorquran.hadith.v1:',
@@ -17,7 +18,10 @@ const CACHES = [
 ];
 
 export function isUserData(key: string): boolean {
-  return key.startsWith(PREFIX) && !CACHES.some((cache) => key.startsWith(cache));
+  return (
+    PREFIXES.some((prefix) => key.startsWith(prefix)) &&
+    !CACHES.some((cache) => key.startsWith(cache))
+  );
 }
 
 export function makeBackup(

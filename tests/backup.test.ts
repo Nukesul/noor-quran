@@ -14,6 +14,13 @@ test('progress and settings are user data; downloaded caches are not', () => {
   assert.equal(isUserData('someone.else'), false);
 });
 
+test('settings kept under the older key styles are user data too', () => {
+  assert.equal(isUserData('noor-quran:language'), true);
+  assert.equal(isUserData('noor-quran:translation'), true);
+  assert.equal(isUserData('noor-quran:reader-settings:v1'), true);
+  assert.equal(isUserData('@noorquran/theme'), true);
+});
+
 test('a backup round-trips the user data and drops the rest', () => {
   const text = makeBackup(
     [

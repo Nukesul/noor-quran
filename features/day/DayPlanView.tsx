@@ -200,13 +200,13 @@ export function DayTimeline({ data, actions }: { data: DayPlanData; actions: Day
                       styles.taskTitle,
                       { color: quiet ? colors.textSecondary : colors.textPrimary },
                     ]}
-                    numberOfLines={1}
+                    numberOfLines={2}
                   >
                     {t(`day.task.${task.id}` as TranslationKey)}
                   </Text>
                   <Text
                     style={[styles.taskDetail, { color: colors.textSecondary }]}
-                    numberOfLines={1}
+                    numberOfLines={2}
                   >
                     {task.state === 'missed' ? t('day.missed') : detail(task.id, data)}
                   </Text>
@@ -249,7 +249,13 @@ const styles = StyleSheet.create({
   slotHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   slotName: { fontSize: 16, fontWeight: '700' },
   slotTime: { fontSize: 14, fontVariant: ['tabular-nums'] },
-  task: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.sm, minHeight: 36 },
+  task: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: spacing.sm,
+    minHeight: 36,
+    paddingVertical: 2,
+  },
   taskTitle: { fontSize: 15, flexShrink: 1 },
-  taskDetail: { fontSize: 14, flexGrow: 1, flexShrink: 0, maxWidth: '50%', textAlign: 'right' },
+  taskDetail: { fontSize: 14, flexGrow: 1, flexShrink: 0, maxWidth: '45%', textAlign: 'right' },
 });

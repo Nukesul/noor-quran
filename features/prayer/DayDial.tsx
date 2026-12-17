@@ -142,8 +142,9 @@ export function DayDial({
 }
 
 const styles = StyleSheet.create({
-  center: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 84 },
+  // The inner circle is narrow: room for «Фаджр 05:17» in any language.
+  center: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 58 },
   label: { fontSize: 13, fontWeight: '600', textAlign: 'center' },
-  title: { fontFamily: SERIF_FONT, fontSize: 30, lineHeight: 38 },
+  title: { fontFamily: SERIF_FONT, fontSize: 26, lineHeight: 34 },
   line: { fontSize: 15, fontWeight: '600' },
 });

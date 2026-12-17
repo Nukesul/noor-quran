@@ -229,7 +229,7 @@ function Tile({
       ]}
     >
       <Feather name={icon} size={20} color={colors.accent} />
-      <Text style={[styles.tileTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+      <Text style={[styles.tileTitle, { color: colors.textPrimary }]} numberOfLines={2}>
         {title}
       </Text>
       <Text style={[styles.tileLine, { color: colors.textSecondary }]} numberOfLines={2}>
@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
     rowGap: spacing.sm,
   },
   tile: { width: '48.5%', borderRadius: 18, padding: spacing.md, rowGap: 4, minHeight: 112 },
-  tileTitle: { fontFamily: SERIF_SEMI, fontSize: 17, marginTop: spacing.xs },
+  tileTitle: { fontFamily: SERIF_SEMI, fontSize: 16, lineHeight: 20, marginTop: spacing.xs },
   tileLine: { fontSize: 13, lineHeight: 18 },
   container: { flex: 1 },
   body: { paddingHorizontal: screenPadding, rowGap: spacing.md, marginTop: -28 },
