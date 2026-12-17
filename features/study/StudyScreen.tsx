@@ -37,7 +37,14 @@ import {
 } from '../../services/study/session';
 import { LONG_ITEM_WORDS } from '../../services/study/steps';
 import { firstLetterCue } from '../../services/study/words';
-import { ARABIC_FONT, screenPadding, spacing, useColors, SERIF_FONT } from '../../theme';
+import {
+  ARABIC_FONT,
+  SERIF_FONT,
+  SERIF_SEMI,
+  screenPadding,
+  spacing,
+  useColors,
+} from '../../theme';
 import { useReduceMotion } from '../hifz/useReduceMotion';
 import { useSelfRecording } from './useSelfRecording';
 import { useStudyItem, type StudyItem } from './useStudyItem';
@@ -229,7 +236,12 @@ export function StudyScreen({ request, progress, onRate, onUndo, onClose }: Stud
             style={[styles.fill, { backgroundColor: colors.accent, width: `${share * 100}%` }]}
           />
         </View>
-        <Text style={[styles.kind, { color: colors.textSecondary }]}>
+        <Text
+          style={[
+            styles.kind,
+            { color: colors.textSecondary, backgroundColor: item ? colors.surface : 'transparent' },
+          ]}
+        >
           {item ? t(KIND_LABEL[item.kind]) : ' '}
         </Text>
       </View>
@@ -351,15 +363,17 @@ function ItemFlow({
       {phase === 'listen' && (
         <>
           <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-            <ArabicWords item={item} playing={audio.playing} onWord={audio.playWord} />
-            {item.segments.some((segment) => segment.translit) && (
-              <Text style={[styles.translit, { color: colors.textSecondary }]}>
-                {item.segments
-                  .map((segment) => (segment.translit ? displayTranslit(segment.translit) : ''))
-                  .filter(Boolean)
-                  .join(' · ')}
-              </Text>
-            )}
+            <View style={[styles.card, { backgroundColor: colors.surface }]}>
+              <ArabicWords item={item} playing={audio.playing} onWord={audio.playWord} />
+              {item.segments.some((segment) => segment.translit) && (
+                <Text style={[styles.translit, { color: colors.textSecondary }]}>
+                  {item.segments
+                    .map((segment) => (segment.translit ? displayTranslit(segment.translit) : ''))
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Text>
+              )}
+            </View>
             <AnnotatedText style={[styles.translation, { color: colors.textSecondary }]}>
               {item.segments
                 .map(
@@ -447,20 +461,60 @@ function PhaseLine({ phase, isNew }: { phase: Phase; isNew: boolean }) {
     recall: 'study.phase.recall',
     say: 'study.phase.say',
   };
+  const current = phases.indexOf(phase);
   return (
     <View style={styles.phases}>
-      {phases.map((entry) => (
-        <Text
-          key={entry}
-          style={[
-            styles.phase,
-            { color: entry === phase ? colors.textPrimary : colors.textSecondary },
-            entry === phase && styles.phaseActive,
-          ]}
-        >
-          {t(label[entry])}
-        </Text>
-      ))}
+      {phases.map((entry, index) => {
+        const active = index === current;
+        const done = index < current;
+        return (
+          <View
+            key={entry}
+            style={[styles.phase, active && { backgroundColor: colors.textPrimary }]}
+          >
+            <View
+              style={[
+                styles.phaseMark,
+                {
+                  backgroundColor: active
+                    ? colors.background
+                    : done
+                      ? colors.accent
+                      : 'transparent',
+                  borderColor: active || done ? 'transparent' : colors.divider,
+                },
+              ]}
+            >
+              {done ? (
+                <Feather name="check" size={12} color={colors.onAccent} />
+              ) : (
+                <Text
+                  style={[
+                    styles.phaseNumber,
+                    { color: active ? colors.textPrimary : colors.textSecondary },
+                  ]}
+                >
+                  {index + 1}
+                </Text>
+              )}
+            </View>
+            <Text
+              style={[
+                styles.phaseText,
+                {
+                  color: active
+                    ? colors.background
+                    : done
+                      ? colors.textPrimary
+                      : colors.textSecondary,
+                },
+              ]}
+            >
+              {t(label[entry])}
+            </Text>
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -584,18 +638,20 @@ function RecallRound({
     <>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {label && <Text style={[styles.partLabel, { color: colors.textSecondary }]}>{label}</Text>}
-        <Text style={[styles.arabic, { color: colors.textPrimary }]}>
-          {roundWords.slice(0, state.position).map((word, index) => (
-            <Text
-              key={index}
-              onPress={onSpeak ? () => onSpeak(word) : undefined}
-              style={state.revealed.includes(index) ? { color: colors.textSecondary } : undefined}
-            >
-              {word.text}{' '}
-            </Text>
-          ))}
-          {!state.done && <Text style={{ color: colors.textSecondary }}>…</Text>}
-        </Text>
+        <View style={[styles.card, styles.cardTall, { backgroundColor: colors.surface }]}>
+          <Text style={[styles.arabic, { color: colors.textPrimary }]}>
+            {roundWords.slice(0, state.position).map((word, index) => (
+              <Text
+                key={index}
+                onPress={onSpeak ? () => onSpeak(word) : undefined}
+                style={state.revealed.includes(index) ? { color: colors.textSecondary } : undefined}
+              >
+                {word.text}{' '}
+              </Text>
+            ))}
+            {!state.done && <Text style={{ color: colors.textSecondary }}>…</Text>}
+          </Text>
+        </View>
         {showMeaning ? (
           <AnnotatedText style={[styles.translation, { color: colors.textSecondary }]}>
             {translation}
@@ -688,17 +744,19 @@ function SayStep({
         <Text style={[styles.sayIntro, { color: colors.textSecondary }]}>
           {t('study.say.intro')}
         </Text>
-        <Text style={[styles.arabic, { color: colors.textPrimary }]}>
-          {words.map((word, index) => (
-            <Text
-              key={index}
-              onPress={() => toggle(index)}
-              style={open.has(index) ? undefined : { color: colors.accent }}
-            >
-              {open.has(index) ? word.text : `${firstLetterCue(word.text)}…`}{' '}
-            </Text>
-          ))}
-        </Text>
+        <View style={[styles.card, { backgroundColor: colors.surface }]}>
+          <Text style={[styles.arabic, { color: colors.textPrimary }]}>
+            {words.map((word, index) => (
+              <Text
+                key={index}
+                onPress={() => toggle(index)}
+                style={open.has(index) ? undefined : { color: colors.accent }}
+              >
+                {open.has(index) ? word.text : `${firstLetterCue(word.text)}…`}{' '}
+              </Text>
+            ))}
+          </Text>
+        </View>
         <Pressable
           onPress={() => setOpen(allOpen ? new Set() : new Set(words.map((_, index) => index)))}
           accessibilityRole="button"
@@ -846,9 +904,17 @@ const styles = StyleSheet.create({
     minHeight: 52,
   },
   closeButton: { width: 36, height: 44, justifyContent: 'center' },
-  track: { flex: 1, height: 3, borderRadius: 1.5, overflow: 'hidden' },
-  fill: { height: 3, borderRadius: 1.5 },
-  kind: { fontSize: 13, minWidth: 44, textAlign: 'right' },
+  track: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3 },
+  kind: {
+    fontSize: 13,
+    minWidth: 44,
+    textAlign: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
   loading: { flex: 1 },
   errorBox: { flex: 1, alignItems: 'center', justifyContent: 'center', rowGap: spacing.sm },
   errorText: { fontSize: 15, textAlign: 'center', paddingHorizontal: screenPadding },
@@ -857,11 +923,36 @@ const styles = StyleSheet.create({
   phases: {
     flexDirection: 'row',
     justifyContent: 'center',
-    columnGap: spacing.lg,
+    columnGap: spacing.xs,
     paddingTop: spacing.xs,
   },
-  phase: { fontSize: 14 },
-  phaseActive: { fontWeight: '600' },
+  phase: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: 6,
+    paddingLeft: 5,
+    paddingRight: 12,
+    minHeight: 32,
+    borderRadius: 16,
+  },
+  phaseMark: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  phaseNumber: { fontSize: 12, fontWeight: '700' },
+  phaseText: { fontFamily: SERIF_SEMI, fontSize: 15 },
+  // Room for the line to grow word by word without the layout jumping.
+  cardTall: { minHeight: 108, justifyContent: 'center' },
+  card: {
+    borderRadius: 22,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    rowGap: spacing.sm,
+  },
   content: {
     flexGrow: 1,
     justifyContent: 'center',
