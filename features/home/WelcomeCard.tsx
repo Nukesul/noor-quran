@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from '../../locales';
 import { SERIF_FONT, spacing, useColors } from '../../theme';
 import { useCourseProgress } from '../course/courseStore';
+import { useOnboardingVisible } from '../onboarding/onboardingStore';
 
 const KEY = 'noorquran.welcome.v1';
 type Answer = 'beginner' | 'slow' | 'reader';
@@ -19,14 +20,18 @@ export function WelcomeCard({ onStartCourse }: { onStartCourse: () => void }) {
   const colors = useColors();
   const course = useCourseProgress();
   const [answered, setAnswered] = useState<boolean | null>(null);
+  const introShowing = useOnboardingVisible();
 
+  // Read again when the introduction closes: it may have asked the same question.
   useEffect(() => {
+    if (introShowing !== false) return;
     AsyncStorage.getItem(KEY)
       .then((value) => setAnswered(value !== null))
       .catch(() => setAnswered(true));
-  }, []);
+  }, [introShowing]);
 
-  if (answered !== false || !course || course.done.length > 0) return null;
+  if (introShowing !== false || answered !== false || !course || course.done.length > 0)
+    return null;
 
   const answer = (value: Answer) => {
     setAnswered(true);

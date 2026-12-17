@@ -22,6 +22,8 @@ import { StudyScreen } from './features/study/StudyScreen';
 import { CourseScreen } from './features/course/CourseScreen';
 import { GuidedPrayerScreen } from './features/prayerGuide/GuidedPrayerScreen';
 import { PrayerGuideScreen } from './features/prayerGuide/PrayerGuideScreen';
+import { OnboardingScreen } from './features/onboarding/OnboardingScreen';
+import { useOnboardingVisible } from './features/onboarding/onboardingStore';
 import { PrayerScreen } from './features/prayer/PrayerScreen';
 import { LessonScreen } from './features/course/LessonScreen';
 import { SurahListScreen } from './features/surahList/SurahListScreen';
@@ -94,6 +96,7 @@ function AppContent() {
 
   const goTab = useCallback((next: Tab) => go({ name: 'tab', tab: next }), [go]);
   const tabScreen: Screen = { name: 'tab', tab };
+  const onboarding = useOnboardingVisible();
 
   const openDhikr = useCallback(
     (request: DhikrRequest) => {
@@ -258,6 +261,12 @@ function AppContent() {
                     {!onTab && <View style={styles.fill}>{renderPushed()}</View>}
 
                     {onTab && <TabBar tab={tab} onChange={goTab} dots={{ hifz: hifzDue }} />}
+
+                    {onboarding && (
+                      <OnboardingScreen
+                        onStartCourse={() => go({ name: 'course', back: tabScreen })}
+                      />
+                    )}
                   </View>
                 )}
               </MemoTextsProvider>

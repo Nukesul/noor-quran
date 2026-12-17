@@ -1,0 +1,50 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useState } from 'react';
+
+const DONE_KEY = 'noorquran.onboarding.v1';
+/** Answered by the older first-run card: such a person has already met the app. */
+const WELCOME_KEY = 'noorquran.welcome.v1';
+
+let visible: boolean | null = null;
+const listeners = new Set<(value: boolean) => void>();
+
+function set(value: boolean) {
+  visible = value;
+  listeners.forEach((listener) => listener(value));
+}
+
+async function load() {
+  try {
+    const [done, welcome] = await AsyncStorage.multiGet([DONE_KEY, WELCOME_KEY]);
+    set(done[1] === null && welcome[1] === null);
+  } catch {
+    set(false);
+  }
+}
+
+/** Whether the first-run introduction is showing: once on a new phone, and again from Settings. */
+export function useOnboardingVisible(): boolean | null {
+  const [value, setValue] = useState(visible);
+  useEffect(() => {
+    listeners.add(setValue);
+    if (visible === null) void load();
+    else setValue(visible);
+    return () => {
+      listeners.delete(setValue);
+    };
+  }, []);
+  return value;
+}
+
+export function openOnboarding() {
+  set(true);
+}
+
+export function finishOnboarding() {
+  set(false);
+  void AsyncStorage.setItem(DONE_KEY, new Date().toISOString()).catch(() => undefined);
+}
+
+export function saveReadingAnswer(answer: 'beginner' | 'slow' | 'reader') {
+  void AsyncStorage.setItem(WELCOME_KEY, answer).catch(() => undefined);
+}

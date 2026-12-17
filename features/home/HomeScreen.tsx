@@ -12,6 +12,7 @@ import {
   screenPadding,
   spacing,
   useColors,
+  SERIF_FONT,
   SERIF_SEMI,
 } from '../../theme';
 import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
@@ -131,16 +132,51 @@ export function HomeScreen({
               <Feather name="arrow-right" size={20} color={colors.onAccent} />
             </View>
           </Pressable>
+
+          {/* Everything the app holds, always in reach — the four tabs show only four. */}
+          <Text style={[styles.sectionsTitle, { color: colors.textPrimary }]}>
+            {t('home.sections')}
+          </Text>
+          <View style={styles.grid}>
+            <Tile
+              icon="list"
+              title={t('home.allSurahs')}
+              line={t('home.tile.surahs')}
+              onPress={onOpenSurahList}
+            />
+            <Tile
+              icon="edit-3"
+              title={t('intro.read')}
+              line={t('home.tile.course')}
+              onPress={planActions.openCourse}
+            />
+            <Tile
+              icon="clock"
+              title={t('prayer.title')}
+              line={t('home.tile.times')}
+              onPress={onOpenPrayer}
+            />
+            <Tile
+              icon="compass"
+              title={t('guide.short')}
+              line={t('home.tile.guide')}
+              onPress={onOpenPrayerGuide}
+            />
+            <Tile
+              icon="bookmark"
+              title={t('bookmarks.title')}
+              line={t('home.tile.bookmarks')}
+              onPress={onOpenBookmarks}
+            />
+            <Tile
+              icon="search"
+              title={t('home.tile.searchTitle')}
+              line={t('home.tile.search')}
+              onPress={onOpenSearch}
+            />
+          </View>
         </View>
       </ScrollView>
-
-      <View style={styles.links}>
-        <QuietLink label={t('home.allSurahs')} onPress={onOpenSurahList} />
-        <Text style={[styles.dot, { color: colors.divider }]}>·</Text>
-        <QuietLink label={t('bookmarks.title')} onPress={onOpenBookmarks} />
-        <Text style={[styles.dot, { color: colors.divider }]}>·</Text>
-        <QuietLink label={t('guide.short')} onPress={onOpenPrayerGuide} />
-      </View>
     </SafeAreaView>
   );
 }
@@ -169,20 +205,56 @@ function IconButton({
   );
 }
 
-function QuietLink({ label, onPress }: { label: string; onPress: () => void }) {
+function Tile({
+  icon,
+  title,
+  line,
+  onPress,
+}: {
+  icon: 'list' | 'edit-3' | 'clock' | 'compass' | 'bookmark' | 'search';
+  title: string;
+  line: string;
+  onPress: () => void;
+}) {
   const colors = useColors();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.link, pressed && { opacity: 0.5 }]}
+      accessibilityLabel={title}
+      style={({ pressed }) => [
+        styles.tile,
+        { backgroundColor: colors.surface },
+        pressed && styles.pressed,
+      ]}
     >
-      <Text style={[styles.linkText, { color: colors.textSecondary }]}>{label}</Text>
+      <Feather name={icon} size={20} color={colors.accent} />
+      <Text style={[styles.tileTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+        {title}
+      </Text>
+      <Text style={[styles.tileLine, { color: colors.textSecondary }]} numberOfLines={2}>
+        {line}
+      </Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  sectionsTitle: {
+    fontFamily: SERIF_FONT,
+    fontSize: 22,
+    marginTop: spacing.xl,
+    marginBottom: spacing.sm,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: spacing.sm,
+  },
+  tile: { width: '48.5%', borderRadius: 18, padding: spacing.md, rowGap: 4, minHeight: 112 },
+  tileTitle: { fontFamily: SERIF_SEMI, fontSize: 17, marginTop: spacing.xs },
+  tileLine: { fontSize: 13, lineHeight: 18 },
   container: { flex: 1 },
   body: { paddingHorizontal: screenPadding, rowGap: spacing.md, marginTop: -28 },
   top: {
@@ -229,14 +301,4 @@ const styles = StyleSheet.create({
   track: { flex: 1, height: 3, borderRadius: 1.5, overflow: 'hidden' },
   fill: { height: 3, borderRadius: 1.5 },
   go: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  links: {
-    paddingHorizontal: screenPadding,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingBottom: spacing.md,
-  },
-  link: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.md },
-  linkText: { fontSize: 15 },
-  dot: { fontSize: 18 },
 });

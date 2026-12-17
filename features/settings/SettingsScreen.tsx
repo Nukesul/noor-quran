@@ -8,6 +8,7 @@ import { ReminderSection } from './ReminderSection';
 import { DayPlanSettings } from '../day/DayPlanSettings';
 import { BackupSection } from './BackupSection';
 import { PhoneCheck } from './PhoneCheck';
+import { openOnboarding } from '../onboarding/onboardingStore';
 import { APP_VERSION } from '../../constants/appVersion';
 import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
 import { APP_LANGUAGES, LANGUAGE_LABELS, useTranslation, type TranslationKey } from '../../locales';
@@ -176,6 +177,21 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
           <DayPlanSettings />
         </Section>
 
+        <Pressable
+          onPress={() => {
+            openOnboarding();
+            onBack();
+          }}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.introLink,
+            { backgroundColor: colors.surface },
+            pressed && { opacity: 0.7 },
+          ]}
+        >
+          <Text style={[styles.introText, { color: colors.textPrimary }]}>{t('intro.again')}</Text>
+        </Pressable>
+
         <Section title={t('check.title')}>
           <PhoneCheck />
         </Section>
@@ -307,6 +323,8 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
 }
 
 const styles = StyleSheet.create({
+  introLink: { borderRadius: 16, padding: spacing.md, marginTop: spacing.md },
+  introText: { fontSize: 16, fontWeight: '600' },
   container: {
     flex: 1,
   },
