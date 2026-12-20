@@ -1,6 +1,8 @@
 import Feather from '@expo/vector-icons/Feather';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
@@ -147,7 +149,7 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
             const isActive = option === themeMode;
 
             return (
-              <Pressable
+              <Tap
                 key={option}
                 onPress={() => setThemeMode(option)}
                 android_ripple={null}
@@ -178,7 +180,7 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
                 </View>
 
                 {isActive && <Feather name="check" size={iconSize.action} color={colors.accent} />}
-              </Pressable>
+              </Tap>
             );
           })}
         </Section>
@@ -187,20 +189,18 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
           <DayPlanSettings />
         </Section>
 
-        <Pressable
+        <Tap
           onPress={() => {
             openOnboarding();
             onBack();
           }}
           accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.introLink,
-            { backgroundColor: colors.surface },
-            pressed && { opacity: 0.7 },
-          ]}
+          radius={14}
+          style={styles.introLink}
         >
-          <Text style={[styles.introText, { color: colors.textPrimary }]}>{t('intro.again')}</Text>
-        </Pressable>
+          <Feather name="info" size={22} color={colors.accent} />
+          <Text style={[styles.introText, { color: colors.accent }]}>{t('intro.again')}</Text>
+        </Tap>
 
         <Section title={t('check.title')}>
           <PhoneCheck />
@@ -223,7 +223,7 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
             const isActive = option === language;
 
             return (
-              <Pressable
+              <Tap
                 key={option}
                 onPress={() => setLanguage(option)}
                 android_ripple={null}
@@ -246,7 +246,7 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
                 </Text>
 
                 {isActive && <Feather name="check" size={iconSize.action} color={colors.accent} />}
-              </Pressable>
+              </Tap>
             );
           })}
         </Section>
@@ -258,7 +258,7 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
             const label = labelKey ? t(labelKey) : option.edition.name;
 
             return (
-              <Pressable
+              <Tap
                 key={option.id}
                 onPress={() => selectTranslation(option.id)}
                 android_ripple={null}
@@ -281,7 +281,7 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
                 </Text>
 
                 {isActive && <Feather name="check" size={iconSize.action} color={colors.accent} />}
-              </Pressable>
+              </Tap>
             );
           })}
         </Section>
@@ -349,8 +349,14 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
 }
 
 const styles = StyleSheet.create({
-  introLink: { borderRadius: 16, padding: spacing.md, marginTop: spacing.md },
-  introText: { fontSize: 16, fontWeight: '600' },
+  introLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: spacing.md,
+    minHeight: 56,
+    marginTop: spacing.md,
+  },
+  introText: { fontSize: 17, fontWeight: '600' },
   container: {
     flex: 1,
   },
@@ -389,8 +395,8 @@ const styles = StyleSheet.create({
     marginLeft: spacing.md,
   },
   themeHint: {
-    fontSize: 14,
-    lineHeight: 19,
+    fontSize: 15,
+    lineHeight: 20,
     marginTop: 2,
   },
   swatch: {

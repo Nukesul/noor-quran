@@ -1,7 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 
 import { useTranslation } from '../../locales';
 import { APK_URL, newerBuild, ownBuild, VERSION_URL } from '../../services/update/update';
@@ -53,7 +55,7 @@ export function UpdateBanner() {
       </View>
       <Text style={[styles.text, { color: colors.textSecondary }]}>{t('update.text')}</Text>
       <View style={styles.row}>
-        <Pressable
+        <Tap
           onPress={() => void Linking.openURL(APK_URL)}
           accessibilityRole="button"
           style={({ pressed }) => [
@@ -65,12 +67,12 @@ export function UpdateBanner() {
           <Text style={[styles.buttonText, { color: colors.onAccent }]}>
             {t('update.download')}
           </Text>
-        </Pressable>
-        <Pressable onPress={later} accessibilityRole="button" hitSlop={8} style={styles.later}>
+        </Tap>
+        <Tap onPress={later} accessibilityRole="button" hitSlop={8} style={styles.later}>
           <Text style={[styles.laterText, { color: colors.textSecondary }]}>
             {t('update.later')}
           </Text>
-        </Pressable>
+        </Tap>
       </View>
     </View>
   );
@@ -85,8 +87,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   head: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.xs },
-  title: { fontFamily: SERIF_SEMI, fontSize: 18 },
-  text: { fontSize: 14, lineHeight: 20 },
+  title: { fontFamily: SERIF_SEMI, fontSize: 17 },
+  text: { fontSize: 15, lineHeight: 21 },
   row: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.md, marginTop: 4 },
   button: {
     minHeight: 44,

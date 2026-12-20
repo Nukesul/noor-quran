@@ -1,4 +1,6 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+
+import { Tap } from '../../components/motion';
 
 import { spacing, useColors } from '../../theme';
 
@@ -35,7 +37,7 @@ export function ActionButton({
   const filled = variant === 'primary';
 
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       disabled={disabled}
       android_ripple={null}
@@ -46,7 +48,7 @@ export function ActionButton({
         styles.button,
         flex && styles.flex,
         filled
-          ? { backgroundColor: colors.textPrimary, borderColor: colors.textPrimary }
+          ? { backgroundColor: colors.accent, borderColor: colors.accent }
           : { backgroundColor: 'transparent', borderColor: colors.divider },
         disabled && styles.disabled,
         pressed && styles.pressed,
@@ -59,12 +61,12 @@ export function ActionButton({
         style={[
           styles.label,
           flex && styles.labelCompact,
-          { color: filled ? colors.background : colors.textPrimary },
+          { color: filled ? colors.onAccent : colors.textPrimary },
         ]}
       >
         {label}
       </Text>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -81,14 +83,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   label: {
-    fontSize: 18,
-    lineHeight: 24,
+    fontSize: 17,
+    lineHeight: 23,
     fontWeight: '600',
     textAlign: 'center',
   },
   // Three buttons share a row: a size that keeps "Не уверен" on one line.
   labelCompact: {
-    fontSize: 16,
+    fontSize: 17,
   },
   disabled: {
     opacity: 0.35,

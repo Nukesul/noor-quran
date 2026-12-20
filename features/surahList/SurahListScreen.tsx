@@ -1,13 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
-import {
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type ListRenderItem,
-} from 'react-native';
+import { FlatList, StyleSheet, Text, TextInput, View, type ListRenderItem } from 'react-native';
+
+import { Tap } from '../../components/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
@@ -108,14 +102,14 @@ export function SurahListScreen({ onSelectSurah, onBack }: SurahListScreenProps)
                 accessibilityLabel={t('surahList.searchPlaceholder')}
               />
               {query.length > 0 && (
-                <Pressable
+                <Tap
                   onPress={() => setQuery('')}
                   accessibilityRole="button"
                   accessibilityLabel={t('reader.close')}
                   style={styles.searchClear}
                 >
                   <Text style={[styles.searchClearText, { color: colors.textSecondary }]}>✕</Text>
-                </Pressable>
+                </Tap>
               )}
             </View>
 
@@ -130,7 +124,7 @@ export function SurahListScreen({ onSelectSurah, onBack }: SurahListScreenProps)
                       : t('surahList.filterMedinan');
 
                 return (
-                  <Pressable
+                  <Tap
                     key={option}
                     onPress={() => setFilter(option)}
                     accessibilityRole="button"
@@ -138,22 +132,27 @@ export function SurahListScreen({ onSelectSurah, onBack }: SurahListScreenProps)
                     style={({ pressed }) => [
                       styles.filter,
                       {
-                        borderColor: active ? colors.textPrimary : colors.divider,
-                        backgroundColor: active ? colors.verseSelected : 'transparent',
+                        borderColor: active ? colors.accent : 'transparent',
+                        backgroundColor: active ? colors.accent : colors.surface,
                       },
                       pressed && { opacity: 0.6 },
                     ]}
                   >
-                    <Text style={[styles.filterText, { color: colors.textPrimary }]}>{label}</Text>
-                  </Pressable>
+                    <Text
+                      style={[
+                        styles.filterText,
+                        { color: active ? colors.onAccent : colors.textPrimary },
+                      ]}
+                    >
+                      {label}
+                    </Text>
+                  </Tap>
                 );
               })}
             </View>
           </View>
         }
-        ItemSeparatorComponent={() => (
-          <View style={[styles.separator, { backgroundColor: colors.divider }]} />
-        )}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
@@ -220,7 +219,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   searchClearText: {
-    fontSize: 16,
+    fontSize: 17,
   },
   separator: {
     height: StyleSheet.hairlineWidth,

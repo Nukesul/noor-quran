@@ -1,6 +1,8 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 
 import { useTranslation } from '../../locales';
 import { locate } from '../../services/prayer/location';
@@ -156,7 +158,7 @@ function Action({
 }) {
   const colors = useColors();
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       accessibilityRole="button"
       style={({ pressed }) => [
@@ -167,14 +169,14 @@ function Action({
     >
       <Feather name={icon} size={17} color={colors.textPrimary} />
       <Text style={[styles.actionText, { color: colors.textPrimary }]}>{label}</Text>
-    </Pressable>
+    </Tap>
   );
 }
 
 function Answer({ label, onPress }: { label: string; onPress: () => void }) {
   const colors = useColors();
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       accessibilityRole="button"
       style={({ pressed }) => [
@@ -184,21 +186,20 @@ function Answer({ label, onPress }: { label: string; onPress: () => void }) {
       ]}
     >
       <Text style={[styles.answerText, { color: colors.textPrimary }]}>{label}</Text>
-    </Pressable>
+    </Tap>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { rowGap: spacing.xs },
-  hint: { fontSize: 14, lineHeight: 20, marginBottom: spacing.xs },
+  hint: { fontSize: 15, lineHeight: 21, marginBottom: spacing.xs },
   row: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
     paddingVertical: spacing.sm,
     rowGap: spacing.sm,
   },
   rowHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   title: { fontFamily: SERIF_SEMI, fontSize: 17, flex: 1 },
-  result: { fontSize: 14, fontWeight: '600' },
+  result: { fontSize: 15, fontWeight: '600' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, alignItems: 'center' },
   action: {
     flexDirection: 'row',
@@ -218,6 +219,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   answerText: { fontSize: 15 },
-  note: { fontSize: 14, lineHeight: 20, width: '100%' },
+  note: { fontSize: 15, lineHeight: 21, width: '100%' },
   pressed: { opacity: 0.7 },
 });

@@ -1,7 +1,9 @@
 import Feather from '@expo/vector-icons/Feather';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { Animated, Easing, Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Modal, Share, StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../../components/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SURAH_INDEX } from '../../../constants/surahIndex';
@@ -91,7 +93,7 @@ export function VerseMenu({ verse, onPlay, onRepeat, onMemorize, onClose }: Vers
   return (
     <Modal transparent visible animationType="none" onRequestClose={close} statusBarTranslucent>
       <Animated.View style={[styles.scrim, { opacity: slide }]}>
-        <Pressable
+        <Tap
           style={StyleSheet.absoluteFill}
           onPress={close}
           accessibilityLabel={t('reader.close')}
@@ -116,7 +118,7 @@ export function VerseMenu({ verse, onPlay, onRepeat, onMemorize, onClose }: Vers
         </Text>
 
         {items.map((item) => (
-          <Pressable
+          <Tap
             key={item.key}
             onPress={() => {
               haptic();
@@ -137,7 +139,7 @@ export function VerseMenu({ verse, onPlay, onRepeat, onMemorize, onClose }: Vers
               color={item.key === 'bookmark' && saved ? colors.accent : colors.textPrimary}
             />
             <Text style={[styles.itemText, { color: colors.textPrimary }]}>{item.label}</Text>
-          </Pressable>
+          </Tap>
         ))}
       </Animated.View>
     </Modal>
@@ -167,8 +169,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   title: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 15,
+    lineHeight: 21,
     paddingHorizontal: spacing.sm,
     marginBottom: spacing.xs,
   },

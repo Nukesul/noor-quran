@@ -1,7 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 
 import { useTranslation } from '../../locales';
 import {
@@ -97,7 +99,7 @@ export function BackupSection() {
             {t('backup.confirm', { date: savedOn })}
           </Text>
           <View style={styles.buttons}>
-            <Pressable
+            <Tap
               onPress={() => setPending(null)}
               accessibilityRole="button"
               style={({ pressed }) => [styles.button, pressed && styles.pressed]}
@@ -105,21 +107,21 @@ export function BackupSection() {
               <Text style={[styles.buttonText, { color: colors.textSecondary }]}>
                 {t('backup.cancel')}
               </Text>
-            </Pressable>
-            <Pressable
+            </Tap>
+            <Tap
               onPress={confirm}
               disabled={busy}
               accessibilityRole="button"
               style={({ pressed }) => [
                 styles.button,
-                { backgroundColor: colors.textPrimary },
+                { backgroundColor: colors.accent },
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={[styles.buttonText, { color: colors.background }]}>
+              <Text style={[styles.buttonText, { color: colors.onAccent }]}>
                 {t('backup.replace')}
               </Text>
-            </Pressable>
+            </Tap>
           </View>
         </View>
       )}
@@ -146,7 +148,7 @@ function Row({
 }) {
   const colors = useColors();
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
@@ -154,14 +156,14 @@ function Row({
     >
       <Feather name={icon} size={iconSize.action} color={colors.accent} />
       <Text style={[styles.rowText, { color: colors.textPrimary }]}>{label}</Text>
-    </Pressable>
+    </Tap>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { rowGap: spacing.xs },
-  hint: { fontSize: 14, lineHeight: 20, marginBottom: spacing.xs },
-  last: { fontSize: 14, fontWeight: '600', marginBottom: spacing.xs },
+  hint: { fontSize: 15, lineHeight: 21, marginBottom: spacing.xs },
+  last: { fontSize: 15, fontWeight: '600', marginBottom: spacing.xs },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -170,7 +172,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: spacing.sm,
   },
-  rowText: { fontSize: 16 },
+  rowText: { fontSize: 17 },
   confirm: { borderRadius: 16, padding: spacing.md, rowGap: spacing.md },
   confirmText: { fontSize: 15, lineHeight: 21 },
   buttons: { flexDirection: 'row', justifyContent: 'flex-end', columnGap: spacing.sm },
@@ -181,6 +183,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   buttonText: { fontSize: 15, fontWeight: '600' },
-  note: { fontSize: 14, lineHeight: 20 },
+  note: { fontSize: 15, lineHeight: 21 },
   pressed: { opacity: 0.7 },
 });

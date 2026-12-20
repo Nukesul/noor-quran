@@ -1,7 +1,9 @@
 import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
 import { memo, useEffect, useRef, type ComponentProps } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text } from 'react-native';
+import { Animated, Easing, StyleSheet, Text } from 'react-native';
+
+import { Tap } from '../../../components/motion';
 
 import { useBookmarks } from '../../../hooks/BookmarksProvider';
 import { useTranslation } from '../../../locales';
@@ -98,7 +100,7 @@ function VerseToolbarComponent({ verse, onPlay, onMemorize, onOpenMenu }: VerseT
       {actions.map((action) => {
         const tint = action.active ? colors.accent : colors.textSecondary;
         return (
-          <Pressable
+          <Tap
             key={action.key}
             onPress={() => {
               haptic();
@@ -118,7 +120,7 @@ function VerseToolbarComponent({ verse, onPlay, onMemorize, onOpenMenu }: VerseT
             <Text numberOfLines={1} style={[styles.label, { color: tint }]}>
               {action.label}
             </Text>
-          </Pressable>
+          </Tap>
         );
       })}
     </Animated.View>
@@ -142,7 +144,7 @@ const styles = StyleSheet.create({
     rowGap: 3,
   },
   label: {
-    fontSize: 12,
-    lineHeight: 15,
+    fontSize: 13,
+    lineHeight: 16,
   },
 });

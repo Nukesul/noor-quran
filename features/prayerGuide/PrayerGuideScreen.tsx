@@ -1,7 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
@@ -61,7 +63,7 @@ export function PrayerGuideScreen({
         </Text>
         <View style={[styles.switch, { backgroundColor: colors.surface }]}>
           {[false, true].map((value) => (
-            <Pressable
+            <Tap
               key={String(value)}
               onPress={() => choose(value)}
               accessibilityRole="button"
@@ -76,11 +78,11 @@ export function PrayerGuideScreen({
               >
                 {value ? t('guide.women') : t('guide.men')}
               </Text>
-            </Pressable>
+            </Tap>
           ))}
         </View>
 
-        <Pressable
+        <Tap
           onPress={() =>
             onPray({
               women,
@@ -90,11 +92,8 @@ export function PrayerGuideScreen({
             })
           }
           accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.hero,
-            { backgroundColor: colors.surface },
-            pressed && styles.pressed,
-          ]}
+          radius={20}
+          style={styles.hero}
         >
           <View style={styles.strip}>
             {STRIP.map((pose) => (
@@ -111,7 +110,7 @@ export function PrayerGuideScreen({
             <Text style={[styles.goText, { color: colors.onAccent }]}>{t('guide.start')}</Text>
             <Feather name="arrow-right" size={18} color={colors.onAccent} />
           </View>
-        </Pressable>
+        </Tap>
 
         <Text style={[styles.section, { color: colors.textPrimary }]}>
           {t('guide.rakatsTitle')}
@@ -126,7 +125,7 @@ export function PrayerGuideScreen({
               {plan.parts.map((part, index) => {
                 const main = part.weight === 'fard' || part.weight === 'wajib';
                 return (
-                  <Pressable
+                  <Tap
                     key={index}
                     onPress={() =>
                       onPray({
@@ -140,7 +139,7 @@ export function PrayerGuideScreen({
                     style={({ pressed }) => [
                       styles.chip,
                       main
-                        ? { backgroundColor: colors.textPrimary }
+                        ? { backgroundColor: colors.accent }
                         : { borderColor: colors.divider, borderWidth: 1 },
                       pressed && styles.pressed,
                     ]}
@@ -148,13 +147,13 @@ export function PrayerGuideScreen({
                     <Text
                       style={[
                         styles.chipText,
-                        { color: main ? colors.background : colors.textPrimary },
+                        { color: main ? colors.onAccent : colors.textPrimary },
                         part.weight === 'optional' && { color: colors.textSecondary },
                       ]}
                     >
                       {partLabel(part)}
                     </Text>
-                  </Pressable>
+                  </Tap>
                 );
               })}
             </View>
@@ -191,7 +190,7 @@ export function PrayerGuideScreen({
         <Fold title={WITR.title[language]}>
           <Text style={[styles.body, { color: colors.textPrimary }]}>{WITR.text[language]}</Text>
           <Text style={[styles.body, { color: colors.textSecondary }]}>{WITR.qunut[language]}</Text>
-          <Pressable
+          <Tap
             onPress={() =>
               onPray({ kind: 'witr', rakats: 3, title: `${t('guide.part.witr')} · 3`, women })
             }
@@ -205,7 +204,7 @@ export function PrayerGuideScreen({
             <Text style={[styles.inlineGoText, { color: colors.accent }]}>
               {t('guide.prayWitr')}
             </Text>
-          </Pressable>
+          </Tap>
         </Fold>
 
         <Fold title={BREAKS_PRAYER.title[language]}>
@@ -250,7 +249,7 @@ function Fold({
   const [open, setOpen] = useState(defaultOpen);
   return (
     <View style={[styles.fold, { borderColor: colors.divider }]}>
-      <Pressable
+      <Tap
         onPress={() => setOpen((value) => !value)}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
@@ -262,7 +261,7 @@ function Fold({
           size={22}
           color={colors.textSecondary}
         />
-      </Pressable>
+      </Tap>
       {open && <View style={styles.foldBody}>{children}</View>}
     </View>
   );
@@ -292,25 +291,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   switchText: { fontSize: 15, fontWeight: '600' },
-  hero: { borderRadius: 22, padding: spacing.lg, rowGap: spacing.sm },
+  hero: { rowGap: spacing.sm, marginTop: spacing.sm },
   strip: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
-  heroTitle: { fontFamily: SERIF_FONT, fontSize: 24, marginTop: spacing.sm },
+  heroTitle: { fontSize: 20, lineHeight: 26, fontWeight: '600', marginTop: spacing.sm },
   heroText: { fontSize: 15, lineHeight: 21 },
   go: {
-    alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    columnGap: spacing.xs,
-    minHeight: 44,
-    paddingHorizontal: spacing.md,
-    borderRadius: 22,
-    marginTop: spacing.xs,
+    justifyContent: 'center',
+    columnGap: spacing.sm,
+    minHeight: 56,
+    borderRadius: 28,
+    marginTop: spacing.sm,
   },
-  goText: { fontSize: 16, fontWeight: '600' },
-  section: { fontFamily: SERIF_FONT, fontSize: 22, marginTop: spacing.xl },
-  note: { fontSize: 14, lineHeight: 20, marginTop: 4, marginBottom: spacing.sm },
+  goText: { fontSize: 17, fontWeight: '600' },
+  section: { fontFamily: SERIF_FONT, fontSize: 20, marginTop: spacing.xl },
+  note: { fontSize: 15, lineHeight: 21, marginTop: 4, marginBottom: spacing.sm },
   planRow: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
     paddingVertical: spacing.sm,
     rowGap: spacing.xs,
   },
@@ -318,20 +315,20 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   chip: { minHeight: 40, paddingHorizontal: 14, borderRadius: 20, justifyContent: 'center' },
   chipText: { fontSize: 15, fontWeight: '600' },
-  fold: { borderBottomWidth: StyleSheet.hairlineWidth, marginTop: spacing.sm },
+  fold: { marginTop: spacing.sm },
   foldHead: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     minHeight: 56,
   },
-  foldTitle: { fontFamily: SERIF_SEMI, fontSize: 19, flex: 1 },
+  foldTitle: { fontFamily: SERIF_SEMI, fontSize: 20, flex: 1 },
   foldBody: { rowGap: spacing.sm, paddingBottom: spacing.md },
   numbered: { flexDirection: 'row', columnGap: spacing.sm, alignItems: 'flex-start' },
-  number: { width: 20, fontSize: 16, lineHeight: 22, fontWeight: '700' },
+  number: { width: 20, fontSize: 17, lineHeight: 23, fontWeight: '600' },
   bullet: { width: 6, height: 6, borderRadius: 3, marginTop: 8, marginHorizontal: 7 },
-  body: { flex: 1, fontSize: 16, lineHeight: 22 },
-  sub: { fontSize: 16, fontWeight: '600', marginTop: spacing.xs },
+  body: { flex: 1, fontSize: 17, lineHeight: 23 },
+  sub: { fontSize: 17, fontWeight: '600', marginTop: spacing.xs },
   callout: {
     fontSize: 15,
     lineHeight: 21,

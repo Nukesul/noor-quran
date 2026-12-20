@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import Feather from '@expo/vector-icons/Feather';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 
 import { AnnotatedText } from '../../components/AnnotatedText';
 import { dailyHadithFor } from '../../constants/dailyHadiths';
@@ -55,22 +57,18 @@ export function DailyHadithCard({
   const source = `${language === 'en' ? collection?.nameEn : collection?.nameRu}, № ${ref.number}`;
 
   return (
-    <Pressable
+    <Tap
       onPress={() => onOpen('bukhari', ref.book, ref.number)}
       android_ripple={null}
       accessibilityRole="button"
-      style={({ pressed }) => [
-        styles.card,
-        { backgroundColor: colors.surface },
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <Text style={[styles.label, { color: colors.textSecondary }]}>{t('home.hadithOfDay')}</Text>
       <AnnotatedText style={[styles.hadith, { color: colors.textPrimary }]}>{text}</AnnotatedText>
       <View style={styles.foot}>
         <Text style={[styles.source, { color: colors.textSecondary }]}>{source}</Text>
         {short && onStudy && (
-          <Pressable
+          <Tap
             onPress={() => onStudy(hadithStudyId('bukhari', ref.book, ref.number))}
             accessibilityRole="button"
             hitSlop={8}
@@ -78,20 +76,20 @@ export function DailyHadithCard({
           >
             <Feather name="target" size={14} color={colors.accent} />
             <Text style={[styles.learnText, { color: colors.accent }]}>{t('study.learn')}</Text>
-          </Pressable>
+          </Tap>
         )}
       </View>
-    </Pressable>
+    </Tap>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 22, padding: spacing.lg, marginTop: spacing.md, marginBottom: spacing.md },
+  card: { marginTop: spacing.md, marginBottom: spacing.lg },
   pressed: { opacity: pressedOpacity + 0.4 },
   label: { fontSize: 13, letterSpacing: 0.3, marginBottom: spacing.sm },
-  hadith: { fontSize: 18, lineHeight: 28 },
+  hadith: { fontSize: 17, lineHeight: 26 },
   source: { fontSize: 13, lineHeight: 18, flex: 1 },
   foot: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm },
   learn: { flexDirection: 'row', alignItems: 'center', columnGap: 5, minHeight: 32 },
-  learnText: { fontSize: 14, fontWeight: '600' },
+  learnText: { fontSize: 15, fontWeight: '600' },
 });

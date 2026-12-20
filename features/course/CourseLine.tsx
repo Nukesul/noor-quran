@@ -1,5 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useTranslation } from '../../locales';
@@ -20,7 +22,7 @@ export function CourseLine({ onOpen }: { onOpen: () => void }) {
     : t('course.allDone');
 
   return (
-    <Pressable
+    <Tap
       onPress={onOpen}
       android_ripple={null}
       accessibilityRole="button"
@@ -36,7 +38,7 @@ export function CourseLine({ onOpen }: { onOpen: () => void }) {
         {meta}
       </Text>
       <Feather name="chevron-right" size={18} color={colors.textSecondary} />
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -50,6 +52,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   icon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  text: { flex: 1, fontSize: 16, lineHeight: 22 },
+  text: { flex: 1, fontSize: 17, lineHeight: 23 },
   pressed: { opacity: 0.6 },
 });

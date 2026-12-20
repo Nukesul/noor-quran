@@ -1,7 +1,9 @@
 import Feather from '@expo/vector-icons/Feather';
 import { CourseLine } from '../course/CourseLine';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useScreenEdges } from '../../components/TabBar';
@@ -131,7 +133,7 @@ export function HifzScreen({
           {TABS.map((option) => {
             const active = option === tab;
             return (
-              <Pressable
+              <Tap
                 key={option}
                 onPress={() => setTab(option)}
                 accessibilityRole="tab"
@@ -147,7 +149,7 @@ export function HifzScreen({
                 >
                   {t(`memo.tab.${option}` as const)}
                 </Text>
-              </Pressable>
+              </Tap>
             );
           })}
         </View>
@@ -183,7 +185,7 @@ export function HifzScreen({
                 const active = number === summary.number;
 
                 return (
-                  <Pressable
+                  <Tap
                     key={number}
                     onPress={() => setSurahNumber(number)}
                     accessibilityRole="button"
@@ -191,22 +193,27 @@ export function HifzScreen({
                     style={({ pressed }) => [
                       styles.chip,
                       {
-                        borderColor: active ? colors.textPrimary : colors.divider,
-                        backgroundColor: active ? colors.verseSelected : 'transparent',
+                        borderColor: active ? colors.accent : 'transparent',
+                        backgroundColor: active ? colors.accent : colors.surface,
                       },
                       pressed && { opacity: 0.6 },
                     ]}
                   >
-                    <Text style={[styles.chipText, { color: colors.textPrimary }]}>
+                    <Text
+                      style={[
+                        styles.chipText,
+                        { color: active ? colors.onAccent : colors.textPrimary },
+                      ]}
+                    >
                       {number} · {surahName(item)}
                     </Text>
-                  </Pressable>
+                  </Tap>
                 );
               })}
             </ScrollView>
 
             {/* Where this surah stands: the headline people come back for. */}
-            <View style={[styles.card, { backgroundColor: colors.verseSelected }]}>
+            <View style={styles.card}>
               <Text style={[styles.cardSurah, { color: colors.textPrimary }]}>
                 {surahName(summary)}
               </Text>
@@ -238,7 +245,7 @@ export function HifzScreen({
                   const active = option === newCount;
 
                   return (
-                    <Pressable
+                    <Tap
                       key={option}
                       onPress={() => setNewCount(option)}
                       accessibilityRole="button"
@@ -246,14 +253,21 @@ export function HifzScreen({
                       style={({ pressed }) => [
                         styles.option,
                         {
-                          borderColor: active ? colors.textPrimary : colors.divider,
-                          backgroundColor: active ? colors.verseSelected : 'transparent',
+                          borderColor: active ? colors.accent : 'transparent',
+                          backgroundColor: active ? colors.accent : colors.surface,
                         },
                         pressed && { opacity: 0.6 },
                       ]}
                     >
-                      <Text style={[styles.chipText, { color: colors.textPrimary }]}>{option}</Text>
-                    </Pressable>
+                      <Text
+                        style={[
+                          styles.chipText,
+                          { color: active ? colors.onAccent : colors.textPrimary },
+                        ]}
+                      >
+                        {option}
+                      </Text>
+                    </Tap>
                   );
                 })}
               </View>
@@ -270,7 +284,7 @@ export function HifzScreen({
                 <Text style={[styles.note, { color: colors.textSecondary }]}>
                   {t('hifz.loadError')}
                 </Text>
-                <Pressable
+                <Tap
                   onPress={retry}
                   accessibilityRole="button"
                   style={({ pressed }) => [styles.link, pressed && { opacity: 0.45 }]}
@@ -278,7 +292,7 @@ export function HifzScreen({
                   <Text style={[styles.linkText, { color: colors.textPrimary }]}>
                     {t('reader.retry')}
                   </Text>
-                </Pressable>
+                </Tap>
               </View>
             ) : hasWork ? (
               <ActionButton
@@ -301,7 +315,7 @@ export function HifzScreen({
               </Text>
             )}
 
-            <Pressable
+            <Tap
               onPress={() => onOpenReader(summary.number, startAyah)}
               accessibilityRole="button"
               style={({ pressed }) => [styles.link, styles.readLink, pressed && { opacity: 0.45 }]}
@@ -310,7 +324,7 @@ export function HifzScreen({
               <Text style={[styles.linkText, { color: colors.textSecondary }]}>
                 {t('hifz.readSurah')}
               </Text>
-            </Pressable>
+            </Tap>
           </>
         )}
       </ScrollView>
@@ -319,7 +333,7 @@ export function HifzScreen({
 }
 
 const styles = StyleSheet.create({
-  planLine: { fontFamily: SERIF_SEMI, fontSize: 18, marginTop: spacing.lg },
+  planLine: { fontFamily: SERIF_SEMI, fontSize: 17, marginTop: spacing.lg },
   planNote: { fontSize: 13, lineHeight: 18, marginTop: 2 },
   planRow: {
     flexDirection: 'row',
@@ -352,7 +366,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm + 2,
     height: 28,
   },
-  streakText: { fontSize: 14, fontWeight: '600' },
+  streakText: { fontSize: 15, fontWeight: '600' },
   tabs: {
     flexDirection: 'row',
     borderRadius: 14,
@@ -367,7 +381,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tabText: { fontSize: 15 },
-  tabActive: { fontWeight: '700' },
+  tabActive: { fontWeight: '600' },
   chipScroll: { flexGrow: 0, marginHorizontal: -screenPadding, marginBottom: spacing.lg },
   chips: { paddingHorizontal: screenPadding, columnGap: spacing.sm },
   chip: {
@@ -377,16 +391,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     justifyContent: 'center',
   },
-  chipText: { fontSize: 16, lineHeight: 22 },
-  card: {
-    borderRadius: 20,
-    padding: spacing.lg,
-    marginBottom: spacing.lg,
-  },
+  chipText: { fontSize: 17, lineHeight: 23 },
+  card: { marginBottom: spacing.lg },
   cardSurah: {
     fontFamily: SERIF_FONT,
-    fontSize: 22,
-    lineHeight: 28,
+    fontSize: 20,
+    lineHeight: 25,
     alignSelf: 'flex-start',
     marginBottom: spacing.sm,
   },

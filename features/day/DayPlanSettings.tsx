@@ -1,4 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 
 import { useRescheduleReminders } from '../../hooks/useReminders';
 import { useTranslation, type TranslationKey } from '../../locales';
@@ -26,7 +28,7 @@ export function DayPlanSettings() {
             {DAY_PRAYERS.map((prayer) => {
               const active = assignment[task] === prayer;
               return (
-                <Pressable
+                <Tap
                   key={prayer}
                   onPress={() => {
                     setAssignment({ ...assignment, [task]: prayer });
@@ -48,7 +50,7 @@ export function DayPlanSettings() {
                   >
                     {t(`prayer.${prayer}`)}
                   </Text>
-                </Pressable>
+                </Tap>
               );
             })}
           </View>
@@ -60,10 +62,10 @@ export function DayPlanSettings() {
 
 const styles = StyleSheet.create({
   wrap: { rowGap: spacing.md },
-  hint: { fontSize: 14, lineHeight: 20 },
+  hint: { fontSize: 15, lineHeight: 21 },
   row: { rowGap: spacing.xs },
-  task: { fontSize: 16, fontWeight: '600' },
+  task: { fontSize: 17, fontWeight: '600' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { minHeight: 36, paddingHorizontal: 12, borderRadius: 18, justifyContent: 'center' },
-  chipText: { fontSize: 14 },
+  chipText: { fontSize: 15 },
 });

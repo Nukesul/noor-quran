@@ -124,7 +124,7 @@ export const en: LanguagePack = {
     'guide.start': 'Start',
     'guide.rakatsTitle': 'How many rakats',
     'guide.rakatsHint': 'Tap any part to pray it along, step by step.',
-    'guide.legend': 'Dark: fard and wajib. Light: sunnah; faded: optional sunnah.',
+    'guide.legend': 'Green: fard and wajib. Light: sunnah; faded: optional sunnah.',
     'guide.wuduBreaks': 'What breaks wudu',
     'guide.prayWitr': 'Pray witr step by step',
     'guide.part.fard': 'fard',

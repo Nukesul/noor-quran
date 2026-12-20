@@ -1,6 +1,8 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTranslation, type TranslationKey } from '../../locales';
@@ -71,9 +73,9 @@ export function OnboardingScreen({ onStartCourse }: { onStartCourse: () => void 
             />
           ))}
         </View>
-        <Pressable onPress={finish} accessibilityRole="button" hitSlop={10}>
+        <Tap onPress={finish} accessibilityRole="button" hitSlop={10}>
           <Text style={[styles.skip, { color: colors.textSecondary }]}>{t('intro.skip')}</Text>
-        </Pressable>
+        </Tap>
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -110,14 +112,14 @@ export function OnboardingScreen({ onStartCourse }: { onStartCourse: () => void 
             </Text>
             <View style={styles.choices}>
               {(['beginner', 'slow', 'reader'] as const).map((value, index) => (
-                <Pressable
+                <Tap
                   key={value}
                   onPress={() => answer(value)}
                   accessibilityRole="button"
                   style={({ pressed }) => [
                     styles.choice,
                     index === 0
-                      ? { backgroundColor: colors.textPrimary }
+                      ? { backgroundColor: colors.accent }
                       : { borderColor: colors.divider, borderWidth: 1 },
                     pressed && styles.pressed,
                   ]}
@@ -125,12 +127,12 @@ export function OnboardingScreen({ onStartCourse }: { onStartCourse: () => void 
                   <Text
                     style={[
                       styles.choiceText,
-                      { color: index === 0 ? colors.background : colors.textPrimary },
+                      { color: index === 0 ? colors.onAccent : colors.textPrimary },
                     ]}
                   >
                     {t(`welcome.${value}`)}
                   </Text>
-                </Pressable>
+                </Tap>
               ))}
             </View>
           </>
@@ -153,24 +155,24 @@ export function OnboardingScreen({ onStartCourse }: { onStartCourse: () => void 
                 </Text>
               </View>
             ) : (
-              <Pressable
+              <Tap
                 onPress={findMe}
                 disabled={finding}
                 accessibilityRole="button"
                 style={({ pressed }) => [
                   styles.choice,
-                  { backgroundColor: colors.textPrimary },
+                  { backgroundColor: colors.accent },
                   pressed && styles.pressed,
                 ]}
               >
                 {finding ? (
-                  <ActivityIndicator color={colors.background} />
+                  <ActivityIndicator color={colors.onAccent} />
                 ) : (
-                  <Text style={[styles.choiceText, { color: colors.background }]}>
+                  <Text style={[styles.choiceText, { color: colors.onAccent }]}>
                     {t('check.findMe')}
                   </Text>
                 )}
-              </Pressable>
+              </Tap>
             )}
             {placeNote !== '' && (
               <Text style={[styles.lead, { color: '#B3412F' }]}>{placeNote}</Text>
@@ -184,7 +186,7 @@ export function OnboardingScreen({ onStartCourse }: { onStartCourse: () => void 
 
       {step !== 1 && (
         <View style={styles.bar}>
-          <Pressable
+          <Tap
             onPress={() => (step === 0 ? setStep(1) : finish())}
             accessibilityRole="button"
             style={({ pressed }) => [
@@ -197,7 +199,7 @@ export function OnboardingScreen({ onStartCourse }: { onStartCourse: () => void 
               {step === 0 ? t('intro.next') : beginner ? t('intro.toCourse') : t('intro.begin')}
             </Text>
             <Feather name="arrow-right" size={20} color={colors.onAccent} />
-          </Pressable>
+          </Tap>
         </View>
       )}
     </SafeAreaView>
@@ -218,12 +220,12 @@ const styles = StyleSheet.create({
   skip: { fontSize: 15 },
   content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xl, rowGap: spacing.md },
   title: { fontFamily: SERIF_FONT, fontSize: 32, lineHeight: 40, marginTop: spacing.md },
-  lead: { fontSize: 16, lineHeight: 23 },
+  lead: { fontSize: 17, lineHeight: 24 },
   features: { rowGap: spacing.md, marginVertical: spacing.sm },
   feature: { flexDirection: 'row', columnGap: spacing.md, alignItems: 'flex-start' },
   icon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   featureText: { flex: 1, rowGap: 2 },
-  featureTitle: { fontFamily: SERIF_SEMI, fontSize: 18 },
+  featureTitle: { fontFamily: SERIF_SEMI, fontSize: 17 },
   featureLine: { fontSize: 15, lineHeight: 21 },
   choices: { rowGap: spacing.sm, marginTop: spacing.sm },
   choice: {
@@ -241,8 +243,8 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: spacing.md,
   },
-  foundText: { fontFamily: SERIF_SEMI, fontSize: 18, flex: 1 },
-  small: { fontSize: 14, lineHeight: 20 },
+  foundText: { fontFamily: SERIF_SEMI, fontSize: 17, flex: 1 },
+  small: { fontSize: 15, lineHeight: 21 },
   bar: { paddingHorizontal: screenPadding, paddingBottom: spacing.sm },
   next: {
     minHeight: 58,

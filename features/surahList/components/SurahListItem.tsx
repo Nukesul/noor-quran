@@ -1,5 +1,7 @@
 import { memo, useCallback } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../../components/motion';
 
 import { useTranslation } from '../../../locales';
 import { ARABIC_FONT, screenPadding, spacing, typography, useColors } from '../../../theme';
@@ -21,7 +23,7 @@ function SurahListItemComponent({ surah, onSelect }: SurahListItemProps) {
   }, [onSelect, surah.number]);
 
   return (
-    <Pressable
+    <Tap
       onPress={handlePress}
       android_ripple={null}
       accessibilityRole="button"
@@ -54,7 +56,7 @@ function SurahListItemComponent({ surah, onSelect }: SurahListItemProps) {
       <Text style={[styles.arabicName, { color: colors.textPrimary }]} numberOfLines={1}>
         {surah.arabicName}
       </Text>
-    </Pressable>
+    </Tap>
   );
 }
 

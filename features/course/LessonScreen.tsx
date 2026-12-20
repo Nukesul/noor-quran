@@ -1,7 +1,9 @@
 import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTranslation } from '../../locales';
@@ -85,7 +87,7 @@ export function LessonScreen({ lessonId, onNext, onClose }: LessonScreenProps) {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.top}>
-        <Pressable
+        <Tap
           onPress={onClose}
           accessibilityRole="button"
           accessibilityLabel={t('course.close')}
@@ -93,7 +95,7 @@ export function LessonScreen({ lessonId, onNext, onClose }: LessonScreenProps) {
           style={styles.close}
         >
           <Feather name="x" size={22} color={colors.textSecondary} />
-        </Pressable>
+        </Tap>
         <View style={[styles.track, { backgroundColor: colors.divider }]}>
           <View
             style={[styles.fill, { backgroundColor: colors.accent, width: `${share * 100}%` }]}
@@ -281,7 +283,7 @@ function ReadThenHear({
                 color: range.color,
               }));
             return (
-              <Pressable key={index} onPress={() => audio.play(wordsClip(ayah, index))} hitSlop={2}>
+              <Tap key={index} onPress={() => audio.play(wordsClip(ayah, index))} hitSlop={2}>
                 <ColoredArabic
                   text={word}
                   ranges={own}
@@ -290,7 +292,7 @@ function ReadThenHear({
                     { color: playingWord === index ? colors.accent : colors.textPrimary },
                   ]}
                 />
-              </Pressable>
+              </Tap>
             );
           })}
           <Text style={[styles.ayahWord, { color: colors.accent }]}>﴿{ayah.ayah}﴾</Text>
@@ -414,7 +416,7 @@ function Question({
   if (heard) {
     shown = (
       <View style={styles.heardBox}>
-        <Pressable
+        <Tap
           onPress={playHeard}
           accessibilityRole="button"
           accessibilityLabel={t('course.again')}
@@ -425,7 +427,7 @@ function Question({
           ]}
         >
           <Feather name={audio.clip ? 'volume-2' : 'play'} size={30} color={colors.onAccent} />
-        </Pressable>
+        </Tap>
         <Text style={[styles.hint, { color: colors.textSecondary }]}>
           {audio.failed ? t('course.noSound') : t('course.again')}
         </Text>
@@ -454,7 +456,7 @@ function Question({
         {exercise.kind === 'letterName' || exercise.kind === 'hearFirstLetter' ? (
           <View style={styles.letterRow}>
             {exercise.options.map((letter, index) => (
-              <Pressable
+              <Tap
                 key={letter}
                 onPress={() => choose(index)}
                 accessibilityRole="button"
@@ -468,13 +470,13 @@ function Question({
                 <Text style={[centeredArabic(52, 'letter', letter), { color: colors.textPrimary }]}>
                   {letter}
                 </Text>
-              </Pressable>
+              </Tap>
             ))}
           </View>
         ) : exercise.kind === 'spotRule' ? (
           <View style={styles.ayahWords}>
             {exercise.options.map((ref, index) => (
-              <Pressable
+              <Tap
                 key={index}
                 onPress={() => choose(index)}
                 accessibilityRole="button"
@@ -492,12 +494,12 @@ function Question({
                   }
                   style={[styles.chipText, { color: colors.textPrimary }]}
                 />
-              </Pressable>
+              </Tap>
             ))}
           </View>
         ) : (
           exercise.options.map((ref, index) => (
-            <Pressable
+            <Tap
               key={`${ref.word}:${index}`}
               onPress={() => choose(index)}
               accessibilityRole="button"
@@ -521,7 +523,7 @@ function Question({
                 }
                 style={[styles.optionWord, { color: colors.textPrimary }]}
               />
-            </Pressable>
+            </Tap>
           ))
         )}
       </View>
@@ -601,7 +603,7 @@ function WordChip({
 }) {
   const colors = useColors();
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={word}
@@ -617,7 +619,7 @@ function WordChip({
         style={[styles.exampleText, { color: colors.textPrimary }]}
       />
       <Feather name="volume-2" size={14} color={colors.textSecondary} />
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -638,22 +640,22 @@ function BigButton({
 }) {
   const colors = useColors();
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.big,
-        { backgroundColor: primary ? colors.textPrimary : colors.surface },
+        { backgroundColor: primary ? colors.accent : colors.surface },
         pressed && styles.pressed,
       ]}
     >
       {icon && (
-        <Feather name={icon} size={18} color={primary ? colors.background : colors.textPrimary} />
+        <Feather name={icon} size={18} color={primary ? colors.onAccent : colors.textPrimary} />
       )}
-      <Text style={[styles.bigText, { color: primary ? colors.background : colors.textPrimary }]}>
+      <Text style={[styles.bigText, { color: primary ? colors.onAccent : colors.textPrimary }]}>
         {label}
       </Text>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -686,7 +688,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   bigLetter: { textAlign: 'center' },
-  introName: { fontFamily: SERIF_FONT, fontSize: 26, textAlign: 'center' },
+  introName: { fontFamily: SERIF_FONT, fontSize: 32, textAlign: 'center' },
   introWhat: { fontSize: 17, lineHeight: 24, textAlign: 'center' },
   ayah: {
     fontFamily: ARABIC_FONT,
@@ -696,7 +698,7 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
     marginTop: spacing.md,
   },
-  examplesLabel: { fontSize: 14, textAlign: 'center', marginTop: spacing.md },
+  examplesLabel: { fontSize: 15, textAlign: 'center', marginTop: spacing.md },
   chips: {
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
@@ -720,7 +722,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   ayahWord: { fontFamily: ARABIC_FONT, fontSize: 32, lineHeight: 66 },
-  hint: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  hint: { fontSize: 15, lineHeight: 21, textAlign: 'center' },
   questionTop: {
     flex: 1,
     justifyContent: 'center',
@@ -728,7 +730,7 @@ const styles = StyleSheet.create({
     rowGap: spacing.lg,
   },
   promptLetter: { textAlign: 'center' },
-  prompt: { fontFamily: SERIF_FONT, fontSize: 24, lineHeight: 32, textAlign: 'center' },
+  prompt: { fontFamily: SERIF_FONT, fontSize: 32, lineHeight: 43, textAlign: 'center' },
   heardBox: { alignItems: 'center', rowGap: spacing.sm },
   playCircle: {
     width: 84,
@@ -760,7 +762,7 @@ const styles = StyleSheet.create({
     minHeight: 66,
     alignItems: 'center',
   },
-  feedback: { flex: 1, fontSize: 18, fontWeight: '600', textAlign: 'center' },
+  feedback: { flex: 1, fontSize: 17, fontWeight: '600', textAlign: 'center' },
   big: {
     flex: 1,
     minHeight: 58,
@@ -778,7 +780,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: screenPadding,
     rowGap: spacing.sm,
   },
-  endTitle: { fontFamily: SERIF_FONT, fontSize: 26 },
+  endTitle: { fontFamily: SERIF_FONT, fontSize: 32 },
   endLine: { fontSize: 17, lineHeight: 24, textAlign: 'center' },
   pressed: { opacity: 0.7 },
 });

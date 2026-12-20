@@ -1,7 +1,9 @@
 import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AnnotatedText } from '../../components/AnnotatedText';
@@ -202,7 +204,7 @@ export function AdhkarScreen({
 
       <View style={styles.dots}>
         {list.map((item, i) => (
-          <Pressable
+          <Tap
             key={item.id}
             onPress={() => setIndex(i)}
             hitSlop={6}
@@ -265,7 +267,7 @@ function Chip({
 }) {
   const colors = useColors();
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       accessibilityRole="tab"
       accessibilityState={{ selected: active }}
@@ -284,7 +286,7 @@ function Chip({
       >
         {label}
       </Text>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -297,11 +299,11 @@ function DoneState({ onRestart }: { onRestart: () => void }) {
         <Feather name="check" size={28} color={colors.accent} />
       </View>
       <Text style={[styles.doneText, { color: colors.textPrimary }]}>{t('adhkar.allDone')}</Text>
-      <Pressable onPress={onRestart} accessibilityRole="button" style={styles.restart}>
+      <Tap onPress={onRestart} accessibilityRole="button" style={styles.restart}>
         <Text style={[styles.restartText, { color: colors.textSecondary }]}>
           {t('adhkar.restart')}
         </Text>
-      </Pressable>
+      </Tap>
     </View>
   );
 }
@@ -376,12 +378,12 @@ function DhikrCard({
     body = <ActivityIndicator style={styles.loading} color={colors.textSecondary} />;
   } else if (state.status === 'error') {
     body = (
-      <Pressable onPress={retry} accessibilityRole="button" style={styles.errorRow}>
+      <Tap onPress={retry} accessibilityRole="button" style={styles.errorRow}>
         <Text style={[styles.errorText, { color: colors.textSecondary }]}>
           {t('adhkar.loadError')}
         </Text>
         <Text style={[styles.retry, { color: colors.accent }]}>{t('adhkar.retry')}</Text>
-      </Pressable>
+      </Tap>
     );
   } else if (state.content.kind === 'quran') {
     const ayahs = state.content.ayahs;
@@ -421,12 +423,12 @@ function DhikrCard({
     body = (
       <>
         {chain.length > LONG_CHAIN ? (
-          <Pressable onPress={() => setShowChain((value) => !value)} style={styles.toggle}>
+          <Tap onPress={() => setShowChain((value) => !value)} style={styles.toggle}>
             <Feather name="git-commit" size={14} color={colors.textSecondary} />
             <Text style={[styles.toggleQuiet, { color: colors.textSecondary }]}>
               {showChain ? t('hadith.hideChain') : t('hadith.showChain')}
             </Text>
-          </Pressable>
+          </Tap>
         ) : null}
         {!!chain && (showChain || chain.length <= LONG_CHAIN) && (
           <Text style={[styles.chain, { color: colors.textSecondary }]}>{chain}</Text>
@@ -440,11 +442,11 @@ function DhikrCard({
           </Text>
         )}
         {!!matn && (
-          <Pressable onPress={() => setShowArabic((value) => !value)} style={styles.toggle}>
+          <Tap onPress={() => setShowArabic((value) => !value)} style={styles.toggle}>
             <Text style={[styles.toggleText, { color: colors.accent }]}>
               {showArabic ? t('hadith.hideArabic') : t('hadith.showArabic')}
             </Text>
-          </Pressable>
+          </Tap>
         )}
         {showArabic && (
           <Text style={[styles.hadithArabic, { color: colors.textPrimary }]}>{matn}</Text>
@@ -461,7 +463,7 @@ function DhikrCard({
       ]}
     >
       <ScrollView contentContainerStyle={styles.cardContent} showsVerticalScrollIndicator={false}>
-        <Pressable onPress={onTap} accessibilityRole="button" accessibilityLabel={title}>
+        <Tap onPress={onTap} accessibilityRole="button" accessibilityLabel={title}>
           <View style={styles.head}>
             <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{title}</Text>
             <Text style={[styles.times, { color: colors.accent }]}>×{dhikr.count}</Text>
@@ -471,10 +473,10 @@ function DhikrCard({
             {countNote ? ` · ${countNote}` : ''}
           </Text>
           {body}
-        </Pressable>
+        </Tap>
         <View style={styles.links}>
           {studyId && onStudy && (
-            <Pressable
+            <Tap
               onPress={() => onStudy(studyId)}
               accessibilityRole="button"
               style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
@@ -483,7 +485,7 @@ function DhikrCard({
               <Text style={[styles.linkText, styles.learn, { color: colors.accent }]}>
                 {t('study.learn')}
               </Text>
-            </Pressable>
+            </Tap>
           )}
           {source.kind === 'hadith' && (
             <LinkButton
@@ -506,7 +508,7 @@ function DhikrCard({
       </ScrollView>
 
       <View style={styles.counterRow}>
-        <Pressable
+        <Tap
           onPress={onTap}
           disabled={complete}
           accessibilityRole="button"
@@ -539,16 +541,16 @@ function DhikrCard({
                 : t('adhkar.markRead')}
             </Text>
           )}
-        </Pressable>
+        </Tap>
         {count > 0 && (
-          <Pressable
+          <Tap
             onPress={onReset}
             accessibilityRole="button"
             accessibilityLabel={t('adhkar.reset')}
             style={({ pressed }) => [styles.reset, pressed && { opacity: 0.5 }]}
           >
             <Feather name="rotate-ccw" size={18} color={colors.textSecondary} />
-          </Pressable>
+          </Tap>
         )}
       </View>
     </View>
@@ -558,14 +560,14 @@ function DhikrCard({
 function LinkButton({ label, onPress }: { label: string; onPress: () => void }) {
   const colors = useColors();
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       accessibilityRole="link"
       style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
     >
       <Feather name="book-open" size={13} color={colors.textSecondary} />
       <Text style={[styles.linkText, { color: colors.textSecondary }]}>{label}</Text>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -601,7 +603,7 @@ const styles = StyleSheet.create({
   cardContent: { padding: spacing.lg, paddingBottom: spacing.md },
   head: { flexDirection: 'row', alignItems: 'flex-start', columnGap: spacing.md },
   cardTitle: { flex: 1, fontFamily: SERIF_SEMI, fontSize: 20, lineHeight: 26 },
-  times: { fontSize: 15, fontWeight: '700', marginTop: 3 },
+  times: { fontSize: 15, fontWeight: '600', marginTop: 3 },
   sourceLine: { fontSize: 13, lineHeight: 18, marginTop: 2 },
   loading: { marginVertical: spacing.xl },
   errorRow: { paddingVertical: spacing.md, rowGap: 4 },
@@ -615,7 +617,7 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
     marginTop: spacing.md,
   },
-  translation: { fontSize: 16, lineHeight: 25, marginTop: spacing.sm },
+  translation: { fontSize: 17, lineHeight: 27, marginTop: spacing.sm },
   wordsArabic: {
     fontFamily: ARABIC_FONT,
     fontSize: 28,
@@ -626,9 +628,9 @@ const styles = StyleSheet.create({
   },
   wordsTranslit: { fontSize: 17, lineHeight: 26, fontStyle: 'italic', marginTop: spacing.sm },
   report: { fontSize: 17, lineHeight: 27, marginTop: spacing.sm },
-  chain: { fontSize: 14, lineHeight: 20, marginTop: spacing.sm },
+  chain: { fontSize: 15, lineHeight: 21, marginTop: spacing.sm },
   toggle: { flexDirection: 'row', alignItems: 'center', columnGap: 6, minHeight: 36 },
-  toggleQuiet: { fontSize: 14 },
+  toggleQuiet: { fontSize: 15 },
   toggleText: { fontSize: 15, fontWeight: '600' },
   grade: { fontSize: 13, lineHeight: 18, marginTop: spacing.sm },
   hadithArabic: {
@@ -660,7 +662,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   counterFill: { position: 'absolute', left: 0, top: 0, bottom: 0, opacity: 0.2 },
-  counterText: { fontSize: 16, fontWeight: '700' },
+  counterText: { fontSize: 17, fontWeight: '600' },
   reset: { width: 44, height: 54, alignItems: 'center', justifyContent: 'center' },
   done: {
     flex: 1,
@@ -676,7 +678,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  doneText: { fontSize: 18, lineHeight: 26, textAlign: 'center' },
+  doneText: { fontSize: 17, lineHeight: 25, textAlign: 'center' },
   restart: { minHeight: 44, justifyContent: 'center' },
   restartText: { fontSize: 15 },
 });

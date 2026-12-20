@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 
 import { useTranslation } from '../../locales';
 import { SERIF_FONT, spacing, useColors } from '../../theme';
@@ -50,14 +52,14 @@ export function WelcomeCard({ onStartCourse }: { onStartCourse: () => void }) {
       <Text style={[styles.title, { color: colors.textPrimary }]}>{t('welcome.title')}</Text>
       <Text style={[styles.hint, { color: colors.textSecondary }]}>{t('welcome.hint')}</Text>
       {options.map((option, index) => (
-        <Pressable
+        <Tap
           key={option.value}
           onPress={() => answer(option.value)}
           accessibilityRole="button"
           style={({ pressed }) => [
             styles.option,
             index === 0
-              ? { backgroundColor: colors.textPrimary }
+              ? { backgroundColor: colors.accent }
               : { borderColor: colors.divider, borderWidth: 1, backgroundColor: colors.background },
             pressed && styles.pressed,
           ]}
@@ -65,12 +67,12 @@ export function WelcomeCard({ onStartCourse }: { onStartCourse: () => void }) {
           <Text
             style={[
               styles.optionText,
-              { color: index === 0 ? colors.background : colors.textPrimary },
+              { color: index === 0 ? colors.onAccent : colors.textPrimary },
             ]}
           >
             {option.label}
           </Text>
-        </Pressable>
+        </Tap>
       ))}
     </View>
   );
@@ -78,7 +80,7 @@ export function WelcomeCard({ onStartCourse }: { onStartCourse: () => void }) {
 
 const styles = StyleSheet.create({
   card: { borderRadius: 22, padding: spacing.lg, rowGap: spacing.sm, marginBottom: spacing.md },
-  title: { fontFamily: SERIF_FONT, fontSize: 24 },
+  title: { fontFamily: SERIF_FONT, fontSize: 32 },
   hint: { fontSize: 15, lineHeight: 21, marginBottom: spacing.xs },
   option: {
     minHeight: 52,
@@ -86,6 +88,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
   },
-  optionText: { fontSize: 16, fontWeight: '600' },
+  optionText: { fontSize: 17, fontWeight: '600' },
   pressed: { opacity: 0.7 },
 });

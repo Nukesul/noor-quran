@@ -1,6 +1,8 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
@@ -99,7 +101,7 @@ export function GuidedPrayerScreen({
       <View
         style={[styles.bar, { borderColor: colors.divider, backgroundColor: colors.background }]}
       >
-        <Pressable
+        <Tap
           onPress={() => setIndex((i) => Math.max(0, i - 1))}
           disabled={index === 0}
           accessibilityRole="button"
@@ -111,20 +113,20 @@ export function GuidedPrayerScreen({
           ]}
         >
           <Feather name="arrow-left" size={22} color={colors.textPrimary} />
-        </Pressable>
-        <Pressable
+        </Tap>
+        <Tap
           onPress={() => (last ? onBack() : setIndex((i) => i + 1))}
           accessibilityRole="button"
           style={({ pressed }) => [
             styles.next,
-            { backgroundColor: colors.textPrimary },
+            { backgroundColor: colors.accent },
             pressed && styles.pressed,
           ]}
         >
-          <Text style={[styles.nextText, { color: colors.background }]}>
+          <Text style={[styles.nextText, { color: colors.onAccent }]}>
             {last ? t('guide.done') : t('guide.next')}
           </Text>
-        </Pressable>
+        </Tap>
       </View>
     </SafeAreaView>
   );
@@ -133,10 +135,10 @@ export function GuidedPrayerScreen({
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xl * 2, rowGap: spacing.sm },
-  kicker: { fontSize: 14, marginTop: spacing.xs },
+  kicker: { fontSize: 15, marginTop: spacing.xs },
   rakatRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  rakat: { fontFamily: SERIF_FONT, fontSize: 26 },
-  count: { fontSize: 14, fontVariant: ['tabular-nums'] },
+  rakat: { fontFamily: SERIF_FONT, fontSize: 32 },
+  count: { fontSize: 15, fontVariant: ['tabular-nums'] },
   dots: { flexDirection: 'row', columnGap: 6 },
   dot: { flex: 1, height: 5, borderRadius: 3 },
   stage: {
@@ -145,15 +147,14 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     marginTop: spacing.xs,
   },
-  title: { fontFamily: SERIF_FONT, fontSize: 24, marginTop: spacing.sm },
-  how: { fontSize: 16, lineHeight: 23 },
+  title: { fontFamily: SERIF_FONT, fontSize: 32, marginTop: spacing.sm },
+  how: { fontSize: 17, lineHeight: 24 },
   says: { rowGap: spacing.md, marginTop: spacing.sm },
   bar: {
     flexDirection: 'row',
     columnGap: spacing.sm,
     paddingHorizontal: screenPadding,
     paddingVertical: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
   prev: {
     width: 56,

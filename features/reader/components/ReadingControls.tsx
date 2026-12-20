@@ -1,6 +1,8 @@
 import Feather from '@expo/vector-icons/Feather';
 import { memo, useEffect, useRef } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../../components/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useReaderSettings } from '../../../hooks/ReaderSettingsProvider';
@@ -67,7 +69,7 @@ function SizeRow({
       <Text style={[styles.sizeLabel, { color: colors.textSecondary }]}>{label}</Text>
 
       <View style={styles.sizeButtons}>
-        <Pressable
+        <Tap
           onPress={() => onStep(-1)}
           disabled={isSmallest}
           accessibilityRole="button"
@@ -79,7 +81,7 @@ function SizeRow({
           ]}
         >
           <Feather name="minus" size={iconSize.action} color={colors.textPrimary} />
-        </Pressable>
+        </Tap>
 
         <View style={styles.sizePreviewBox}>
           <Text
@@ -92,7 +94,7 @@ function SizeRow({
           </Text>
         </View>
 
-        <Pressable
+        <Tap
           onPress={() => onStep(1)}
           disabled={isLargest}
           accessibilityRole="button"
@@ -104,7 +106,7 @@ function SizeRow({
           ]}
         >
           <Feather name="plus" size={iconSize.action} color={colors.textPrimary} />
-        </Pressable>
+        </Tap>
       </View>
     </View>
   );
@@ -154,7 +156,7 @@ function ReadingControlsComponent({ onClose }: ReadingControlsProps) {
         Catches the tap that dismisses the panel. Transparent and behind it, so
         it never intercepts a tap meant for a control.
       */}
-      <Pressable
+      <Tap
         style={StyleSheet.absoluteFill}
         onPress={onClose}
         accessibilityRole="button"
@@ -183,7 +185,7 @@ function ReadingControlsComponent({ onClose }: ReadingControlsProps) {
           const isActive = option === mode;
 
           return (
-            <Pressable
+            <Tap
               key={option}
               onPress={() => setMode(option)}
               accessibilityRole="button"
@@ -195,7 +197,7 @@ function ReadingControlsComponent({ onClose }: ReadingControlsProps) {
                 {t(MODE_LABEL_KEY[option])}
               </Text>
               {isActive && <Feather name="check" size={iconSize.action} color={colors.accent} />}
-            </Pressable>
+            </Tap>
           );
         })}
 
@@ -216,7 +218,7 @@ function ReadingControlsComponent({ onClose }: ReadingControlsProps) {
           you do, not a setting you configure, and the icon carries its own
           state well enough that a second control would only add weight.
         */}
-        <Pressable
+        <Tap
           onPress={toggleFlipped}
           accessibilityRole="button"
           accessibilityState={{ selected: isFlipped }}
@@ -234,7 +236,7 @@ function ReadingControlsComponent({ onClose }: ReadingControlsProps) {
               color={isFlipped ? colors.accent : colors.textSecondary}
             />
           </View>
-        </Pressable>
+        </Tap>
       </Animated.View>
     </>
   );

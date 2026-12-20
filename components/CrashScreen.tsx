@@ -1,6 +1,8 @@
 import { reloadAppAsync } from 'expo';
 import { Component, type ReactNode } from 'react';
-import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Platform, Share, StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from './motion';
 
 import { ownBuild } from '../services/update/update';
 import { errorReport } from '../services/errors/errorReport';
@@ -53,12 +55,12 @@ export class CrashBoundary extends Component<{ children: ReactNode }, { error: u
       <View style={styles.page}>
         <Text style={styles.title}>{TEXT.title}</Text>
         <Text style={styles.body}>{TEXT.body}</Text>
-        <Pressable onPress={this.restart} accessibilityRole="button" style={styles.primary}>
+        <Tap onPress={this.restart} accessibilityRole="button" style={styles.primary}>
           <Text style={styles.primaryText}>{TEXT.restart}</Text>
-        </Pressable>
-        <Pressable onPress={this.send} accessibilityRole="button" style={styles.secondary}>
+        </Tap>
+        <Tap onPress={this.send} accessibilityRole="button" style={styles.secondary}>
           <Text style={styles.secondaryText}>{TEXT.send}</Text>
-        </Pressable>
+        </Tap>
       </View>
     );
   }

@@ -1,14 +1,8 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { HADITH_BOOK_TITLES_RU } from '../../constants/hadithBookTitlesRu';
@@ -227,7 +221,7 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
       const { entry } = item;
       const summary = SURAH_INDEX[entry.surah - 1];
       return (
-        <Pressable
+        <Tap
           onPress={() => onOpenAyah(entry.surah, entry.ayah, state)}
           accessibilityRole="button"
           style={({ pressed }) => [
@@ -241,12 +235,12 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
           </Text>
           {renderSnippet(entry.arabic, true, 120)}
           {renderSnippet(entry.translation)}
-        </Pressable>
+        </Tap>
       );
     }
     const { entry } = item;
     return (
-      <Pressable
+      <Tap
         onPress={() => onOpenHadith(entry.collection, entry.book, entry.number, state)}
         accessibilityRole="button"
         style={({ pressed }) => [
@@ -260,7 +254,7 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
         </Text>
         {/* The report, not the chain of narrators before it. */}
         {renderSnippet(splitNarration(entry.text).body)}
-      </Pressable>
+      </Tap>
     );
   };
 
@@ -320,14 +314,14 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.bar}>
-        <Pressable
+        <Tap
           onPress={onBack}
           accessibilityRole="button"
           accessibilityLabel={t('common.back')}
           style={styles.back}
         >
           <Feather name="chevron-left" size={24} color={colors.textSecondary} />
-        </Pressable>
+        </Tap>
         <View style={[styles.inputWrap, { backgroundColor: colors.verseSelected }]}>
           <Feather name="search" size={18} color={colors.textSecondary} />
           <TextInput
@@ -344,14 +338,14 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
             style={[styles.input, { color: colors.textPrimary }]}
           />
           {input.length > 0 && (
-            <Pressable
+            <Tap
               onPress={() => setInput('')}
               accessibilityRole="button"
               accessibilityLabel={t('reader.close')}
               hitSlop={8}
             >
               <Feather name="x" size={18} color={colors.textSecondary} />
-            </Pressable>
+            </Tap>
           )}
         </View>
       </View>
@@ -360,7 +354,7 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
         {(['all', 'quran', 'hadith'] as const).map((option) => {
           const active = option === scope;
           return (
-            <Pressable
+            <Tap
               key={option}
               onPress={() => setScope(option)}
               accessibilityRole="button"
@@ -368,15 +362,17 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
               style={[
                 styles.scope,
                 {
-                  borderColor: active ? colors.textPrimary : colors.divider,
-                  backgroundColor: active ? colors.verseSelected : 'transparent',
+                  borderColor: active ? colors.accent : 'transparent',
+                  backgroundColor: active ? colors.accent : colors.surface,
                 },
               ]}
             >
-              <Text style={[styles.scopeText, { color: colors.textPrimary }]}>
+              <Text
+                style={[styles.scopeText, { color: active ? colors.onAccent : colors.textPrimary }]}
+              >
                 {t(`search.scope.${option}` as const)}
               </Text>
-            </Pressable>
+            </Tap>
           );
         })}
       </View>
@@ -409,7 +405,7 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
             </Text>
           }
           renderItem={({ item }) => (
-            <Pressable
+            <Tap
               onPress={() => {
                 setTopicId(item.id);
                 setInput('');
@@ -425,7 +421,7 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
               <Text style={[styles.topicText, { color: colors.textPrimary }]} numberOfLines={2}>
                 {language === 'en' ? item.titleEn : item.titleRu}
               </Text>
-            </Pressable>
+            </Tap>
           )}
           ListFooterComponent={allReady ? null : downloads}
         />
@@ -456,7 +452,7 @@ function DownloadRow({
       ) : state === 'loading' ? (
         <ActivityIndicator size="small" color={colors.textSecondary} />
       ) : (
-        <Pressable
+        <Tap
           onPress={onPress}
           accessibilityRole="button"
           style={({ pressed }) => [
@@ -469,7 +465,7 @@ function DownloadRow({
           <Text style={[styles.downloadButtonText, { color: colors.accent }]}>
             {state === 'error' ? t('reader.retry') : t('search.mb', { n: size })}
           </Text>
-        </Pressable>
+        </Tap>
       )}
     </View>
   );
@@ -500,9 +496,9 @@ function TopicHeader({
         <Text style={[styles.topicTitle, { color: colors.textPrimary }]}>
           {language === 'en' ? topic.titleEn : topic.titleRu}
         </Text>
-        <Pressable onPress={onClear} hitSlop={8} accessibilityRole="button">
+        <Tap onPress={onClear} hitSlop={8} accessibilityRole="button">
           <Feather name="x" size={18} color={colors.textSecondary} />
-        </Pressable>
+        </Tap>
       </View>
       {topic.books.length > 0 && (
         <>
@@ -510,7 +506,7 @@ function TopicHeader({
             {t('search.topicBooks')}
           </Text>
           {topic.books.map(({ collection, book }) => (
-            <Pressable
+            <Tap
               key={`${collection}${book}`}
               onPress={() => onOpenBook(collection, book)}
               accessibilityRole="button"
@@ -520,7 +516,7 @@ function TopicHeader({
               <Text style={[styles.topicBookText, { color: colors.textPrimary }]}>
                 {collectionName(collection)} · {bookTitle(collection, book)}
               </Text>
-            </Pressable>
+            </Tap>
           ))}
         </>
       )}
@@ -564,24 +560,23 @@ const styles = StyleSheet.create({
   scopeText: { fontSize: 15 },
   content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xxl },
   sectionTitle: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 15,
+    lineHeight: 21,
     fontWeight: '600',
     marginTop: spacing.md,
     marginBottom: spacing.sm,
   },
-  more: { fontSize: 14, lineHeight: 20, paddingVertical: spacing.sm, textAlign: 'center' },
-  empty: { fontSize: 16, lineHeight: 24, textAlign: 'center', marginTop: spacing.xl },
+  more: { fontSize: 15, lineHeight: 21, paddingVertical: spacing.sm, textAlign: 'center' },
+  empty: { fontSize: 17, lineHeight: 26, textAlign: 'center', marginTop: spacing.xl },
   result: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
     paddingVertical: spacing.md,
     marginHorizontal: -spacing.sm,
     paddingHorizontal: spacing.sm,
     borderRadius: 10,
     rowGap: 6,
   },
-  ref: { fontSize: 14, fontWeight: '600' },
-  snippet: { fontSize: 16, lineHeight: 24 },
+  ref: { fontSize: 15, fontWeight: '600' },
+  snippet: { fontSize: 17, lineHeight: 26 },
   arabicSnippet: {
     fontFamily: ARABIC_FONT,
     fontSize: 22,
@@ -589,7 +584,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     writingDirection: 'rtl',
   },
-  hit: { fontWeight: '700', borderRadius: 4 },
+  hit: { fontWeight: '600', borderRadius: 4 },
   topicRow: { columnGap: spacing.sm },
   topic: {
     flex: 1,
@@ -601,17 +596,17 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
     minHeight: 60,
   },
-  topicText: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '500' },
+  topicText: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '400' },
   downloads: { borderRadius: 18, padding: spacing.md, marginTop: spacing.md, rowGap: spacing.sm },
-  downloadsTitle: { fontSize: 16, fontWeight: '600' },
-  downloadsNote: { fontSize: 14, lineHeight: 20 },
+  downloadsTitle: { fontSize: 17, fontWeight: '600' },
+  downloadsNote: { fontSize: 15, lineHeight: 21 },
   downloadRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     minHeight: 40,
   },
-  downloadLabel: { fontSize: 16, flex: 1 },
+  downloadLabel: { fontSize: 17, flex: 1 },
   downloadButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -621,10 +616,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     height: 32,
   },
-  downloadButtonText: { fontSize: 14, fontWeight: '600' },
+  downloadButtonText: { fontSize: 15, fontWeight: '600' },
   topicHeader: { borderRadius: 18, padding: spacing.md, marginBottom: spacing.sm, rowGap: 6 },
   topicHeaderRow: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.sm },
-  topicTitle: { flex: 1, fontFamily: SERIF_SEMI, fontSize: 18 },
+  topicTitle: { flex: 1, fontFamily: SERIF_SEMI, fontSize: 17 },
   topicBooksLabel: { fontSize: 13, marginTop: 4 },
   topicBook: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.sm, minHeight: 36 },
   topicBookText: { fontSize: 15, flex: 1 },

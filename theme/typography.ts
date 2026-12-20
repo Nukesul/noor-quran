@@ -18,12 +18,12 @@ export const SERIF_SEMI = 'SourceSerif4_600SemiBold';
 
 export const typography = {
   surahLabel: { fontSize: 13, lineHeight: 18 },
-  surahName: { fontSize: 30, lineHeight: 38, fontFamily: SERIF_FONT },
-  surahMeta: { fontSize: 13, lineHeight: 18 },
+  surahName: { fontSize: 32, lineHeight: 38, fontFamily: SERIF_FONT },
+  surahMeta: { fontSize: 15, lineHeight: 20 },
 
   bismillah: { fontSize: 34, lineHeight: 66, fontFamily: ARABIC_FONT },
   arabic: { fontSize: 31, lineHeight: 60, fontFamily: ARABIC_FONT },
-  translation: { fontSize: 16, lineHeight: 27 },
+  translation: { fontSize: 17, lineHeight: 28 },
 
   // Slightly heavier than its size suggests: Arabic-Indic digits are visually
   // lighter than Latin ones, so 13/600 is needed to read as clearly as 12/400

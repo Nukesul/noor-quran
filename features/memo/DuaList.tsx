@@ -1,5 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 
 import { HADITH_COLLECTIONS } from '../../constants/hadithCollections';
 import { duaProgressId, QURAN_DUAS } from '../../constants/quranDuas';
@@ -31,7 +33,7 @@ export function DuaList({ progress, today, onOpen }: DuaListProps) {
         const id = hadithStudyId(dua.collection, dua.book, dua.number);
         const collection = HADITH_COLLECTIONS.find((item) => item.id === dua.collection);
         return (
-          <Pressable
+          <Tap
             key={id}
             onPress={() => onOpen(id)}
             accessibilityRole="button"
@@ -51,7 +53,7 @@ export function DuaList({ progress, today, onOpen }: DuaListProps) {
               <ItemStatus progress={progress[id]} today={today} />
             </View>
             <Feather name="chevron-right" size={20} color={colors.textSecondary} />
-          </Pressable>
+          </Tap>
         );
       })}
       <Text style={[styles.section, { color: colors.textSecondary }]}>{t('memo.fromQuran')}</Text>
@@ -59,7 +61,7 @@ export function DuaList({ progress, today, onOpen }: DuaListProps) {
         const id = duaProgressId(dua);
         const summary = SURAH_INDEX[dua.surah - 1];
         return (
-          <Pressable
+          <Tap
             key={id}
             onPress={() => onOpen(id)}
             accessibilityRole="button"
@@ -80,7 +82,7 @@ export function DuaList({ progress, today, onOpen }: DuaListProps) {
               <ItemStatus progress={progress[id]} today={today} />
             </View>
             <Feather name="chevron-right" size={20} color={colors.textSecondary} />
-          </Pressable>
+          </Tap>
         );
       })}
     </View>
@@ -95,12 +97,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     columnGap: spacing.md,
     paddingVertical: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
     marginHorizontal: -spacing.sm,
     paddingHorizontal: spacing.sm,
     borderRadius: 8,
   },
   rowText: { flex: 1, rowGap: 3 },
-  title: { fontFamily: SERIF_SEMI, fontSize: 18, lineHeight: 23 },
-  meta: { fontSize: 14, lineHeight: 19 },
+  title: { fontFamily: SERIF_SEMI, fontSize: 17, lineHeight: 22 },
+  meta: { fontSize: 15, lineHeight: 20 },
 });

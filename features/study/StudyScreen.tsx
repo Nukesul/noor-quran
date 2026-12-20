@@ -1,15 +1,9 @@
 import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Animated,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AnnotatedText } from '../../components/AnnotatedText';
@@ -222,7 +216,7 @@ export function StudyScreen({ request, progress, onRate, onUndo, onClose }: Stud
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.top}>
-        <Pressable
+        <Tap
           onPress={close}
           accessibilityRole="button"
           accessibilityLabel={t('study.close')}
@@ -230,7 +224,7 @@ export function StudyScreen({ request, progress, onRate, onUndo, onClose }: Stud
           style={styles.closeButton}
         >
           <Feather name="x" size={22} color={colors.textSecondary} />
-        </Pressable>
+        </Tap>
         <View style={[styles.track, { backgroundColor: colors.divider }]}>
           <View
             style={[styles.fill, { backgroundColor: colors.accent, width: `${share * 100}%` }]}
@@ -250,12 +244,12 @@ export function StudyScreen({ request, progress, onRate, onUndo, onClose }: Stud
         <ActivityIndicator style={styles.loading} color={colors.textSecondary} />
       )}
       {state.status === 'error' && (
-        <Pressable onPress={retry} accessibilityRole="button" style={styles.errorBox}>
+        <Tap onPress={retry} accessibilityRole="button" style={styles.errorBox}>
           <Text style={[styles.errorText, { color: colors.textSecondary }]}>
             {t('study.loadError')}
           </Text>
           <Text style={[styles.retry, { color: colors.accent }]}>{t('adhkar.retry')}</Text>
-        </Pressable>
+        </Tap>
       )}
       {item && id && (
         <ItemFlow
@@ -468,10 +462,7 @@ function PhaseLine({ phase, isNew }: { phase: Phase; isNew: boolean }) {
         const active = index === current;
         const done = index < current;
         return (
-          <View
-            key={entry}
-            style={[styles.phase, active && { backgroundColor: colors.textPrimary }]}
-          >
+          <View key={entry} style={[styles.phase, active && { backgroundColor: colors.accent }]}>
             <View
               style={[
                 styles.phaseMark,
@@ -657,11 +648,11 @@ function RecallRound({
             {translation}
           </AnnotatedText>
         ) : (
-          <Pressable onPress={() => setShowMeaning(true)} accessibilityRole="button" hitSlop={8}>
+          <Tap onPress={() => setShowMeaning(true)} accessibilityRole="button" hitSlop={8}>
             <Text style={[styles.quietLink, { color: colors.textSecondary }]}>
               {t('study.recall.showMeaning')}
             </Text>
-          </Pressable>
+          </Tap>
         )}
       </ScrollView>
 
@@ -683,7 +674,7 @@ function RecallRound({
             options.map((option) => {
               const isWrong = wrong.includes(option);
               return (
-                <Pressable
+                <Tap
                   key={option}
                   onPress={() => choose(option)}
                   disabled={isWrong}
@@ -697,7 +688,7 @@ function RecallRound({
                   ]}
                 >
                   <Text style={[styles.optionArabic, { color: colors.textPrimary }]}>{option}</Text>
-                </Pressable>
+                </Tap>
               );
             })}
         </Animated.View>
@@ -757,7 +748,7 @@ function SayStep({
             ))}
           </Text>
         </View>
-        <Pressable
+        <Tap
           onPress={() => setOpen(allOpen ? new Set() : new Set(words.map((_, index) => index)))}
           accessibilityRole="button"
           hitSlop={8}
@@ -765,7 +756,7 @@ function SayStep({
           <Text style={[styles.quietLink, { color: colors.textSecondary }]}>
             {allOpen ? t('study.say.hideAll') : t('study.say.showAll')}
           </Text>
-        </Pressable>
+        </Tap>
         <Text style={[styles.result, { color: colors.textSecondary }]}>
           {rating === 'know'
             ? t('study.result.clean')
@@ -830,7 +821,7 @@ function SmallButton({
 }) {
   const colors = useColors();
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       accessibilityRole="button"
       style={({ pressed }) => [
@@ -843,7 +834,7 @@ function SmallButton({
       <Text style={[styles.smallText, { color: active ? colors.onAccent : colors.textPrimary }]}>
         {label}
       </Text>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -860,22 +851,22 @@ function BigButton({
 }) {
   const colors = useColors();
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.big,
-        { backgroundColor: primary ? colors.textPrimary : colors.surface },
+        { backgroundColor: primary ? colors.accent : colors.surface },
         pressed && styles.pressed,
       ]}
     >
       {icon && (
-        <Feather name={icon} size={18} color={primary ? colors.background : colors.textPrimary} />
+        <Feather name={icon} size={18} color={primary ? colors.onAccent : colors.textPrimary} />
       )}
-      <Text style={[styles.bigText, { color: primary ? colors.background : colors.textPrimary }]}>
+      <Text style={[styles.bigText, { color: primary ? colors.onAccent : colors.textPrimary }]}>
         {label}
       </Text>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -883,14 +874,14 @@ function UndoLink({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation();
   const colors = useColors();
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       accessibilityRole="button"
       style={({ pressed }) => [styles.undo, pressed && styles.pressed]}
     >
       <Feather name="corner-up-left" size={15} color={colors.textSecondary} />
       <Text style={[styles.undoText, { color: colors.textSecondary }]}>{t('study.undo')}</Text>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -943,7 +934,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  phaseNumber: { fontSize: 12, fontWeight: '700' },
+  phaseNumber: { fontSize: 13, fontWeight: '600' },
   phaseText: { fontFamily: SERIF_SEMI, fontSize: 15 },
   // Room for the line to grow word by word without the layout jumping.
   cardTall: { minHeight: 108, justifyContent: 'center' },
@@ -960,7 +951,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.lg,
     rowGap: spacing.md,
   },
-  partLabel: { fontSize: 14, textAlign: 'center' },
+  partLabel: { fontSize: 15, textAlign: 'center' },
   arabic: {
     fontFamily: ARABIC_FONT,
     fontSize: 34,
@@ -969,13 +960,13 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
   },
   translit: { fontSize: 17, lineHeight: 25, fontStyle: 'italic' },
-  translation: { fontSize: 16, lineHeight: 24 },
+  translation: { fontSize: 17, lineHeight: 26 },
   source: { fontSize: 13, lineHeight: 18 },
   quietLink: { fontSize: 15, textDecorationLine: 'underline', textAlign: 'center' },
   sayIntro: { fontSize: 15, lineHeight: 21, textAlign: 'center' },
   result: { fontSize: 15, lineHeight: 21, textAlign: 'center' },
   panel: { paddingHorizontal: screenPadding, paddingBottom: spacing.xs, rowGap: spacing.sm },
-  hint: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  hint: { fontSize: 15, lineHeight: 21, textAlign: 'center' },
   row: { flexDirection: 'row', columnGap: spacing.sm, justifyContent: 'center' },
   rowWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'center' },
   options: { rowGap: spacing.sm },
@@ -988,7 +979,7 @@ const styles = StyleSheet.create({
   },
   optionWrong: { opacity: 0.3 },
   optionArabic: { fontFamily: ARABIC_FONT, fontSize: 28, lineHeight: 52 },
-  mistakes: { fontSize: 14, textAlign: 'center', minHeight: 20 },
+  mistakes: { fontSize: 15, textAlign: 'center', minHeight: 20 },
   pressed: { opacity: 0.7 },
   small: {
     flexDirection: 'row',
@@ -1017,9 +1008,9 @@ const styles = StyleSheet.create({
     columnGap: 6,
     minHeight: 32,
   },
-  undoText: { fontSize: 14 },
+  undoText: { fontSize: 15 },
   end: { flex: 1, justifyContent: 'center', paddingHorizontal: screenPadding, rowGap: spacing.sm },
-  endTitle: { fontFamily: SERIF_FONT, fontSize: 26, marginBottom: spacing.sm },
+  endTitle: { fontFamily: SERIF_FONT, fontSize: 32, marginBottom: spacing.sm },
   endLine: { fontSize: 17, lineHeight: 24 },
   confirm: {
     position: 'absolute',

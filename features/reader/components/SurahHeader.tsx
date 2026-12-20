@@ -15,12 +15,15 @@ function SurahHeaderComponent({ surah }: SurahHeaderProps) {
 
   return (
     <View style={styles.container}>
-      <Text style={[styles.label, { color: colors.textSecondary }]}>
-        {t('surah.numberLabel', { number: surah.number })}
+      <Text
+        style={[styles.name, { color: colors.textPrimary }]}
+        accessibilityLabel={`${t('surah.numberLabel', { number: surah.number })}. ${surahName(surah)}`}
+      >
+        {surahName(surah)}
       </Text>
-      <Text style={[styles.name, { color: colors.textPrimary }]}>{surahName(surah)}</Text>
+      {/* The number goes with the facts, not on a line of its own above the name. */}
       <Text style={[styles.meta, { color: colors.textSecondary }]}>
-        {versesLabel(surah.versesCount)} · {revelationLabel(surah.revelationPlace)}
+        {surah.number} · {versesLabel(surah.versesCount)} · {revelationLabel(surah.revelationPlace)}
       </Text>
     </View>
   );
@@ -40,10 +43,6 @@ const styles = StyleSheet.create({
     // Trimmed by 4 to absorb the verse's new top padding, so the header keeps
     // the same optical separation it had before the verse rhythm changed.
     marginBottom: spacing.xl,
-  },
-  label: {
-    ...typography.surahLabel,
-    marginBottom: spacing.xs,
   },
   name: {
     ...typography.surahName,

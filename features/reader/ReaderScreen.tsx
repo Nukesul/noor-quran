@@ -5,7 +5,6 @@ import {
   ActivityIndicator,
   FlatList,
   PanResponder,
-  Pressable,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -14,6 +13,8 @@ import {
   type ListRenderItem,
   type ViewToken,
 } from 'react-native';
+
+import { Tap } from '../../components/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
@@ -536,7 +537,7 @@ export function ReaderScreen({
           )}
         </View>
 
-        <Pressable
+        <Tap
           onPress={() => {
             if (recitation.ayah === null) playFrom(anchorAyahRef.current);
             else setIsPanelCollapsed((collapsed) => !collapsed);
@@ -550,9 +551,9 @@ export function ReaderScreen({
             size={20}
             color={recitation.ayah === null ? colors.textSecondary : colors.accent}
           />
-        </Pressable>
+        </Tap>
 
-        <Pressable
+        <Tap
           onPress={() => setIsControlsOpen((open) => !open)}
           accessibilityRole="button"
           accessibilityState={{ expanded: isControlsOpen }}
@@ -560,7 +561,7 @@ export function ReaderScreen({
           style={({ pressed }) => [styles.controlsButton, pressed && styles.pressed]}
         >
           <Text style={[styles.controlsGlyph, { color: colors.textSecondary }]}>Aa</Text>
-        </Pressable>
+        </Tap>
       </View>
 
       {/* How far into the surah: a hairline, so it informs without asking. */}
@@ -648,7 +649,7 @@ export function ReaderScreen({
                 {t('reader.loadFailed')}
               </Text>
 
-              <Pressable
+              <Tap
                 onPress={retry}
                 accessibilityRole="button"
                 accessibilityLabel={t('reader.retry')}
@@ -657,7 +658,7 @@ export function ReaderScreen({
                 <Text style={[styles.retryText, { color: colors.textPrimary }]}>
                   {t('reader.retry')}
                 </Text>
-              </Pressable>
+              </Tap>
             </>
           )}
         </View>
@@ -702,8 +703,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   topTitle: {
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 17,
+    lineHeight: 23,
     fontWeight: '600',
   },
   progressTrack: {

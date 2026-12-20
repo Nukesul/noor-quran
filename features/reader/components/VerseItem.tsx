@@ -1,6 +1,8 @@
 import Feather from '@expo/vector-icons/Feather';
 import { memo, useCallback } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../../components/motion';
 
 import { useTranslation } from '../../../locales';
 import {
@@ -83,7 +85,7 @@ function VerseItemComponent({
           nesting it would make every toolbar tap also land on the verse and
           deselect it.
         */}
-        <Pressable
+        <Tap
           onPress={handlePress}
           onLongPress={() => onOpenMenu(verse)}
           delayLongPress={350}
@@ -146,7 +148,7 @@ function VerseItemComponent({
           >
             {verse.translation}
           </AnnotatedText>
-        </Pressable>
+        </Tap>
 
         {/*
           Siblings of the Pressable, not children: nested, every tap on them

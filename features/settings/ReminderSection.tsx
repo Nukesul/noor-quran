@@ -1,5 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 
 import { useReminders } from '../../hooks/useReminders';
 import { useTranslation, type TranslationKey } from '../../locales';
@@ -84,7 +86,7 @@ function StepButton({
 }) {
   const colors = useColors();
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -96,12 +98,12 @@ function StepButton({
       ]}
     >
       <Feather name={icon} size={18} color={colors.accent} />
-    </Pressable>
+    </Tap>
   );
 }
 
 const styles = StyleSheet.create({
-  item: { borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: spacing.sm },
+  item: { paddingVertical: spacing.sm },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -122,7 +124,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  time: { fontSize: 22, fontWeight: '600', minWidth: 72, textAlign: 'center' },
-  warning: { fontSize: 14, lineHeight: 20, marginTop: spacing.sm },
-  hint: { fontSize: 14, lineHeight: 20, marginTop: spacing.sm },
+  time: { fontSize: 20, fontWeight: '600', minWidth: 72, textAlign: 'center' },
+  warning: { fontSize: 15, lineHeight: 21, marginTop: spacing.sm },
+  hint: { fontSize: 15, lineHeight: 21, marginTop: spacing.sm },
 });

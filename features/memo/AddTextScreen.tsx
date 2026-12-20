@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xxl },
   heading: { ...typography.surahName, marginBottom: spacing.lg },
   field: { marginBottom: spacing.md },
-  label: { fontSize: 14, lineHeight: 20, marginBottom: spacing.xs },
+  label: { fontSize: 15, lineHeight: 21, marginBottom: spacing.xs },
   input: {
     minHeight: 48,
     borderRadius: 12,
@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
   multiline: { minHeight: 110, textAlignVertical: 'top' },
   arabicInput: { fontFamily: ARABIC_FONT, fontSize: 24, lineHeight: 46, writingDirection: 'rtl' },
   preview: { borderRadius: 14, padding: spacing.md, marginBottom: spacing.md, rowGap: 4 },
-  previewTitle: { fontSize: 14, fontWeight: '600', marginBottom: 2 },
+  previewTitle: { fontSize: 15, fontWeight: '600', marginBottom: 2 },
   previewPart: { fontSize: 15, lineHeight: 22 },
   previewArabic: { fontSize: 20, lineHeight: 36, textAlign: 'right', writingDirection: 'rtl' },
   buttons: { rowGap: spacing.sm, marginTop: spacing.md },

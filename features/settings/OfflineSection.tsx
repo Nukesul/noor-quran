@@ -1,6 +1,8 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
@@ -95,7 +97,7 @@ export function OfflineSection() {
       )}
       <View style={styles.row}>
         {!complete && (
-          <Pressable
+          <Tap
             onPress={() => (running ? (stop.current = true) : void start())}
             accessibilityRole="button"
             style={({ pressed }) => [
@@ -118,14 +120,14 @@ export function OfflineSection() {
                   ? t('offline.resume')
                   : t('offline.download')}
             </Text>
-          </Pressable>
+          </Tap>
         )}
         {have > 0 && !running && (
-          <Pressable onPress={remove} accessibilityRole="button" hitSlop={8} style={styles.remove}>
+          <Tap onPress={remove} accessibilityRole="button" hitSlop={8} style={styles.remove}>
             <Text style={[styles.removeText, { color: colors.textSecondary }]}>
               {t('offline.remove')}
             </Text>
-          </Pressable>
+          </Tap>
         )}
       </View>
     </View>
@@ -134,10 +136,10 @@ export function OfflineSection() {
 
 const styles = StyleSheet.create({
   wrap: { rowGap: spacing.sm },
-  hint: { fontSize: 14, lineHeight: 20 },
+  hint: { fontSize: 15, lineHeight: 21 },
   track: { height: 6, borderRadius: 3, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3 },
-  status: { fontSize: 14, fontWeight: '600' },
+  status: { fontSize: 15, fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.md },
   button: {
     flexDirection: 'row',

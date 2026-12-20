@@ -1,6 +1,8 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 
 import { HADITH_COLLECTIONS, type HadithCollection } from '../../constants/hadithCollections';
 import { WITR } from '../../constants/prayerGuide/content';
@@ -79,7 +81,7 @@ export function SayBlock({
         <Text style={[styles.arabic, { color: colors.textPrimary }]}>{words.arabic}</Text>
         <Text style={[styles.translit, { color: colors.textPrimary }]}>{words.translitRu}</Text>
         <Text style={[styles.meaning, { color: colors.textSecondary }]}>{words.meaningRu}</Text>
-        <Pressable
+        <Tap
           onPress={() =>
             onOpenHadith(words.source.collection, words.source.book, words.source.number)
           }
@@ -89,7 +91,7 @@ export function SayBlock({
           <Text style={[styles.source, { color: colors.accent }]}>
             {collectionName(words.source.collection, language)}, № {words.source.number}
           </Text>
-        </Pressable>
+        </Tap>
       </View>
     );
   }
@@ -112,7 +114,7 @@ export function SayBlock({
           const playing = clip.clip?.surah === ayah.surah && clip.clip.ayah === ayah.ayah;
           const line = translit[ayah.ayah - 1];
           return (
-            <Pressable
+            <Tap
               key={ayah.ayah}
               onPress={() =>
                 playing ? clip.stop() : clip.play({ surah: ayah.surah, ayah: ayah.ayah })
@@ -136,10 +138,10 @@ export function SayBlock({
                   {displayTranslit(line)}
                 </Text>
               )}
-            </Pressable>
+            </Tap>
           );
         })}
-        <Pressable
+        <Tap
           onPress={() => onOpenReader(quran.surah, quran.from)}
           accessibilityRole="link"
           hitSlop={8}
@@ -152,7 +154,7 @@ export function SayBlock({
                   : `${quran.surah}:${quran.from}–${quran.to}`,
             })}
           </Text>
-        </Pressable>
+        </Tap>
       </View>
     );
   }
@@ -162,11 +164,11 @@ export function SayBlock({
       <View style={[styles.block, { borderColor: colors.divider }]}>
         {head}
         <Text style={[styles.meaning, { color: colors.textPrimary }]}>{WITR.qunut[language]}</Text>
-        <Pressable onPress={() => onOpenReader(2, 201)} accessibilityRole="link" hitSlop={8}>
+        <Tap onPress={() => onOpenReader(2, 201)} accessibilityRole="link" hitSlop={8}>
           <Text style={[styles.source, { color: colors.accent }]}>
             {t('guide.openQuran', { ref: '2:201' })}
           </Text>
-        </Pressable>
+        </Tap>
       </View>
     );
   }
@@ -181,10 +183,10 @@ export function SayBlock({
 }
 
 const styles = StyleSheet.create({
-  block: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.sm, rowGap: 6 },
+  block: { paddingTop: spacing.sm, rowGap: 6 },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   label: { fontFamily: SERIF_SEMI, fontSize: 15 },
-  times: { fontSize: 15, fontWeight: '700' },
+  times: { fontSize: 15, fontWeight: '600' },
   arabic: {
     fontFamily: ARABIC_FONT,
     fontSize: 26,
@@ -192,7 +194,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     writingDirection: 'rtl',
   },
-  translit: { fontSize: 16, lineHeight: 23, fontStyle: 'italic' },
+  translit: { fontSize: 17, lineHeight: 24, fontStyle: 'italic' },
   meaning: { fontSize: 15, lineHeight: 21 },
   source: { fontSize: 13, marginTop: 2 },
   ayah: { rowGap: 2 },

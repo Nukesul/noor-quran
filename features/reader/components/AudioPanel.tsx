@@ -1,14 +1,8 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useRef, type ComponentProps } from 'react';
-import {
-  ActivityIndicator,
-  Animated,
-  Easing,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Animated, Easing, StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../../components/motion';
 
 import { useTranslation } from '../../../locales';
 import { PLAYBACK_RATES } from '../../../services/audio/recitation';
@@ -96,7 +90,7 @@ export function AudioPanel({
   );
 
   const playButton = (size: number) => (
-    <Pressable
+    <Tap
       onPress={() => {
         haptic();
         recitation.toggle();
@@ -107,22 +101,22 @@ export function AudioPanel({
       style={({ pressed }) => [
         { width: size, height: size, borderRadius: size / 2 },
         styles.play,
-        { backgroundColor: colors.textPrimary },
+        { backgroundColor: colors.accent },
         pressed && styles.pressedScale,
       ]}
     >
       {isLoading ? (
-        <ActivityIndicator size="small" color={colors.background} />
+        <ActivityIndicator size="small" color={colors.onAccent} />
       ) : (
         <Feather
           name={playIcon}
           size={Math.round(size * 0.4)}
-          color={colors.background}
+          color={colors.onAccent}
           // The play triangle's visual centre sits left of its box.
           style={isPlaying ? undefined : { marginLeft: size * 0.05 }}
         />
       )}
-    </Pressable>
+    </Tap>
   );
 
   const enter = {
@@ -138,7 +132,7 @@ export function AudioPanel({
           <View style={styles.barRow}>
             {playButton(40)}
 
-            <Pressable
+            <Tap
               onPress={() => {
                 haptic();
                 onExpand();
@@ -159,7 +153,7 @@ export function AudioPanel({
                         .filter(Boolean)
                         .join(' · ')}
               </Text>
-            </Pressable>
+            </Tap>
 
             <SmallButton
               icon="skip-forward"
@@ -232,7 +226,7 @@ export function AudioPanel({
             {PLAYBACK_RATES.map((option) => {
               const active = option === rate;
               return (
-                <Pressable
+                <Tap
                   key={option}
                   onPress={() => {
                     haptic();
@@ -252,12 +246,12 @@ export function AudioPanel({
                   >
                     {`${option}×`}
                   </Text>
-                </Pressable>
+                </Tap>
               );
             })}
           </View>
 
-          <Pressable
+          <Tap
             onPress={() => {
               haptic();
               recitation.toggleRepeat();
@@ -281,7 +275,7 @@ export function AudioPanel({
             >
               {t('reader.audio.repeatShort')}
             </Text>
-          </Pressable>
+          </Tap>
         </View>
       </Animated.View>
     </Animated.View>
@@ -298,7 +292,7 @@ interface SmallButtonProps {
 
 function SmallButton({ icon, label, onPress, color, big }: SmallButtonProps) {
   return (
-    <Pressable
+    <Tap
       onPress={() => {
         haptic();
         onPress();
@@ -308,7 +302,7 @@ function SmallButton({ icon, label, onPress, color, big }: SmallButtonProps) {
       style={({ pressed }) => [big ? styles.bigIcon : styles.icon, pressed && styles.pressed]}
     >
       <Feather name={icon} size={big ? 26 : 20} color={color} />
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -430,10 +424,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   rateText: {
-    fontSize: 14,
+    fontSize: 15,
   },
   rateActive: {
-    fontWeight: '700',
+    fontWeight: '600',
   },
   repeat: {
     flexDirection: 'row',
@@ -445,7 +439,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   repeatText: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '600',
   },
   pressed: {

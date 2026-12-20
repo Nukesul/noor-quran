@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 
 import { useTranslation } from '../../locales';
 import { LESSONS, LETTERS } from '../../services/course/content';
@@ -11,7 +13,7 @@ import { COURSE_DATA, courseAyah } from './courseData';
 import { useClip, wordsClip } from './useClip';
 
 /** Missed and not yet answered right since. */
-const WEAK = '#D98A3D';
+const WEAK = '#E8B04A';
 const PER_ROW = 7;
 
 /**
@@ -54,21 +56,20 @@ export function LetterMap({ progress }: { progress: Progress | null }) {
   };
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface }]}>
+    <View style={styles.card}>
       {rows.map((row, rowIndex) => (
         <View key={rowIndex} style={styles.row}>
           {row.map((cell) => {
             const active = cell.char === picked;
             return (
-              <Pressable
+              <Tap
                 key={cell.char}
                 onPress={() => pick(cell.char)}
                 accessibilityRole="button"
                 accessibilityLabel={LETTERS.find((l) => l.char === cell.char)?.name[language]}
                 style={({ pressed }) => [
                   styles.cell,
-                  cell.state === 'known' && { backgroundColor: colors.background },
-                  cell.state === 'next' && { borderColor: colors.accent, borderWidth: 1.5 },
+                  cell.state === 'next' && { backgroundColor: colors.accentSoft },
                   active && { backgroundColor: colors.accentSoft },
                   pressed && styles.pressed,
                 ]}
@@ -90,7 +91,7 @@ export function LetterMap({ progress }: { progress: Progress | null }) {
                   {cell.char}
                 </Text>
                 {cell.weak && <View style={[styles.weak, { backgroundColor: WEAK }]} />}
-              </Pressable>
+              </Tap>
             );
           })}
         </View>
@@ -105,13 +106,13 @@ export function LetterMap({ progress }: { progress: Progress | null }) {
             </Text>
           </View>
           {example && (
-            <Pressable
+            <Tap
               onPress={() => pick(info.char)}
               accessibilityRole="button"
               style={({ pressed }) => pressed && styles.pressed}
             >
               <Text style={[styles.word, { color: colors.textPrimary }]}>{example.word}</Text>
-            </Pressable>
+            </Tap>
           )}
         </View>
       )}
@@ -120,34 +121,31 @@ export function LetterMap({ progress }: { progress: Progress | null }) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 22, padding: spacing.md, rowGap: 6 },
+  card: { rowGap: 6 },
   // Arabic runs right to left: the alphabet starts at the right.
   row: { flexDirection: 'row-reverse', justifyContent: 'space-between' },
   cell: {
-    width: 40,
+    width: 46,
     height: 50,
     overflow: 'hidden',
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
+    borderRadius: 25,
     alignItems: 'center',
     justifyContent: 'center',
   },
   // Amiri's baseline sits low in its own line: centredArabic puts the glyph,
   // not the line, in the middle of the cell.
-  faint: { opacity: 0.4 },
-  weak: { position: 'absolute', top: 5, left: 5, width: 7, height: 7, borderRadius: 4 },
+  faint: { opacity: 0.6 },
+  weak: { position: 'absolute', top: 6, right: 6, width: 7, height: 7, borderRadius: 4 },
   caption: {
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
     marginTop: spacing.xs,
     paddingTop: spacing.sm,
   },
   captionText: { flex: 1, rowGap: 2 },
-  name: { fontFamily: SERIF_SEMI, fontSize: 18 },
-  sound: { fontSize: 14, lineHeight: 19 },
+  name: { fontFamily: SERIF_SEMI, fontSize: 17 },
+  sound: { fontSize: 15, lineHeight: 20 },
   word: centeredArabic(28, 'word'),
   pressed: { opacity: 0.6 },
 });

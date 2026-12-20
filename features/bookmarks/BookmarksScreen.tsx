@@ -1,5 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
@@ -47,15 +49,13 @@ export function BookmarksScreen({ onOpen, onBack }: BookmarksScreenProps) {
             </Text>
           </View>
         }
-        ItemSeparatorComponent={() => (
-          <View style={[styles.separator, { backgroundColor: colors.divider }]} />
-        )}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
         renderItem={({ item }) => {
           const surah = SURAH_INDEX[item.surahNumber - 1];
           if (!surah) return null;
           return (
             <View style={styles.row}>
-              <Pressable
+              <Tap
                 onPress={() => onOpen(item.surahNumber, item.ayahNumber)}
                 accessibilityRole="button"
                 style={({ pressed }) => [styles.rowMain, pressed && { opacity: 0.6 }]}
@@ -72,15 +72,15 @@ export function BookmarksScreen({ onOpen, onBack }: BookmarksScreenProps) {
                 <Text style={[styles.arabic, { color: colors.textPrimary }]}>
                   {surah.arabicName}
                 </Text>
-              </Pressable>
-              <Pressable
+              </Tap>
+              <Tap
                 onPress={() => remove(item.surahNumber, item.ayahNumber)}
                 accessibilityRole="button"
                 accessibilityLabel={t('reader.menu.unsave')}
                 style={({ pressed }) => [styles.remove, pressed && { opacity: 0.5 }]}
               >
                 <Feather name="x" size={18} color={colors.textSecondary} />
-              </Pressable>
+              </Tap>
             </View>
           );
         }}
@@ -95,8 +95,8 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xxl },
   title: { ...typography.surahName, marginTop: spacing.sm, marginBottom: spacing.lg },
   empty: { alignItems: 'center', rowGap: spacing.md, paddingTop: spacing.xxl },
-  emptyText: { fontSize: 16, lineHeight: 24, textAlign: 'center' },
-  separator: { height: StyleSheet.hairlineWidth },
+  emptyText: { fontSize: 17, lineHeight: 26, textAlign: 'center' },
+  separator: { height: 4 },
   row: { flexDirection: 'row', alignItems: 'center' },
   rowMain: {
     flex: 1,
@@ -106,8 +106,8 @@ const styles = StyleSheet.create({
     minHeight: 64,
   },
   rowText: { flex: 1 },
-  name: { fontFamily: SERIF_SEMI, fontSize: 18, lineHeight: 24 },
-  meta: { fontSize: 14, lineHeight: 20 },
+  name: { fontFamily: SERIF_SEMI, fontSize: 17, lineHeight: 23 },
+  meta: { fontSize: 15, lineHeight: 21 },
   arabic: { fontFamily: ARABIC_FONT, fontSize: 22, lineHeight: 42 },
   remove: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

@@ -1,6 +1,8 @@
 import Feather from '@expo/vector-icons/Feather';
 import { memo, useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../../components/motion';
 
 import { useTranslation } from '../../../locales';
 import { iconSize, pressedOpacity, spacing, typography, useColors } from '../../../theme';
@@ -61,7 +63,7 @@ function VerseFootnotesComponent({ footnotes, textSize }: VerseFootnotesProps) {
 
   return (
     <View style={styles.container}>
-      <Pressable
+      <Tap
         onPress={toggle}
         android_ripple={null}
         accessibilityRole="button"
@@ -77,7 +79,7 @@ function VerseFootnotesComponent({ footnotes, textSize }: VerseFootnotesProps) {
           size={iconSize.action}
           color={colors.textSecondary}
         />
-      </Pressable>
+      </Tap>
 
       {isExpanded && (
         <View style={styles.entries}>

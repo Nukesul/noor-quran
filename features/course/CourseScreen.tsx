@@ -1,5 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
@@ -8,14 +10,7 @@ import { useTranslation } from '../../locales';
 import { LESSONS, LETTERS, UNITS } from '../../services/course/content';
 import { nextLesson } from '../../services/course/engine';
 import { letterMap, unitProgress } from '../../services/course/letterMap';
-import {
-  centeredArabic,
-  SERIF_FONT,
-  SERIF_SEMI,
-  screenPadding,
-  spacing,
-  useColors,
-} from '../../theme';
+import { centeredArabic, SERIF_FONT, screenPadding, spacing, useColors } from '../../theme';
 import { useCourseProgress } from './courseStore';
 import { lessonTitle } from './labels';
 import { LetterMap } from './LetterMap';
@@ -59,24 +54,20 @@ export function CourseScreen({
         <LetterMap progress={progress} />
 
         {next && (
-          <Pressable
+          <Tap
             onPress={() => onOpenLesson(next.id)}
             accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.nextCard,
-              { backgroundColor: colors.surface },
-              pressed && styles.pressed,
-            ]}
+            radius={20}
+            style={styles.nextCard}
           >
+            {/* Its own line, so it never folds beside the letters. */}
+            <Text style={[styles.nextLabel, { color: colors.textSecondary }]}>
+              {doneCount === 0 ? t('course.start') : t('course.next')}
+            </Text>
             <View style={styles.nextRow}>
-              <View style={styles.nextText}>
-                <Text style={[styles.nextLabel, { color: colors.textSecondary }]}>
-                  {doneCount === 0 ? t('course.start') : t('course.next')}
-                </Text>
-                <Text style={[styles.nextUnit, { color: colors.textPrimary }]}>
-                  {UNITS[next.unit].title[language]}
-                </Text>
-              </View>
+              <Text style={[styles.nextUnit, { color: colors.textPrimary }]}>
+                {UNITS[next.unit].title[language]}
+              </Text>
               <Text
                 style={[
                   styles.nextTitle,
@@ -94,7 +85,7 @@ export function CourseScreen({
                 {t('course.startLesson')}
               </Text>
             </View>
-          </Pressable>
+          </Tap>
         )}
 
         {UNITS.map((unit, unitIndex) => (
@@ -121,7 +112,7 @@ export function CourseScreen({
               const done = progress?.done.includes(lesson.id) ?? false;
               const isNext = next?.id === lesson.id;
               return (
-                <Pressable
+                <Tap
                   key={lesson.id}
                   onPress={() => onOpenLesson(lesson.id)}
                   accessibilityRole="button"
@@ -150,7 +141,7 @@ export function CourseScreen({
                   >
                     {lessonTitle(lesson, language, name)}
                   </Text>
-                </Pressable>
+                </Tap>
               );
             })}
           </View>
@@ -165,42 +156,41 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xl * 2 },
   title: { fontFamily: SERIF_FONT, fontSize: 32, marginTop: spacing.sm },
   subtitle: { fontSize: 15, marginTop: 4, marginBottom: spacing.lg },
-  nextCard: {
-    borderRadius: 22,
-    padding: spacing.lg,
-    marginVertical: spacing.lg,
-    rowGap: spacing.md,
+  nextCard: { marginVertical: spacing.xl, rowGap: spacing.sm },
+  nextRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: spacing.md,
+    marginBottom: spacing.sm,
   },
-  nextRow: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.md },
-  nextText: { flex: 1, rowGap: 2 },
-  nextLabel: { fontSize: 14 },
-  nextTitle: { fontFamily: SERIF_FONT, fontSize: 22, flexShrink: 1, textAlign: 'right' },
+  nextLabel: { fontSize: 15 },
+  nextTitle: { fontFamily: SERIF_FONT, fontSize: 20, flexShrink: 1, textAlign: 'right' },
   nextArabic: { ...centeredArabic(30), writingDirection: 'rtl' },
-  nextUnit: { fontFamily: SERIF_SEMI, fontSize: 18 },
-  goText: { fontSize: 16, fontWeight: '600' },
+  nextUnit: { fontSize: 20, lineHeight: 26, fontWeight: '600', flexShrink: 1 },
+  goText: { fontSize: 17, fontWeight: '600' },
   go: {
     flexDirection: 'row',
-    columnGap: spacing.xs,
-    minHeight: 50,
-    borderRadius: 25,
+    columnGap: spacing.sm,
+    minHeight: 56,
+    borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  unit: { marginTop: spacing.md },
+  unit: { marginTop: spacing.lg },
   unitHead: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'baseline',
     marginBottom: spacing.xs,
   },
-  unitTitle: { fontSize: 14, fontWeight: '600', flex: 1 },
-  unitCount: { fontSize: 13, fontVariant: ['tabular-nums'] },
+  unitTitle: { fontSize: 17, lineHeight: 24, fontWeight: '600', flex: 1 },
+  unitCount: { fontSize: 15, fontVariant: ['tabular-nums'] },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: spacing.md,
     minHeight: 52,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   dot: {
     width: 22,
@@ -210,7 +200,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rowText: { flex: 1, fontSize: 16 },
+  rowText: { flex: 1, fontSize: 17 },
   rowArabic: { fontSize: 22, letterSpacing: 2 },
   pressed: { opacity: 0.7 },
 });

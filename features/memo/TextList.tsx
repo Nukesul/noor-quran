@@ -1,5 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 
 import { useMemoTexts } from '../../hooks/MemoTextsProvider';
 import { useTranslation } from '../../locales';
@@ -25,7 +27,7 @@ export function TextList({ progress, today, onOpen, onAdd, onEdit }: TextListPro
 
   return (
     <View>
-      <Pressable
+      <Tap
         onPress={onAdd}
         accessibilityRole="button"
         style={({ pressed }) => [
@@ -36,7 +38,7 @@ export function TextList({ progress, today, onOpen, onAdd, onEdit }: TextListPro
       >
         <Feather name="plus" size={20} color={colors.accent} />
         <Text style={[styles.addText, { color: colors.accent }]}>{t('memo.addText')}</Text>
-      </Pressable>
+      </Tap>
 
       {texts.length === 0 && (
         <Text style={[styles.empty, { color: colors.textSecondary }]}>{t('memo.textsEmpty')}</Text>
@@ -46,7 +48,7 @@ export function TextList({ progress, today, onOpen, onAdd, onEdit }: TextListPro
         const id = textProgressId(text.id);
         return (
           <View key={text.id} style={[styles.row, { borderColor: colors.divider }]}>
-            <Pressable
+            <Tap
               onPress={() => onOpen(id)}
               accessibilityRole="button"
               style={({ pressed }) => [styles.rowMain, pressed && { opacity: 0.6 }]}
@@ -60,15 +62,15 @@ export function TextList({ progress, today, onOpen, onAdd, onEdit }: TextListPro
                 </Text>
               )}
               <ItemStatus progress={progress[id]} today={today} />
-            </Pressable>
-            <Pressable
+            </Tap>
+            <Tap
               onPress={() => onEdit(text)}
               accessibilityRole="button"
               accessibilityLabel={t('memo.edit')}
               style={({ pressed }) => [styles.edit, pressed && { opacity: 0.5 }]}
             >
               <Feather name="edit-2" size={18} color={colors.textSecondary} />
-            </Pressable>
+            </Tap>
           </View>
         );
       })}
@@ -93,10 +95,9 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   rowMain: { flex: 1, paddingVertical: spacing.md, rowGap: 3 },
-  title: { fontFamily: SERIF_SEMI, fontSize: 18, lineHeight: 23 },
-  meta: { fontSize: 14, lineHeight: 19 },
+  title: { fontFamily: SERIF_SEMI, fontSize: 17, lineHeight: 22 },
+  meta: { fontSize: 15, lineHeight: 20 },
   edit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

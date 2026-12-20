@@ -2,15 +2,9 @@ import Feather from '@expo/vector-icons/Feather';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  Share,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, FlatList, Share, StyleSheet, Text, View } from 'react-native';
+
+import { Tap } from '../../components/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AnnotatedText } from '../../components/AnnotatedText';
@@ -111,13 +105,11 @@ function CollectionsView({
             </Text>
           </>
         }
-        ItemSeparatorComponent={() => (
-          <View style={[styles.separator, { backgroundColor: colors.divider }]} />
-        )}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
         renderItem={({ item }) => {
           const total = item.books[item.books.length - 1]?.last ?? 0;
           return (
-            <Pressable
+            <Tap
               onPress={() => onOpenCollection(item.id)}
               accessibilityRole="button"
               style={({ pressed }) => [styles.collectionRow, pressed && styles.pressed]}
@@ -133,7 +125,7 @@ function CollectionsView({
               <Text style={[styles.collectionArabic, { color: colors.textPrimary }]}>
                 {item.nameAr}
               </Text>
-            </Pressable>
+            </Tap>
           );
         }}
         ListFooterComponent={
@@ -147,7 +139,7 @@ function CollectionsView({
                 </Text>
                 <View style={styles.topics}>
                   {SEARCH_TOPICS.map((topic) => (
-                    <Pressable
+                    <Tap
                       key={topic.id}
                       onPress={() => onOpenTopic(topic.id)}
                       accessibilityRole="button"
@@ -161,7 +153,7 @@ function CollectionsView({
                       <Text style={[styles.topicText, { color: colors.textPrimary }]}>
                         {language === 'en' ? topic.titleEn : topic.titleRu}
                       </Text>
-                    </Pressable>
+                    </Tap>
                   ))}
                 </View>
               </>
@@ -204,11 +196,9 @@ function CollectionView({
             </Text>
           </View>
         }
-        ItemSeparatorComponent={() => (
-          <View style={[styles.separator, { backgroundColor: colors.divider }]} />
-        )}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
         renderItem={({ item }) => (
-          <Pressable
+          <Tap
             onPress={() => onOpenBook(item.number)}
             accessibilityRole="button"
             style={({ pressed }) => [styles.bookRow, pressed && styles.pressed]}
@@ -223,7 +213,7 @@ function CollectionView({
               </Text>
             </View>
             <Feather name="chevron-right" size={20} color={colors.textSecondary} />
-          </Pressable>
+          </Tap>
         )}
       />
     </SafeAreaView>
@@ -331,11 +321,11 @@ function BookView(props: HadithScreenProps & { collection: HadithCollection; boo
               <Text style={[styles.intro, { color: colors.textSecondary }]}>
                 {t('hadith.loadError')}
               </Text>
-              <Pressable onPress={() => setAttempt((n) => n + 1)} style={styles.retry}>
+              <Tap onPress={() => setAttempt((n) => n + 1)} style={styles.retry}>
                 <Text style={[styles.retryText, { color: colors.textPrimary }]}>
                   {t('reader.retry')}
                 </Text>
-              </Pressable>
+              </Tap>
             </>
           ) : (
             <ActivityIndicator color={colors.textSecondary} />
@@ -407,7 +397,7 @@ const HadithCard = memo(function HadithCard({
 
       {!!chain &&
         (longChain ? (
-          <Pressable
+          <Tap
             onPress={() => setShowChain((value) => !value)}
             accessibilityRole="button"
             style={styles.chainToggle}
@@ -421,7 +411,7 @@ const HadithCard = memo(function HadithCard({
               size={14}
               color={colors.textSecondary}
             />
-          </Pressable>
+          </Tap>
         ) : (
           <Text style={[styles.chain, { color: colors.textSecondary }]}>{chain}</Text>
         ))}
@@ -436,7 +426,7 @@ const HadithCard = memo(function HadithCard({
       </AnnotatedText>
 
       {!!hadith.arabic && (
-        <Pressable
+        <Tap
           onPress={() => setShowArabic((value) => !value)}
           accessibilityRole="button"
           style={styles.arabicToggle}
@@ -449,7 +439,7 @@ const HadithCard = memo(function HadithCard({
             size={16}
             color={colors.accent}
           />
-        </Pressable>
+        </Tap>
       )}
       {showArabic && (
         <>
@@ -507,7 +497,7 @@ function Action({
 }) {
   const colors = useColors();
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -515,7 +505,7 @@ function Action({
     >
       <Feather name={icon} size={17} color={colors.textSecondary} />
       <Text style={[styles.actionText, { color: colors.textSecondary }]}>{label}</Text>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -524,13 +514,13 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xxl },
   heading: { ...typography.surahName, marginBottom: spacing.xs },
   intro: { fontSize: 15, lineHeight: 22, marginBottom: spacing.lg, textAlign: 'left' },
-  label: { fontSize: 14, lineHeight: 20, marginBottom: spacing.xs },
+  label: { fontSize: 15, lineHeight: 21, marginBottom: spacing.xs },
   headerBlock: { marginBottom: spacing.lg },
   pressed: { opacity: 0.7 },
   rootContent: { paddingTop: spacing.lg },
   sectionLabel: {
     fontFamily: SERIF_SEMI,
-    fontSize: 18,
+    fontSize: 17,
     marginTop: spacing.md,
     marginBottom: spacing.xs,
   },
@@ -555,15 +545,15 @@ const styles = StyleSheet.create({
   topicText: { fontSize: 15 },
   collection: { borderRadius: 20, padding: spacing.lg, marginBottom: spacing.md, rowGap: 6 },
   collectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  collectionName: { fontFamily: SERIF_SEMI, fontSize: 19, lineHeight: 25, flexShrink: 1 },
+  collectionName: { fontFamily: SERIF_SEMI, fontSize: 20, lineHeight: 26, flexShrink: 1 },
   collectionArabic: { fontFamily: ARABIC_FONT, fontSize: 24, lineHeight: 46 },
-  meta: { fontSize: 14, lineHeight: 19 },
+  meta: { fontSize: 15, lineHeight: 20 },
   footnote: { fontSize: 13, lineHeight: 19, marginTop: spacing.md },
-  separator: { height: StyleSheet.hairlineWidth },
+  separator: { height: 4 },
   bookRow: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.md, minHeight: 60 },
   bookNumber: { width: 28, fontSize: 15, fontWeight: '600' },
   bookText: { flex: 1, paddingVertical: spacing.sm },
-  bookTitle: { fontSize: 16, lineHeight: 22 },
+  bookTitle: { fontSize: 17, lineHeight: 23 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: screenPadding },
   retry: { minHeight: 44, justifyContent: 'center' },
   retryText: { fontSize: 17, fontWeight: '600' },
@@ -575,10 +565,10 @@ const styles = StyleSheet.create({
   },
   cardHead: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.sm, flexWrap: 'wrap' },
   numberChip: { borderRadius: 10, paddingHorizontal: spacing.sm, paddingVertical: 3 },
-  numberText: { fontSize: 13, fontWeight: '700' },
+  numberText: { fontSize: 13, fontWeight: '600' },
   grade: { fontSize: 13 },
   translation: { fontSize: 17, lineHeight: 27, marginTop: spacing.xs },
-  chain: { fontSize: 14, lineHeight: 20, marginTop: spacing.sm },
+  chain: { fontSize: 15, lineHeight: 21, marginTop: spacing.sm },
   chainToggle: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -586,7 +576,7 @@ const styles = StyleSheet.create({
     minHeight: 36,
     marginTop: spacing.xs,
   },
-  chainLabel: { fontSize: 14 },
+  chainLabel: { fontSize: 15 },
   arabicChain: {
     ...typography.arabic,
     fontSize: 16,
@@ -619,5 +609,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     columnGap: 6,
   },
-  actionText: { fontSize: 14 },
+  actionText: { fontSize: 15 },
 });

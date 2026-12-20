@@ -9,6 +9,8 @@
  * of it turns off when the phone asks for less motion.
  */
 import * as Haptics from 'expo-haptics';
+
+import { useTheme } from '../theme';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
@@ -21,6 +23,7 @@ import {
   type GestureResponderEvent,
   type LayoutChangeEvent,
   type PressableProps,
+  type PressableStateCallbackType,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
@@ -89,11 +92,12 @@ export function tick(kind: 'tap' | 'select' | 'confirm' = 'tap') {
 }
 
 interface TapProps extends Omit<PressableProps, 'style' | 'children'> {
-  children: ReactNode;
-  style?: StyleProp<ViewStyle>;
-  /** The light that blooms under the finger. Gold at night, white on the sky, green on a page. */
+  children?: ReactNode;
+  /** A style, or (like Pressable) a function of the pressed state. */
+  style?: StyleProp<ViewStyle> | ((state: PressableStateCallbackType) => StyleProp<ViewStyle>);
+  /** The light that blooms under the finger. By default a soft green by day, moonlight at night. */
   glow?: string;
-  /** How much the thing sinks while held: 0.97 for a button, less for a wide row. */
+  /** How much the thing sinks while held. By default by size: a small button more, a wide row barely. */
   sink?: number;
   /** Corner radius of the lit area; the light never spills outside the control. */
   radius?: number;
@@ -108,8 +112,8 @@ interface TapProps extends Omit<PressableProps, 'style' | 'children'> {
 export function Tap({
   children,
   style,
-  glow = 'rgba(255,255,255,0.5)',
-  sink = 0.97,
+  glow,
+  sink,
   radius = 16,
   haptic = 'tap',
   onPressIn,
@@ -119,6 +123,9 @@ export function Tap({
   ...rest
 }: TapProps) {
   const reduce = useReduceMotion();
+  const { isDark } = useTheme();
+  const light_ = glow ?? (isDark ? 'rgba(255,236,190,0.22)' : 'rgba(30,122,82,0.16)');
+  const [pressed, setPressed] = useState(false);
   const scale = useRef(new Animated.Value(1)).current;
   const light = useRef(new Animated.Value(0)).current;
   const [spot, setSpot] = useState({ x: 0, y: 0, size: 0 });
@@ -131,9 +138,11 @@ export function Tap({
 
   const pressIn = (event: GestureResponderEvent) => {
     onPressIn?.(event);
+    if (typeof style === 'function') setPressed(true);
     if (reduce) return;
     const { locationX, locationY } = event.nativeEvent;
     const { w, h } = box.current;
+    const depth = sink ?? (w > 260 ? 0.99 : w > 120 ? 0.97 : 0.92);
     // Big enough to reach the far corner from the touch point.
     const reach = Math.hypot(
       Math.max(locationX, w - locationX),
@@ -142,7 +151,7 @@ export function Tap({
     setSpot({ x: locationX, y: locationY, size: reach * 2 });
     light.setValue(0);
     Animated.parallel([
-      Animated.spring(scale, { toValue: sink, useNativeDriver: NATIVE, speed: 40, bounciness: 0 }),
+      Animated.spring(scale, { toValue: depth, useNativeDriver: NATIVE, speed: 40, bounciness: 0 }),
       Animated.timing(light, {
         toValue: 1,
         duration: 260,
@@ -154,6 +163,7 @@ export function Tap({
 
   const pressOut = (event: GestureResponderEvent) => {
     onPressOut?.(event);
+    if (typeof style === 'function') setPressed(false);
     if (reduce) return;
     Animated.parallel([
       Animated.spring(scale, { toValue: 1, useNativeDriver: NATIVE, speed: 18, bounciness: 6 }),
@@ -177,7 +187,7 @@ export function Tap({
         onPress?.(event);
       }}
       android_ripple={null}
-      style={[style, { transform: [{ scale }] }]}
+      style={[typeof style === 'function' ? style({ pressed }) : style, { transform: [{ scale }] }]}
     >
       {!reduce && spot.size > 0 && (
         <View
@@ -192,7 +202,7 @@ export function Tap({
               width: spot.size,
               height: spot.size,
               borderRadius: spot.size / 2,
-              backgroundColor: glow,
+              backgroundColor: light_,
               opacity: light.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 0.55, 0] }),
               transform: [
                 {
