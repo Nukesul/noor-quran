@@ -1,4 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
+import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -10,10 +11,11 @@ import { HADITH_COLLECTIONS, type HadithCollection } from '../../constants/hadit
 import { topicTitle, SEARCH_TOPICS, type SearchTopic } from '../../constants/searchTopics';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
-import { useTranslation } from '../../locales';
+import { surahName as nameIn, useTranslation } from '../../locales';
 import type { CorpusLanguage, HadithEntry, QuranEntry } from '../../services/search/corpus';
 import { parseQuery, toTerm, type Term } from '../../services/search/normalize';
 import { splitNarration } from '../../services/text/presentation';
+import { findSurahs, type SurahNames } from '../../services/search/surahs';
 import { highlight, searchHadith, searchQuran, type MatchMode } from '../../services/search/search';
 import {
   ARABIC_FONT,
@@ -22,10 +24,12 @@ import {
   touchTarget,
   useColors,
   SERIF_SEMI,
+  type,
 } from '../../theme';
 import { useSearchCorpus, type CorpusState } from './useSearchCorpus';
 
 type Scope = 'all' | 'quran' | 'hadith';
+type FeatherName = React.ComponentProps<typeof Feather>['name'];
 type CollectionId = HadithCollection['id'];
 
 export interface SearchState {
@@ -57,8 +61,15 @@ const SIZES_MB: Record<string, number> = {
   'eng-abudawud': 4,
 };
 
+/** Every name a surah goes by, for finding it by name without any download. */
+const SURAH_NAMES: SurahNames[] = SURAH_INDEX.map((surah) => ({
+  number: surah.number,
+  names: [nameIn('ru', surah), surah.transliteration, surah.arabicName, surah.translatedName],
+}));
+
 type Row =
-  | { kind: 'header'; key: string; title: string; total: number }
+  | { kind: 'header'; key: string; title: string; total: number; icon: FeatherName }
+  | { kind: 'surah'; key: string; number: number }
   | { kind: 'ayah'; key: string; entry: QuranEntry }
   | { kind: 'hadith'; key: string; entry: HadithEntry }
   | { kind: 'more'; key: string; text: string };
@@ -71,7 +82,7 @@ type Row =
  * the Reader at the ayah or the hadith in its book.
  */
 export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: SearchScreenProps) {
-  const { t, language, surahName } = useTranslation();
+  const { t, language, surahName, versesLabel } = useTranslation();
   const colors = useColors();
   const { selected } = useQuranTranslation();
 
@@ -107,8 +118,14 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
     return { terms: parseQuery(query), mode: 'all' };
   }, [topic, query, language]);
 
+  // Surahs by number or name: bundled, so they are found with nothing downloaded.
+  const surahHits = useMemo(
+    () => (topic || scope === 'hadith' ? [] : findSurahs(query, SURAH_NAMES)),
+    [topic, scope, query],
+  );
+
   const results = useMemo(() => {
-    if (terms.length === 0) return null;
+    if (terms.length === 0 && surahHits.length === 0) return null;
     const quran =
       scope !== 'hadith' && corpus.quran ? searchQuran(corpus.quran, terms, mode, 40) : null;
     const hadith: { id: CollectionId; total: number; items: HadithEntry[] }[] = [];
@@ -119,7 +136,7 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
       }
     }
     return { quran, hadith };
-  }, [terms, mode, scope, corpus.quran, corpus.hadith]);
+  }, [terms, mode, scope, corpus.quran, corpus.hadith, surahHits.length]);
 
   const collectionName = (id: CollectionId) => {
     const item = HADITH_COLLECTIONS.find((collection) => collection.id === id);
@@ -135,12 +152,23 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
 
   const rows: Row[] = [];
   if (results) {
-    if (results.quran) {
+    if (surahHits.length > 0) {
+      rows.push({
+        kind: 'header',
+        key: 'hs',
+        title: t('search.surahs'),
+        total: surahHits.length,
+        icon: 'list',
+      });
+      surahHits.forEach((number) => rows.push({ kind: 'surah', key: `s${number}`, number }));
+    }
+    if (results.quran && terms.length > 0) {
       rows.push({
         kind: 'header',
         key: 'hq',
         title: t('search.quran'),
         total: results.quran.total,
+        icon: 'book-open',
       });
       results.quran.items.forEach((entry) =>
         rows.push({ kind: 'ayah', key: `a${entry.surah}:${entry.ayah}`, entry }),
@@ -149,12 +177,13 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
         rows.push({ kind: 'more', key: 'mq', text: t('search.refine') });
       }
     }
-    for (const group of results.hadith) {
+    for (const group of terms.length > 0 ? results.hadith : []) {
       rows.push({
         kind: 'header',
         key: `h${group.id}`,
         title: collectionName(group.id),
         total: group.total,
+        icon: 'feather',
       });
       group.items.forEach((entry) =>
         rows.push({ kind: 'hadith', key: `${group.id}${entry.number}`, entry }),
@@ -209,9 +238,40 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
   const renderRow = ({ item }: { item: Row }) => {
     if (item.kind === 'header') {
       return (
-        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-          {item.title} · {item.total}
-        </Text>
+        <View style={styles.sectionRow}>
+          <Feather name={item.icon} size={16} color={colors.accent} />
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+            {item.title} · {item.total}
+          </Text>
+        </View>
+      );
+    }
+    if (item.kind === 'surah') {
+      const summary = SURAH_INDEX[item.number - 1];
+      return (
+        <Tap
+          onPress={() => onOpenAyah(item.number, 1, state)}
+          accessibilityRole="button"
+          radius={14}
+          style={styles.surahRow}
+        >
+          <View style={[styles.surahNumber, { backgroundColor: colors.accentSoft }]}>
+            <Text style={[type.caption, styles.tabular, { color: colors.accent }]}>
+              {item.number}
+            </Text>
+          </View>
+          <View style={styles.surahText}>
+            <Text style={[type.body, { color: colors.textPrimary }]} numberOfLines={1}>
+              {surahName(summary)}
+            </Text>
+            <Text style={[type.small, { color: colors.textSecondary }]}>
+              {versesLabel(summary.versesCount)}
+            </Text>
+          </View>
+          <Text style={[styles.surahArabic, { color: colors.textPrimary }]}>
+            {summary.arabicName}
+          </Text>
+        </Tap>
       );
     }
     if (item.kind === 'more') {
@@ -304,7 +364,6 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
           onClear={() => setTopicId(undefined)}
         />
       )}
-      {results && nothingStored && downloads}
       {results && rows.length === 0 && !nothingStored && (
         <Text style={[styles.empty, { color: colors.textSecondary }]}>{t('search.nothing')}</Text>
       )}
@@ -386,6 +445,16 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
           keyExtractor={(row) => row.key}
           renderItem={renderRow}
           ListHeaderComponent={header}
+          ListFooterComponent={
+            nothingStored && terms.length > 0 ? (
+              <>
+                <Text style={[styles.needTexts, { color: colors.textSecondary }]}>
+                  {t('search.needTexts')}
+                </Text>
+                {downloads}
+              </>
+            ) : null
+          }
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           initialNumToRender={12}
@@ -400,9 +469,11 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
-            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-              {t('search.topics')}
-            </Text>
+            <View style={styles.sectionRow}>
+              <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+                {t('search.topics')}
+              </Text>
+            </View>
           }
           renderItem={({ item }) => (
             <Tap
@@ -540,7 +611,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     height: 46,
   },
-  input: { flex: 1, fontSize: 17, paddingVertical: 0 },
+  // No browser focus frame on the web build; the field's own fill shows it.
+  input: { flex: 1, fontSize: 17, paddingVertical: 0, outlineWidth: 0 },
   scopes: {
     flexDirection: 'row',
     columnGap: spacing.sm,
@@ -556,13 +628,33 @@ const styles = StyleSheet.create({
   },
   scopeText: { fontSize: 15 },
   content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xxl },
-  sectionTitle: {
-    fontSize: 15,
-    lineHeight: 21,
-    fontWeight: '600',
+  sectionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: spacing.sm,
     marginTop: spacing.md,
     marginBottom: spacing.sm,
   },
+  sectionTitle: { fontSize: 15, lineHeight: 21, fontWeight: '600' },
+  surahRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: spacing.md,
+    minHeight: 60,
+    marginHorizontal: -spacing.sm,
+    paddingHorizontal: spacing.sm,
+  },
+  surahNumber: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabular: { fontVariant: ['tabular-nums'] },
+  surahText: { flex: 1 },
+  surahArabic: { fontFamily: ARABIC_FONT, fontSize: 22, lineHeight: 40 },
+  needTexts: { fontSize: 17, lineHeight: 24, marginTop: spacing.lg },
   more: { fontSize: 15, lineHeight: 21, paddingVertical: spacing.sm, textAlign: 'center' },
   empty: { fontSize: 17, lineHeight: 26, textAlign: 'center', marginTop: spacing.xl },
   result: {

@@ -469,6 +469,9 @@ export const ru: LanguagePack = {
     'search.scope.quran': 'Коран',
     'search.scope.hadith': 'Хадисы',
     'search.quran': 'Коран',
+    'search.surahs': 'Суры',
+    'search.needTexts':
+      'Слова в аятах и хадисах ищутся после загрузки текстов.',
     'search.topics': 'Темы',
     'search.topicBooks': 'Книги хадисов на эту тему',
     'search.refine': 'Показаны первые результаты — уточните запрос',

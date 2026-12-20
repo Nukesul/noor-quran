@@ -474,6 +474,9 @@ export const ky: LanguagePack = {
     'search.scope.quran': 'Куран',
     'search.scope.hadith': 'Хадистер',
     'search.quran': 'Куран',
+    'search.surahs': 'Сүрөлөр',
+    'search.needTexts':
+      'Аяттардан жана хадистерден сөз издөө үчүн тексттерди жүктөп алыңыз.',
     'search.topics': 'Темалар',
     'search.topicBooks': 'Бул темадагы хадис китептери',
     'search.refine': 'Алгачкы жыйынтыктар — суроону тактаңыз',

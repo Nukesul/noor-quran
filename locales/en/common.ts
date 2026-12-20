@@ -463,6 +463,8 @@ export const en: LanguagePack = {
     'search.scope.quran': 'Quran',
     'search.scope.hadith': 'Hadith',
     'search.quran': 'Quran',
+    'search.surahs': 'Surahs',
+    'search.needTexts': 'Words in the ayahs and hadith are found once the texts are downloaded.',
     'search.topics': 'Topics',
     'search.topicBooks': 'Hadith books on this topic',
     'search.refine': 'Showing the first results — refine the search',

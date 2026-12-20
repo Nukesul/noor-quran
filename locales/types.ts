@@ -481,6 +481,8 @@ export interface AppStrings {
   'search.scope.quran': string;
   'search.scope.hadith': string;
   'search.quran': string;
+  'search.surahs': string;
+  'search.needTexts': string;
   'search.topics': string;
   'search.topicBooks': string;
   'search.refine': string;
