@@ -506,6 +506,11 @@ export interface AppStrings {
   'hadith.hideArabic': string;
   'hadith.showChain': string;
   'hadith.hideChain': string;
+  'adhkar.meaning': string;
+  'adhkar.arabic': string;
+  'adhkar.howToSay': string;
+  'adhkar.stop': string;
+  'adhkar.listenFailed': string;
   'adhkar.title': string;
   'adhkar.more': string;
   'adhkar.restart': string;

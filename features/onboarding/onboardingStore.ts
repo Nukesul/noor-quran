@@ -48,3 +48,13 @@ export function finishOnboarding() {
 export function saveReadingAnswer(answer: 'beginner' | 'slow' | 'reader') {
   void AsyncStorage.setItem(WELCOME_KEY, answer).catch(() => undefined);
 }
+
+/** What the person said about reading Arabic at the start, if anything. */
+export async function loadReadingAnswer(): Promise<'beginner' | 'slow' | 'reader' | null> {
+  try {
+    const value = await AsyncStorage.getItem(WELCOME_KEY);
+    return value === 'beginner' || value === 'slow' || value === 'reader' ? value : null;
+  } catch {
+    return null;
+  }
+}
