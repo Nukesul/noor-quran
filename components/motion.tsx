@@ -32,6 +32,16 @@ import {
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
+/**
+ * When a gesture (a swipe back, a finger on the ring) last took the finger
+ * over. A press that began before it is no press: lifting the finger after a
+ * swipe must not also tap the row the swipe started on.
+ */
+let takenOverAt = 0;
+export function noteTakeover(): void {
+  takenOverAt = Date.now();
+}
+
 /** The touch light's drawn size; it is scaled to reach the far corner. */
 const SPOT = 100;
 
@@ -139,6 +149,7 @@ export function Tap({
   const spotY = useRef(new Animated.Value(0)).current;
   const reachScale = useRef(new Animated.Value(1)).current;
   const box = useRef({ w: 0, h: 0 });
+  const pressedAt = useRef(0);
 
   const onLayout = (event: LayoutChangeEvent) => {
     box.current = { w: event.nativeEvent.layout.width, h: event.nativeEvent.layout.height };
@@ -146,6 +157,8 @@ export function Tap({
   };
 
   const pressIn = (event: GestureResponderEvent) => {
+    // A mouse (web) has no touch start: count the press from here, a little early.
+    if (Date.now() - pressedAt.current > 2000) pressedAt.current = Date.now() - 100;
     onPressIn?.(event);
     if (typeof style === 'function') setPressed(true);
     if (reduce) return;
@@ -206,12 +219,18 @@ export function Tap({
     <AnimatedPressable
       {...rest}
       onLayout={onLayout}
+      // The finger's arrival, before any press delay: what a takeover is measured against.
+      onTouchStart={(event) => {
+        pressedAt.current = Date.now();
+        rest.onTouchStart?.(event);
+      }}
       onPressIn={pressIn}
       onPressOut={pressOut}
       // A finger that starts a scroll is not a press: a short wait keeps rows
       // from sinking and lighting up under every swipe.
       unstable_pressDelay={rest.unstable_pressDelay ?? 60}
       onPress={(event: GestureResponderEvent) => {
+        if (takenOverAt >= pressedAt.current) return;
         if (haptic) tick(haptic);
         onPress?.(event);
       }}
@@ -389,8 +408,14 @@ export function Scene({
   back,
   children,
   veil,
+  dir = 0,
+  still = false,
 }: {
   id: string;
+  /** Switching tabs: comes in from the side of the tab tapped (1 = from the right). */
+  dir?: number;
+  /** Already shown (a swipe back revealed it): no entrance at all. */
+  still?: boolean;
   /** Returning to this screen: a shorter, quieter arrival. */
   back?: boolean;
   children: ReactNode;
@@ -402,17 +427,19 @@ export function Scene({
   // While the screen moves, Android keeps it as one picture on the GPU and
   // only slides and fades that picture, instead of redrawing every star,
   // line of text and path of the sky on every frame.
-  const [moving, setMoving] = useState(!reduce);
+  const [moving, setMoving] = useState(!reduce && !still);
   useEffect(() => {
-    if (reduce) {
+    if (reduce || still) {
       value.setValue(1);
+      setMoving(false);
       return;
     }
     value.setValue(0);
     setMoving(true);
     const run = Animated.timing(value, {
       toValue: 1,
-      duration: back ? 280 : 420,
+      // Fast: the screen is there almost before the finger lifts.
+      duration: dir ? 240 : back ? 240 : 320,
       easing: EASE_OUT,
       useNativeDriver: NATIVE,
     });
@@ -430,15 +457,21 @@ export function Scene({
             opacity: value.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0.9, 1] }),
             transform: [
               {
+                translateX: value.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [dir * 42, 0],
+                }),
+              },
+              {
                 translateY: value.interpolate({
                   inputRange: [0, 1],
-                  outputRange: [back ? -10 : 36, 0],
+                  outputRange: [dir ? 0 : back ? -10 : 36, 0],
                 }),
               },
               {
                 scale: value.interpolate({
                   inputRange: [0, 1],
-                  outputRange: [back ? 1.02 : 0.96, 1],
+                  outputRange: [dir ? 1 : back ? 1.02 : 0.96, 1],
                 }),
               },
             ],
@@ -447,7 +480,7 @@ export function Scene({
       >
         {children}
       </Animated.View>
-      {!reduce && (
+      {!reduce && !still && (
         <Animated.View
           pointerEvents="none"
           style={[

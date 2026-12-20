@@ -4,7 +4,6 @@ import {
   ActivityIndicator,
   Linking,
   Platform,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -12,6 +11,8 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+// Gesture Handler's scroll view: it yields to a finger running round the ring.
+import { ScrollView } from 'react-native-gesture-handler';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Rise, Tap, tick } from '../../components/motion';
@@ -186,6 +187,10 @@ export function PrayerScreen({
                 title: t(`prayer.${next.name}`),
                 time: clock(next.at),
                 line: countdown(now, next.at, t),
+              }}
+              scrub={{
+                name: (part) => t(`prayer.${part}`),
+                until: (at) => countdown(now, at, t),
               }}
             />
             {forbidden.length > 0 && (

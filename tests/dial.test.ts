@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { dialWindows, spreadLabels } from '../services/prayer/dial.ts';
+import { dialWindows, hourAtPoint, partOfDay, spreadLabels } from '../services/prayer/dial.ts';
 
 const times = { fajr: 5.28, sunrise: 6.82, dhuhr: 11.68, asr: 14.85, maghrib: 16.5, isha: 17.97 };
 
@@ -40,4 +40,20 @@ test('labels already apart are unchanged', () => {
     spreadLabels([6.05, 13.27, 15.68, 17.24, 23.63], 1.5),
     [6.05, 13.27, 15.68, 17.24, 23.63],
   );
+});
+
+test('hourAtPoint: noon at the top, midnight at the bottom, 6 on the left', () => {
+  assert.equal(Math.round(hourAtPoint(0, -100)), 12);
+  assert.equal(Math.round(hourAtPoint(0, 100)) % 24, 0);
+  assert.equal(Math.round(hourAtPoint(-100, 0)), 6);
+  assert.equal(Math.round(hourAtPoint(100, 0)), 18);
+});
+
+test('partOfDay: the last time begun, Isha across midnight', () => {
+  const hours = { fajr: 5.3, sunrise: 6.8, dhuhr: 11.7, asr: 14.85, maghrib: 16.5, isha: 18 };
+  assert.equal(partOfDay(hours, 2), 'isha');
+  assert.equal(partOfDay(hours, 5.5), 'fajr');
+  assert.equal(partOfDay(hours, 9), 'sunrise');
+  assert.equal(partOfDay(hours, 15), 'asr');
+  assert.equal(partOfDay(hours, 23), 'isha');
 });

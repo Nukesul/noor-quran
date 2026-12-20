@@ -1,6 +1,12 @@
 import Feather from '@expo/vector-icons/Feather';
-import { createContext, useContext, useEffect, useRef } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import Reanimated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 
 import { useTranslation, type TranslationKey } from '../locales';
@@ -42,10 +48,12 @@ export function TabBar({
   const { t } = useTranslation();
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const [width, setWidth] = useState(0);
 
   return (
     <View
       accessibilityRole="tablist"
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       style={[
         styles.bar,
         {
@@ -54,6 +62,7 @@ export function TabBar({
         },
       ]}
     >
+      {width > 0 && <Drop index={TABS.indexOf(tab)} width={width} color={colors.accentSoft} />}
       {TABS.map((item) => {
         const active = item === tab;
         const color = active ? colors.accent : colors.textSecondary;
@@ -87,6 +96,68 @@ export function TabBar({
         );
       })}
     </View>
+  );
+}
+
+const DROP_W = 60;
+const DROP_H = 32;
+
+/**
+ * The light behind the chosen icon flows to the next tab like a drop of
+ * liquid: its leading edge leaps ahead, the trailing one follows, so it
+ * stretches on the way and gathers itself again where it lands.
+ */
+function Drop({ index, width, color }: { index: number; width: number; color: string }) {
+  const reduce = useReduceMotion();
+  const slot = width / TABS.length;
+  const leftAt = (i: number) => i * slot + (slot - DROP_W) / 2;
+  const left = useSharedValue(leftAt(index));
+  const right = useSharedValue(leftAt(index) + DROP_W);
+  const last = useRef(index);
+
+  useEffect(() => {
+    const toLeft = leftAt(index);
+    const toRight = toLeft + DROP_W;
+    if (reduce) {
+      left.value = toLeft;
+      right.value = toRight;
+      return;
+    }
+    const forward = index > last.current;
+    last.current = index;
+    const lead = { damping: 18, stiffness: 520, mass: 0.6 };
+    const trail = { damping: 20, stiffness: 190, mass: 0.7 };
+    left.value = withSpring(toLeft, forward ? trail : lead);
+    right.value = withSpring(toRight, forward ? lead : trail);
+  }, [index, width]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return <DropShape left={left} right={right} color={color} />;
+}
+
+function DropShape({
+  left,
+  right,
+  color,
+}: {
+  left: SharedValue<number>;
+  right: SharedValue<number>;
+  color: string;
+}) {
+  const style = useAnimatedStyle(() => {
+    const w = Math.max(DROP_H, right.value - left.value);
+    // Thinner while stretched, like a drop pulled long.
+    const squeeze = Math.min(1, DROP_W / w);
+    return {
+      left: left.value,
+      width: w,
+      transform: [{ scaleY: 0.7 + 0.3 * squeeze }],
+    };
+  });
+  return (
+    <Reanimated.View
+      pointerEvents="none"
+      style={[styles.drop, { backgroundColor: color }, style]}
+    />
   );
 }
 
@@ -158,6 +229,8 @@ function BeadsIcon({ color }: { color: string }) {
 }
 
 const styles = StyleSheet.create({
+  // Behind the icon: the bar's top padding (8) plus the icon's place in its cell.
+  drop: { position: 'absolute', top: 7, height: DROP_H, borderRadius: DROP_H / 2 },
   bar: {
     flexDirection: 'row',
     paddingTop: 8,

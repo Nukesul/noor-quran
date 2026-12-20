@@ -1,5 +1,6 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Animated, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Reanimated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, {
   Circle,
   ClipPath,
@@ -106,10 +107,13 @@ export function SkyBackdrop({
   sceneY,
   ground,
   body = true,
+  scrollY,
 }: {
   sceneY: number;
   ground: string;
   body?: boolean;
+  /** The screen's scroll: far things move slower than near ones (depth). */
+  scrollY?: SharedValue<number>;
 }) {
   const { sky, now } = useSkyNow();
   const c = SKY[sky.phase];
@@ -154,65 +158,109 @@ export function SkyBackdrop({
 
       {stars &&
         STAR_SETS.map((set, index) => (
+          <Depth key={index} scrollY={scrollY} lag={STAR_LAG[index]}>
+            <Animated.View
+              // Drawn once into a GPU layer; the twinkle only fades the layer.
+              renderToHardwareTextureAndroid
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  opacity: twinkle[index].interpolate({
+                    inputRange: [0, 1],
+                    outputRange: sky.phase === 'night' ? [0.45, 1] : [0.2, 0.5],
+                  }),
+                },
+              ]}
+            >
+              <Svg width={w} height={sceneY}>
+                {set.map((s, i) => (
+                  <Circle
+                    key={i}
+                    cx={s.x * w}
+                    cy={s.y * (sceneY - 10)}
+                    r={s.r}
+                    fill="#FFF6E0"
+                    opacity={s.o}
+                  />
+                ))}
+              </Svg>
+            </Animated.View>
+          </Depth>
+        ))}
+
+      <Depth scrollY={scrollY} lag={0.45}>
+        {body && (
           <Animated.View
-            key={index}
-            // Drawn once into a GPU layer; the twinkle only fades the layer.
             renderToHardwareTextureAndroid
             style={[
-              StyleSheet.absoluteFill,
+              styles.glow,
               {
-                opacity: twinkle[index].interpolate({
-                  inputRange: [0, 1],
-                  outputRange: sky.phase === 'night' ? [0.45, 1] : [0.2, 0.5],
-                }),
+                left: bx - 90,
+                top: by - 90,
+                opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }),
+                transform: [
+                  { scale: glow.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1.08] }) },
+                ],
               },
             ]}
           >
-            <Svg width={w} height={sceneY}>
-              {set.map((s, i) => (
-                <Circle
-                  key={i}
-                  cx={s.x * w}
-                  cy={s.y * (sceneY - 10)}
-                  r={s.r}
-                  fill="#FFF6E0"
-                  opacity={s.o}
-                />
-              ))}
+            <Svg width={180} height={180}>
+              <Defs>
+                <RadialGradient
+                  id={id('glow')}
+                  cx={90}
+                  cy={90}
+                  r={90}
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <Stop
+                    offset="0"
+                    stopColor={night ? '#FFE7A8' : '#FFF1B8'}
+                    stopOpacity={night ? 0.42 : 0.75}
+                  />
+                  <Stop offset="1" stopColor={night ? '#FFE7A8' : '#FFF1B8'} stopOpacity={0} />
+                </RadialGradient>
+              </Defs>
+              <Circle cx={90} cy={90} r={90} fill={`url(#${id('glow')})`} />
             </Svg>
           </Animated.View>
-        ))}
-
-      {body && (
-        <Animated.View
-          renderToHardwareTextureAndroid
-          style={[
-            styles.glow,
-            {
-              left: bx - 90,
-              top: by - 90,
-              opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }),
-              transform: [
-                { scale: glow.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1.08] }) },
-              ],
-            },
-          ]}
-        >
-          <Svg width={180} height={180}>
+        )}
+        {body && (
+          <Svg width={w} height={H} style={StyleSheet.absoluteFill}>
             <Defs>
-              <RadialGradient id={id('glow')} cx={90} cy={90} r={90} gradientUnits="userSpaceOnUse">
-                <Stop
-                  offset="0"
-                  stopColor={night ? '#FFE7A8' : '#FFF1B8'}
-                  stopOpacity={night ? 0.42 : 0.75}
-                />
-                <Stop offset="1" stopColor={night ? '#FFE7A8' : '#FFF1B8'} stopOpacity={0} />
+              <RadialGradient
+                id={id('moonLight')}
+                cx={bx - 5}
+                cy={by - 5}
+                r={R * 1.4}
+                fx={bx - 5}
+                fy={by - 5}
+                gradientUnits="userSpaceOnUse"
+              >
+                <Stop offset="0" stopColor="#FFFBEA" />
+                <Stop offset="1" stopColor="#F1E3BD" />
               </RadialGradient>
+              <ClipPath id={id('lit')}>
+                <Path d={litPath(bx, by, R, moon)} />
+              </ClipPath>
             </Defs>
-            <Circle cx={90} cy={90} r={90} fill={`url(#${id('glow')})`} />
+            {night ? (
+              <G>
+                {/* The dark side, faintly: earthshine. */}
+                <Circle cx={bx} cy={by} r={R} fill="#FFFFFF" opacity={0.08} />
+                <G clipPath={`url(#${id('lit')})`}>
+                  <Circle cx={bx} cy={by} r={R} fill={`url(#${id('moonLight')})`} />
+                  <Circle cx={bx - 5} cy={by - 4} r={4} fill="#B3A98E" opacity={0.25} />
+                  <Circle cx={bx + 6} cy={by + 3} r={3} fill="#B3A98E" opacity={0.22} />
+                  <Circle cx={bx - 1} cy={by + 8} r={2.4} fill="#B3A98E" opacity={0.2} />
+                </G>
+              </G>
+            ) : (
+              <Circle cx={bx} cy={by} r={20} fill="#FFF4C7" />
+            )}
           </Svg>
-        </Animated.View>
-      )}
+        )}
+      </Depth>
 
       <Svg width={w} height={H} style={StyleSheet.absoluteFill}>
         <Defs>
@@ -227,38 +275,7 @@ export function SkyBackdrop({
             <Stop offset="0" stopColor={c.near} />
             <Stop offset="0.75" stopColor={ground} />
           </LinearGradient>
-          <RadialGradient
-            id={id('moonLight')}
-            cx={bx - 5}
-            cy={by - 5}
-            r={R * 1.4}
-            fx={bx - 5}
-            fy={by - 5}
-            gradientUnits="userSpaceOnUse"
-          >
-            <Stop offset="0" stopColor="#FFFBEA" />
-            <Stop offset="1" stopColor="#F1E3BD" />
-          </RadialGradient>
-          <ClipPath id={id('lit')}>
-            <Path d={litPath(bx, by, R, moon)} />
-          </ClipPath>
         </Defs>
-
-        {body &&
-          (night ? (
-            <G>
-              {/* The dark side, faintly: earthshine. */}
-              <Circle cx={bx} cy={by} r={R} fill="#FFFFFF" opacity={0.08} />
-              <G clipPath={`url(#${id('lit')})`}>
-                <Circle cx={bx} cy={by} r={R} fill={`url(#${id('moonLight')})`} />
-                <Circle cx={bx - 5} cy={by - 4} r={4} fill="#B3A98E" opacity={0.25} />
-                <Circle cx={bx + 6} cy={by + 3} r={3} fill="#B3A98E" opacity={0.22} />
-                <Circle cx={bx - 1} cy={by + 8} r={2.4} fill="#B3A98E" opacity={0.2} />
-              </G>
-            </G>
-          ) : (
-            <Circle cx={bx} cy={by} r={20} fill="#FFF4C7" />
-          ))}
 
         <Path d={far} fill={c.far} opacity={0.8} />
         <Mosque x={w - 120 * ms - 22} y={sceneY + 32 - 92 * ms} scale={ms} color={c.mosque} />
@@ -266,6 +283,32 @@ export function SkyBackdrop({
         <Rect x={0} y={H - 2} width={w} height={2} fill={ground} />
       </Svg>
     </View>
+  );
+}
+
+/** How much each star layer lags behind the scroll: the farther, the more. */
+const STAR_LAG = [0.62, 0.5, 0.38];
+
+/**
+ * A layer of the sky that scrolls slower than the page, by `lag` (0 = with
+ * the page, 1 = stays put), so the sky has depth. Runs on the UI thread.
+ */
+function Depth({
+  scrollY,
+  lag,
+  children,
+}: {
+  scrollY?: SharedValue<number>;
+  lag: number;
+  children: ReactNode;
+}) {
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateY: scrollY ? Math.max(0, scrollY.value) * lag : 0 }],
+  }));
+  return (
+    <Reanimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, style]}>
+      {children}
+    </Reanimated.View>
   );
 }
 

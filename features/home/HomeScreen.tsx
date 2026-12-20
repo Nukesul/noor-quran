@@ -1,6 +1,13 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Reanimated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+} from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Rise, Tap } from '../../components/motion';
@@ -69,16 +76,32 @@ export function HomeScreen({
   const actions: DayActions = { ...planActions, continueReading: onContinueReading };
   const sceneY = timesBottom + 28;
 
+  // The scroll, on the UI thread: the sky's layers and the big name follow it.
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    scrollY.value = event.contentOffset.y;
+  });
+  // The big name drifts up slower than the page and fades, as if far away.
+  const heroStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY.value, [0, 220], [1, 0], Extrapolation.CLAMP),
+    transform: [
+      { translateY: interpolate(scrollY.value, [0, 220], [0, 36], Extrapolation.CLAMP) },
+      { scale: interpolate(scrollY.value, [0, 220], [1, 0.94], Extrapolation.CLAMP) },
+    ],
+  }));
+
   return (
     <SafeAreaView
       edges={edges.filter((edge) => edge !== 'top')}
       style={[styles.container, { backgroundColor: colors.background }]}
     >
-      <ScrollView
+      <Reanimated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
         showsVerticalScrollIndicator={false}
       >
-        <SkyBackdrop sceneY={sceneY} ground={colors.background} />
+        <SkyBackdrop sceneY={sceneY} ground={colors.background} scrollY={scrollY} />
 
         <View style={styles.top}>
           <Text style={[styles.brand, ON_SKY]}>Noor</Text>
@@ -89,7 +112,9 @@ export function HomeScreen({
         </View>
 
         <View style={styles.heroGap} />
-        <SkyHero onOpen={onOpenPrayer} />
+        <Reanimated.View style={heroStyle}>
+          <SkyHero onOpen={onOpenPrayer} />
+        </Reanimated.View>
         <View style={styles.timesGap} />
         <SkyTimes onOpen={onOpenPrayer} onLayoutBottom={setTimesBottom} />
 
@@ -123,7 +148,7 @@ export function HomeScreen({
             <NavRow icon="compass" title={t('guide.title')} onPress={onOpenPrayerGuide} />
           </Rise>
         </View>
-      </ScrollView>
+      </Reanimated.ScrollView>
     </SafeAreaView>
   );
 }

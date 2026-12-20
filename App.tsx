@@ -5,9 +5,11 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Scene } from './components/motion';
+import { SwipeBack } from './components/SwipeBack';
 import { TabBar, TabRootContext } from './components/TabBar';
 import type { HadithCollection } from './constants/hadithCollections';
 import { BookmarksScreen } from './features/bookmarks/BookmarksScreen';
@@ -89,10 +91,18 @@ function AppContent() {
   const hifzDue = Object.values(hifz.progress).some((entry) => isDue(entry, today));
 
   /** Each move gets its own id, so the arriving screen plays its entrance; and whether it was a step back. */
-  const [move, setMove] = useState({ id: 0, back: false });
+  const [move, setMove] = useState({ id: 0, back: false, dir: 0, still: false });
+  /** The tab shown under a screen being swiped away. */
+  const [peek, setPeek] = useState<Tab | null>(null);
 
-  const go = useCallback((next: Screen, back = false) => {
-    setMove((current) => ({ id: current.id + 1, back }));
+  const go = useCallback((next: Screen, back = false, opts?: { dir?: number; still?: boolean }) => {
+    setMove((current) => ({
+      id: current.id + 1,
+      back,
+      dir: opts?.dir ?? 0,
+      still: opts?.still ?? false,
+    }));
+    setPeek(null);
     setScreen(next);
     if (next.name === 'tab') {
       setTab(next.tab);
@@ -100,7 +110,14 @@ function AppContent() {
     }
   }, []);
 
-  const goTab = useCallback((next: Tab) => go({ name: 'tab', tab: next }), [go]);
+  // Tabs slide in from the side of the one tapped.
+  const goTab = useCallback(
+    (next: Tab) => {
+      const dir = Math.sign(TABS.indexOf(next) - TABS.indexOf(tab));
+      go({ name: 'tab', tab: next }, false, { dir });
+    },
+    [go, tab],
+  );
   const tabScreen: Screen = { name: 'tab', tab };
   const onboarding = useOnboardingVisible();
   noteScreen(screen.name === 'tab' ? `tab:${tab}` : screen.name);
@@ -173,6 +190,16 @@ function AppContent() {
     go(next, true);
     return true;
   }, [screen, go]);
+
+  // A swipe back has already shown the screen beneath: arrive without an entrance.
+  const swipeTarget = backFrom(screen);
+  const swipeStart = useCallback(() => {
+    if (swipeTarget?.name === 'tab') setPeek(swipeTarget.tab);
+  }, [swipeTarget]);
+  const swipeCancel = useCallback(() => setPeek(null), []);
+  const swipeBack = useCallback(() => {
+    if (swipeTarget) go(swipeTarget, true, { still: true });
+  }, [swipeTarget, go]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', goBack);
@@ -262,12 +289,17 @@ function AppContent() {
                       {TABS.filter((item) => visited.has(item)).map((item) => (
                         <View
                           key={item}
-                          style={[styles.fill, !(onTab && tab === item) && styles.hidden]}
+                          style={[
+                            styles.fill,
+                            !(onTab && tab === item) && peek !== item && styles.hidden,
+                          ]}
                         >
                           {/* A tab arrives softly; coming back to it, a little quicker. */}
                           <Scene
                             id={onTab && tab === item ? `${item}:${move.id}` : item}
                             back={move.back}
+                            dir={move.dir}
+                            still={move.still}
                             veil={colors.background}
                           >
                             {roots[item]()}
@@ -277,13 +309,23 @@ function AppContent() {
                     </TabRootContext.Provider>
 
                     {!onTab && (
-                      <Scene
-                        id={`${screen.name}:${move.id}`}
-                        back={move.back}
-                        veil={colors.background}
+                      <SwipeBack
+                        key={move.id}
+                        // Screens with sideways gestures of their own keep them.
+                        enabled={!!swipeTarget && !NO_SWIPE_BACK.has(screen.name)}
+                        onStart={swipeStart}
+                        onCancel={swipeCancel}
+                        onBack={swipeBack}
                       >
-                        {renderPushed()}
-                      </Scene>
+                        <Scene
+                          id={`${screen.name}:${move.id}`}
+                          back={move.back}
+                          still={move.still}
+                          veil={colors.background}
+                        >
+                          {renderPushed()}
+                        </Scene>
+                      </SwipeBack>
                     )}
 
                     {onTab && <TabBar tab={tab} onChange={goTab} dots={{ hifz: hifzDue }} />}
@@ -504,15 +546,20 @@ export default function App() {
   if (!fontsLoaded && !fontError && !waited) return null;
 
   return (
-    <SafeAreaProvider>
-      <CrashBoundary>
-        <ThemeProvider>
-          <AppContent />
-        </ThemeProvider>
-      </CrashBoundary>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={styles.fill}>
+      <SafeAreaProvider>
+        <CrashBoundary>
+          <ThemeProvider>
+            <AppContent />
+          </ThemeProvider>
+        </CrashBoundary>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
+
+/** Pushed screens whose own sideways swipes would fight a swipe back. */
+const NO_SWIPE_BACK = new Set<Screen['name']>(['reader', 'hifz']);
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
