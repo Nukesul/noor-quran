@@ -110,3 +110,28 @@ export function centeredArabic(
     ],
   } satisfies TextStyle;
 }
+
+/**
+ * The type scale: six sizes, two weights. Every screen takes its text from
+ * here, so sizes cannot drift apart again (there were 32 of them).
+ *
+ * Serif only for what names a screen or a thing — the prayer on the sky, a
+ * surah, a screen's title. Everything else is the system face.
+ */
+export const type = {
+  /** The one big thing on the sky: the next prayer on Home. */
+  hero: { fontFamily: SERIF_FONT, fontSize: 64, lineHeight: 72 },
+  /** A screen's title; the prayer in the middle of the ring. */
+  title: { fontFamily: SERIF_FONT, fontSize: 32, lineHeight: 38 },
+  /** A block: the task of now, a group. */
+  heading: { fontSize: 20, lineHeight: 26, fontWeight: '600' },
+  /** Reading text, rows, times. */
+  body: { fontSize: 17, lineHeight: 24 },
+  /** Under a row or a block: one short line. */
+  small: { fontSize: 15, lineHeight: 20 },
+  /** Tab labels and the marks around the ring — nothing else is this small. */
+  caption: { fontSize: 13, lineHeight: 16, fontWeight: '600' },
+} satisfies Record<string, TextStyle>;
+
+/** Times in a column: every digit the same width, so the column never jumps. */
+export const tabular = { fontVariant: ['tabular-nums'] } satisfies TextStyle;

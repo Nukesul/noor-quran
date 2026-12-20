@@ -1,8 +1,9 @@
 import Feather from '@expo/vector-icons/Feather';
 import { memo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { iconSize, pressedOpacity, screenPadding, spacing, touchTarget, useColors } from '../theme';
+import { screenPadding, spacing, touchTarget, useColors } from '../theme';
+import { Tap } from './motion';
 
 interface BackButtonProps {
   onPress: () => void;
@@ -29,14 +30,17 @@ function BackButtonComponent({ onPress, accessibilityLabel }: BackButtonProps) {
   const colors = useColors();
   return (
     <View style={styles.bar}>
-      <Pressable
+      <Tap
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
-        style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+        glow={colors.accentSoft}
+        sink={0.88}
+        radius={touchTarget / 2}
+        style={styles.button}
       >
-        <Feather name="chevron-left" size={iconSize.navigation} color={colors.textSecondary} />
-      </Pressable>
+        <Feather name="chevron-left" size={28} color={colors.textPrimary} />
+      </Tap>
     </View>
   );
 }
@@ -54,8 +58,5 @@ const styles = StyleSheet.create({
     height: touchTarget,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  pressed: {
-    opacity: pressedOpacity,
   },
 });

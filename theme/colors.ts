@@ -8,27 +8,27 @@
  * they ask for `colors.background` and get the right one.
  */
 
-/** Light palette — warm, soft, low glare. */
+/** Light palette — the sky's own light: blue-white page, deep navy ink, one green. */
 const lightColors = {
   /** Page background — warm, soft, low glare. */
-  background: '#F8F7F3',
+  background: '#F3F6FA',
   /** Fill of cards and quiet controls: one step off the page, never a contrast. */
-  surface: '#F0EEE7',
+  surface: '#E6ECF4',
   /** Text and icons on the accent. */
-  onAccent: '#FBFAF6',
+  onAccent: '#FFFFFF',
 
   /** Quran text and surah name. The only full-contrast ink in the app. */
-  textPrimary: '#1C1C1C',
+  textPrimary: '#162041',
   /** Translation, labels, metadata. */
-  textSecondary: '#6F6F6A',
+  textSecondary: '#535C7A',
 
   /** Hairline separators. Used sparingly. */
-  divider: '#E8E6DF',
+  divider: '#DCE3EE',
 
   /** Accent green — small marks only: verse numbers, icons, thin rules. */
-  accent: '#5B8062',
+  accent: '#1E7A52',
   /** Soft green — the verse-number badge fill. Never a full-width surface. */
-  accentSoft: '#EAF1EB',
+  accentSoft: '#DDEFE5',
 
   /**
    * Selected verse background.
@@ -36,43 +36,50 @@ const lightColors = {
    * block would pull attention away from the Quran text. This reads as the
    * page slightly deepening under the verse, not as a UI selection chip.
    */
-  verseSelected: '#F1EEE5',
+  verseSelected: '#E8EEF6',
 
   /** The ayah being recited. A whisper of the accent, quieter than selection. */
-  recitingTint: '#F2F5F0',
+  recitingTint: '#EAF3EE',
 
   /** Shadow colour for floating panels (ReadingControls). */
-  shadow: '#1C1C1C',
+  shadow: '#162041',
+  /** "Now": the prayer whose time it is, the task of this moment. Dark gold on a light page. */
+  highlight: '#9A5A00',
+  /** The times no prayer is made. */
+  danger: '#C2412F',
 } as const;
 
-/** Dark palette — deep, calm, easy on the eyes in low light. */
+/** Dark palette — the night sky: warm indigo, warm white ink, the moon's gold for "now". */
 const darkColors = {
   /** Page background — deep warm charcoal, not pure black. */
-  background: '#16140F',
+  background: '#12112F',
   /** Fill of cards and quiet controls: one step off the page, never a contrast. */
-  surface: '#1F1C16',
+  surface: '#1D1C46',
   /** Text and icons on the accent. */
-  onAccent: '#16140F',
+  onAccent: '#0B1A14',
 
   /** Quran text — warm off-white, not pure white (pure white burns at night). */
-  textPrimary: '#E8E4D9',
+  textPrimary: '#F6F1E7',
   /** Translation, labels, metadata — muted warm grey. */
-  textSecondary: '#8E887C',
+  textSecondary: '#BDB8D6',
 
   /** Hairline separators — subtle, barely visible. */
-  divider: '#2A2720',
+  divider: '#2A2858',
 
   /** Accent green — slightly brighter to read against the dark surface. */
-  accent: '#7BAF84',
+  accent: '#5ED6A0',
   /** Soft green — the verse-number badge fill, darker for night reading. */
-  accentSoft: '#1E2D22',
+  accentSoft: '#1E3A44',
 
   /** Selected verse — a warm dark tone, the page deepening further. */
-  verseSelected: '#211E17',
-  recitingTint: '#1B211B',
+  verseSelected: '#1D1C46',
+  recitingTint: '#182A3A',
 
   /** Shadow colour — darker and more opaque for dark mode depth. */
   shadow: '#000000',
+  /** "Now" at night: the moon's gold. */
+  highlight: '#F3C46A',
+  danger: '#FF8F80',
 } as const;
 
 export interface Colors {
@@ -98,6 +105,10 @@ export interface Colors {
   recitingTint: string;
   /** Shadow colour for floating panels. */
   shadow: string;
+  /** "Now": the current prayer and the task of this moment. */
+  highlight: string;
+  /** The times no prayer is made; errors. */
+  danger: string;
 }
 
 /**
@@ -119,26 +130,30 @@ const sepiaColors: Colors = {
   verseSelected: '#EBDFC3',
   recitingTint: '#EEE7CF',
   shadow: '#33291D',
+  highlight: '#8A5A14',
+  danger: '#B4442E',
 };
 
 /**
- * Night — for reading in the dark. True black (pixels off on OLED, no glow
- * around the phone), text dimmed so nothing glares, accent quieter still.
+ * Night — for reading in the dark: the night sky's indigo taken almost to
+ * black, warm dimmed ink so nothing glares, accent quieter still.
  */
 const nightColors: Colors = {
-  background: '#000000',
+  background: '#0C0B24',
   /** Fill of cards and quiet controls: one step off the page, never a contrast. */
-  surface: '#0E0D0B',
+  surface: '#15143A',
   /** Text and icons on the accent. */
-  onAccent: '#000000',
-  textPrimary: '#CBC4B4',
-  textSecondary: '#7B7568',
-  divider: '#1D1B17',
-  accent: '#6A9871',
-  accentSoft: '#13201A',
-  verseSelected: '#121110',
-  recitingTint: '#0E1510',
+  onAccent: '#0C0B24',
+  textPrimary: '#E4DED2',
+  textSecondary: '#9A96B8',
+  divider: '#1E1D45',
+  accent: '#6FCF9F',
+  accentSoft: '#163029',
+  verseSelected: '#15143A',
+  recitingTint: '#122220',
   shadow: '#000000',
+  highlight: '#D9AE5A',
+  danger: '#E8857A',
 };
 
 export { lightColors, darkColors, sepiaColors, nightColors };

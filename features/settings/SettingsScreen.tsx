@@ -55,9 +55,10 @@ const TRANSLATION_LABEL_KEY: Readonly<Record<string, TranslationKey>> = {
   ky: 'settings.translationKyrgyz',
 };
 
-const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'sepia', 'dark', 'night'];
+const THEME_MODES: readonly ThemeMode[] = ['sky', 'light', 'dark', 'system', 'sepia', 'night'];
 
 const THEME_LABEL_KEY: Record<ThemeMode, TranslationKey> = {
+  sky: 'settings.themeSky',
   system: 'settings.themeSystem',
   light: 'settings.themeLight',
   dark: 'settings.themeDark',
@@ -67,13 +68,14 @@ const THEME_LABEL_KEY: Record<ThemeMode, TranslationKey> = {
 
 /** One line under each theme: when it is the comfortable choice. */
 const THEME_HINT_KEY: Partial<Record<ThemeMode, TranslationKey>> = {
+  sky: 'settings.themeSkyHint',
   system: 'settings.themeSystemHint',
   sepia: 'settings.themeSepiaHint',
   night: 'settings.themeNightHint',
 };
 
 /** The palette each choice shows, so a theme can be seen before it is picked. */
-const THEME_PREVIEW: Record<Exclude<ThemeMode, 'system'>, Colors> = {
+const THEME_PREVIEW: Record<Exclude<ThemeMode, 'system' | 'sky'>, Colors> = {
   light: lightColors,
   sepia: sepiaColors,
   dark: darkColors,
@@ -82,7 +84,8 @@ const THEME_PREVIEW: Record<Exclude<ThemeMode, 'system'>, Colors> = {
 
 /** A small page in the theme's colours: background, ink and the accent mark. */
 function ThemeSwatch({ mode }: { mode: ThemeMode }) {
-  const halves = mode === 'system' ? [lightColors, darkColors] : [THEME_PREVIEW[mode]];
+  const halves =
+    mode === 'system' || mode === 'sky' ? [lightColors, darkColors] : [THEME_PREVIEW[mode]];
   return (
     <View style={styles.swatch}>
       {halves.map((palette, index) => (
@@ -158,7 +161,13 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
               >
                 <ThemeSwatch mode={option} />
                 <View style={styles.themeText}>
-                  <Text style={[styles.rowText, isActive && { color: colors.textPrimary }]}>
+                  <Text
+                    style={[
+                      styles.rowText,
+                      { color: colors.textPrimary },
+                      isActive && styles.rowTextActive,
+                    ]}
+                  >
                     {t(THEME_LABEL_KEY[option])}
                   </Text>
                   {THEME_HINT_KEY[option] && (
@@ -226,7 +235,13 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
                   pressed && { backgroundColor: colors.verseSelected },
                 ]}
               >
-                <Text style={[styles.rowText, isActive && { color: colors.textPrimary }]}>
+                <Text
+                  style={[
+                    styles.rowText,
+                    { color: colors.textPrimary },
+                    isActive && styles.rowTextActive,
+                  ]}
+                >
                   {LANGUAGE_LABELS[option]}
                 </Text>
 
@@ -255,7 +270,13 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
                   pressed && { backgroundColor: colors.verseSelected },
                 ]}
               >
-                <Text style={[styles.rowText, isActive && { color: colors.textPrimary }]}>
+                <Text
+                  style={[
+                    styles.rowText,
+                    { color: colors.textPrimary },
+                    isActive && styles.rowTextActive,
+                  ]}
+                >
                   {label}
                 </Text>
 
@@ -362,6 +383,7 @@ const styles = StyleSheet.create({
   rowText: {
     ...typography.translation,
   },
+  rowTextActive: { fontWeight: '600' },
   themeText: {
     flex: 1,
     marginLeft: spacing.md,

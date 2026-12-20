@@ -1,5 +1,5 @@
-import { createContext, useContext, useId, useMemo, type ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useId } from 'react';
+import { Animated, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, {
   Circle,
   ClipPath,
@@ -12,207 +12,53 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 
+import { useBreath } from '../../components/motion';
 import { litPath, moonPhase } from '../../services/prayer/moon';
-import { useNow, usePrayerState } from '../../services/prayer/prayerStore';
-import { dayTimes, type DayTime } from '../../services/prayer/prayerTimes';
-import { skyPhase, type Sky, type SkyPhase } from '../../services/prayer/sky';
-import { ColorsOverride, type Colors } from '../../theme';
+import type { Sky, SkyPhase } from '../../services/prayer/sky';
+import { useSkyNow } from '../../services/prayer/useSkyNow';
 
 interface SkyPalette {
-  /** Top of the screen, the horizon behind the hills, the bottom where the cards are. */
+  /** Top of the screen and the horizon behind the hills. */
   top: string;
   mid: string;
-  bottom: string;
   far: string;
   near: string;
   mosque: string;
-  /** Cards are dark glass with white text, or light glass with dark text. */
-  dark: boolean;
 }
 
-/** The sky through the day: deep blue night, dawn, blue day, golden Asr, sunset, dusk. */
+/**
+ * The sky through the day. At night a warm indigo with a touch of violet —
+ * not black, not cold blue — so the dark is restful. By day a deep, clear
+ * blue that stays deep all the way down to the hills, so white text reads on
+ * it everywhere it is written.
+ */
 export const SKY: Record<SkyPhase, SkyPalette> = {
-  night: {
-    top: '#06102E',
-    mid: '#132A6E',
-    bottom: '#0A1843',
-    far: '#1C3273',
-    near: '#0D1C4A',
-    mosque: '#0A1639',
-    dark: true,
-  },
-  dawn: {
-    top: '#17214C',
-    mid: '#B9818E',
-    bottom: '#2C2A5C',
-    far: '#7A6290',
-    near: '#3E3768',
-    mosque: '#2F2A55',
-    dark: true,
-  },
-  morning: {
-    top: '#3A7CC6',
-    mid: '#A3CDEB',
-    bottom: '#E6F0F6',
-    far: '#9FBFD6',
-    near: '#7DA4BE',
-    mosque: '#6487A2',
-    dark: false,
-  },
-  noon: {
-    top: '#2C74C4',
-    mid: '#93C5EC',
-    bottom: '#E3EFF7',
-    far: '#99BCD6',
-    near: '#77A0BD',
-    mosque: '#5E84A1',
-    dark: false,
-  },
-  golden: {
-    top: '#4F85C2',
-    mid: '#EFC57C',
-    bottom: '#F6E8CC',
-    far: '#D2AE78',
-    near: '#B08A58',
-    mosque: '#946E44',
-    dark: false,
-  },
-  sunset: {
-    top: '#2A2760',
-    mid: '#E27E5C',
-    bottom: '#F4CCA8',
-    far: '#9A5A66',
-    near: '#6C3B4F',
-    mosque: '#532F49',
-    dark: false,
-  },
-  dusk: {
-    top: '#10163F',
-    mid: '#47377A',
-    bottom: '#1A1B46',
-    far: '#3B3774',
-    near: '#1F1F4D',
-    mosque: '#16163C',
-    dark: true,
-  },
+  night: { top: '#0A0D2B', mid: '#2A2466', far: '#2B2C6E', near: '#1A1945', mosque: '#15153A' },
+  dawn: { top: '#16173F', mid: '#A9737F', far: '#5E4E86', near: '#2C2860', mosque: '#221F4E' },
+  morning: { top: '#1F5AAE', mid: '#3A79C6', far: '#5D8FCC', near: '#87ACD8', mosque: '#4E7DB8' },
+  noon: { top: '#1C55A8', mid: '#3778C8', far: '#5B8ECE', near: '#86ABD9', mosque: '#4C7BB7' },
+  golden: { top: '#2E5FA8', mid: '#B9813F', far: '#B98F5C', near: '#D3B387', mosque: '#8E6A3E' },
+  sunset: { top: '#262463', mid: '#B9594A', far: '#8E5063', near: '#6A3C55', mosque: '#4F2D47' },
+  dusk: { top: '#141238', mid: '#4A3A80', far: '#3B3478', near: '#1E1B4C', mosque: '#17153D' },
 };
 
-/** Card and text colours on the sky. */
-const GLASS_DARK: Colors = {
-  background: 'rgba(255,255,255,0.07)',
-  surface: 'rgba(8,16,48,0.34)',
-  onAccent: '#0B1838',
-  textPrimary: '#F5F7FC',
-  textSecondary: 'rgba(230,236,250,0.70)',
-  divider: 'rgba(255,255,255,0.13)',
-  accent: '#93D6AA',
-  accentSoft: 'rgba(147,214,170,0.17)',
-  verseSelected: 'rgba(255,255,255,0.08)',
-  recitingTint: 'rgba(255,255,255,0.06)',
-  shadow: '#000000',
-};
-
-const GLASS_LIGHT: Colors = {
-  background: 'rgba(255,255,255,0.55)',
-  surface: 'rgba(255,255,255,0.74)',
-  onAccent: '#FFFFFF',
-  textPrimary: '#142033',
-  textSecondary: '#4A5568',
-  divider: 'rgba(20,40,80,0.10)',
-  accent: '#2B7A4F',
-  accentSoft: 'rgba(43,122,79,0.12)',
-  verseSelected: 'rgba(20,40,80,0.06)',
-  recitingTint: 'rgba(20,40,80,0.05)',
-  shadow: '#1A2A40',
-};
-
-interface SkyValue {
-  sky: Sky;
-  palette: SkyPalette;
-}
-
-const SkyContext = createContext<SkyValue | null>(null);
-
-/** The sky of this moment, for things drawn on it (the hero text, the dial). */
-export function useSky(): SkyValue {
-  const value = useContext(SkyContext);
-  if (!value) throw new Error('useSky must be used inside SkyScope');
-  return value;
-}
-
-/** Without a city: rough clock times, just to paint a believable sky. */
-function clockTimes(now: Date): Record<DayTime, Date> {
-  const at = (h: number, m = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m);
-  return {
-    fajr: at(5),
-    sunrise: at(6, 30),
-    dhuhr: at(12),
-    asr: at(15),
-    maghrib: at(17, 30),
-    isha: at(19),
-  };
-}
-
-/**
- * A screen under the sky of the moment: the picture behind everything, fixed,
- * and its cards turned to glass — dark glass at night, light glass by day.
- * `sceneY` is where the hills stand, measured from the top of the screen.
- */
-/** The sky of this moment from the prayer times (or a believable one without a city). */
-function useSkyNow() {
-  const state = usePrayerState();
-  const now = useNow();
-  const place = state?.place ?? null;
-  const times = place && state ? dayTimes(place, now, state.settings) : clockTimes(now);
-  const sky = skyPhase(times, now);
-  return { sky, palette: SKY[sky.phase], now };
-}
-
-/**
- * The bar under a sky screen (the tab bar): the sky's colours, solid, so it
- * reads as the ground of the picture and not a white strip under the night.
- */
-export function SkyBar({ children }: { children: ReactNode }) {
-  const { palette } = useSkyNow();
-  const glass = palette.dark ? GLASS_DARK : GLASS_LIGHT;
-  const colors = useMemo(() => ({ ...glass, background: palette.bottom }), [glass, palette.bottom]);
-  return (
-    <ColorsOverride colors={colors} isDark={palette.dark}>
-      {children}
-    </ColorsOverride>
-  );
-}
-
-export function SkyScope({ sceneY, children }: { sceneY: number; children: ReactNode }) {
-  const { sky, palette, now } = useSkyNow();
-  const value = useMemo(() => ({ sky, palette }), [sky.phase, sky.progress, sky.body]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  return (
-    <SkyContext.Provider value={value}>
-      <View style={[styles.fill, { backgroundColor: palette.bottom }]}>
-        <SkyBackdrop sky={sky} palette={palette} sceneY={sceneY} now={now} />
-        <ColorsOverride colors={palette.dark ? GLASS_DARK : GLASS_LIGHT} isDark={palette.dark}>
-          {children}
-        </ColorsOverride>
-      </View>
-    </SkyContext.Provider>
-  );
-}
-
-/** Stars at fixed places (a small seeded random), so the night never flickers. */
+/** Stars at fixed places (a small seeded random), so the night never jumps. */
 const STARS = (() => {
   let seed = 7;
   const random = () => {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   };
-  return Array.from({ length: 70 }, () => ({
+  return Array.from({ length: 84 }, () => ({
     x: random(),
     y: random(),
-    r: 0.5 + random() * 1.1,
-    o: 0.25 + random() * 0.6,
+    r: 0.5 + random() * 1.2,
+    o: 0.3 + random() * 0.6,
   }));
 })();
+
+/** Three sets of stars that breathe out of step: the night shimmers, never blinks. */
+const STAR_SETS = [0, 1, 2].map((set) => STARS.filter((_, index) => index % 3 === set));
 
 /** A mosque in plain shapes, 120×92, its base on y = 92. */
 function Mosque({ x, y, scale, color }: { x: number; y: number; scale: number; color: string }) {
@@ -237,131 +83,190 @@ function Mosque({ x, y, scale, color }: { x: number; y: number; scale: number; c
   );
 }
 
-function SkyBackdrop({
-  sky,
-  palette: c,
+/** The sky's colours this moment, for what is drawn on it. */
+export function useSkyPalette(): { sky: Sky; palette: SkyPalette; dark: boolean } {
+  const { sky } = useSkyNow();
+  return {
+    sky,
+    palette: SKY[sky.phase],
+    dark: sky.phase === 'night' || sky.phase === 'dusk' || sky.phase === 'dawn',
+  };
+}
+
+/**
+ * The sky of this moment, painted at the top of a scrolling screen: it moves
+ * with the content, so the moon never slides over the text. The hills stand at
+ * `sceneY`; under them the picture melts into the page (`ground`), which is
+ * where the rest of the screen lives.
+ *
+ * `body` hides the sun or the moon (the prayer screen: there the ring is the
+ * only "now").
+ */
+export function SkyBackdrop({
   sceneY,
-  now,
+  ground,
+  body = true,
 }: {
-  sky: Sky;
-  palette: SkyPalette;
   sceneY: number;
-  now: Date;
+  ground: string;
+  body?: boolean;
 }) {
-  const { width: w, height: screenH } = useWindowDimensions();
+  const { sky, now } = useSkyNow();
+  const c = SKY[sky.phase];
+  const { width: w } = useWindowDimensions();
   // Home stays mounted under the prayer screen: each sky needs its own gradient ids.
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const id = (name: string) => `${name}${uid}`;
-  const H = Math.max(screenH, sceneY + 400);
+  const H = sceneY + 200;
   const night = sky.body === 'moon';
   const stars = sky.phase === 'night' || sky.phase === 'dusk' || sky.phase === 'dawn';
 
-  // The sun or the moon on its arc over the right part of the sky.
-  // Kept to the right of the big words; its ends sink behind the mountains.
-  const x0 = w * 0.7;
-  const x1 = w - 30;
+  // The sun or the moon on its arc over the right of the sky, clear of the big words.
+  const x0 = w * 0.62;
+  const x1 = w - 34;
   const rx = (x1 - x0) / 2;
-  const baseY = sceneY + 16;
-  const ry = Math.min(170, sceneY - 90);
+  const baseY = Math.min(sceneY, 230);
+  const ry = Math.max(40, baseY - 70);
   const bx = x0 + rx - rx * Math.cos(Math.PI * sky.progress);
   const by = baseY - ry * Math.sin(Math.PI * sky.progress);
-
   const moon = moonPhase(now);
-  const R = 17;
+  const R = 18;
 
   const far = `M0 ${sceneY + 18} L${w * 0.1} ${sceneY - 10} L${w * 0.22} ${sceneY + 6} L${w * 0.36} ${sceneY - 24} L${w * 0.5} ${sceneY + 2} L${w * 0.64} ${sceneY - 18} L${w * 0.78} ${sceneY + 8} L${w * 0.9} ${sceneY - 8} L${w} ${sceneY + 4} L${w} ${H} L0 ${H} Z`;
   const near = `M0 ${sceneY + 44} C${w * 0.25} ${sceneY + 26} ${w * 0.45} ${sceneY + 50} ${w * 0.65} ${sceneY + 36} S${w * 0.9} ${sceneY + 22} ${w} ${sceneY + 28} L${w} ${H} L0 ${H} Z`;
   const ms = Math.min(1.1, w / 380);
 
-  return (
-    <Svg width={w} height={H} style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Defs>
-        <LinearGradient id={id('sky')} x1="0" y1="0" x2="0" y2={H} gradientUnits="userSpaceOnUse">
-          <Stop offset="0" stopColor={c.top} />
-          <Stop offset={String(Math.min(0.9, (sceneY + 20) / H))} stopColor={c.mid} />
-          <Stop offset="1" stopColor={c.bottom} />
-        </LinearGradient>
-        <LinearGradient
-          id={id('ground')}
-          x1="0"
-          y1={sceneY}
-          x2="0"
-          y2={sceneY + 220}
-          gradientUnits="userSpaceOnUse"
-        >
-          <Stop offset="0" stopColor={c.near} />
-          <Stop offset="1" stopColor={c.bottom} />
-        </LinearGradient>
-        <RadialGradient
-          id={id('glow')}
-          cx={bx}
-          cy={by}
-          r={night ? 70 : 95}
-          fx={bx}
-          fy={by}
-          gradientUnits="userSpaceOnUse"
-        >
-          <Stop
-            offset="0"
-            stopColor={night ? '#DDE6FF' : '#FFF3C4'}
-            stopOpacity={night ? 0.35 : 0.7}
-          />
-          <Stop offset="1" stopColor={night ? '#DDE6FF' : '#FFF3C4'} stopOpacity={0} />
-        </RadialGradient>
-        <RadialGradient
-          id={id('moonLight')}
-          cx={bx - 5}
-          cy={by - 5}
-          r={R * 1.4}
-          fx={bx - 5}
-          fy={by - 5}
-          gradientUnits="userSpaceOnUse"
-        >
-          <Stop offset="0" stopColor="#FFFDF3" />
-          <Stop offset="1" stopColor="#D9DCE6" />
-        </RadialGradient>
-        <ClipPath id={id('lit')}>
-          <Path d={litPath(bx, by, R, moon)} />
-        </ClipPath>
-      </Defs>
+  const glow = useBreath(7000);
+  const twinkle = [useBreath(5200, 0), useBreath(6400, 900), useBreath(4600, 1700)];
 
-      <Rect x={0} y={0} width={w} height={H} fill={`url(#${id('sky')})`} />
+  return (
+    <View pointerEvents="none" style={[styles.backdrop, { height: H }]}>
+      <Svg width={w} height={H} style={StyleSheet.absoluteFill}>
+        <Defs>
+          <LinearGradient id={id('sky')} x1="0" y1="0" x2="0" y2={H} gradientUnits="userSpaceOnUse">
+            <Stop offset="0" stopColor={c.top} />
+            <Stop offset={String(Math.min(0.95, (sceneY + 10) / H))} stopColor={c.mid} />
+            <Stop offset="1" stopColor={ground} />
+          </LinearGradient>
+        </Defs>
+        <Rect x={0} y={0} width={w} height={H} fill={`url(#${id('sky')})`} />
+      </Svg>
+
       {stars &&
-        STARS.map((s, i) => (
-          <Circle
-            key={i}
-            cx={s.x * w}
-            cy={s.y * (sceneY - 10)}
-            r={s.r}
-            fill="#FFFFFF"
-            opacity={sky.phase === 'night' ? s.o : s.o * 0.5}
-          />
+        STAR_SETS.map((set, index) => (
+          <Animated.View
+            key={index}
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                opacity: twinkle[index].interpolate({
+                  inputRange: [0, 1],
+                  outputRange: sky.phase === 'night' ? [0.45, 1] : [0.2, 0.5],
+                }),
+              },
+            ]}
+          >
+            <Svg width={w} height={sceneY}>
+              {set.map((s, i) => (
+                <Circle
+                  key={i}
+                  cx={s.x * w}
+                  cy={s.y * (sceneY - 10)}
+                  r={s.r}
+                  fill="#FFF6E0"
+                  opacity={s.o}
+                />
+              ))}
+            </Svg>
+          </Animated.View>
         ))}
 
-      <Circle cx={bx} cy={by} r={night ? 70 : 95} fill={`url(#${id('glow')})`} />
-      {night ? (
-        <G>
-          {/* The dark side, faintly: earthshine. */}
-          <Circle cx={bx} cy={by} r={R} fill="#FFFFFF" opacity={0.07} />
-          <G clipPath={`url(#${id('lit')})`}>
-            <Circle cx={bx} cy={by} r={R} fill={`url(#${id('moonLight')})`} />
-            <Circle cx={bx - 5} cy={by - 4} r={4} fill="#9AA0B4" opacity={0.25} />
-            <Circle cx={bx + 6} cy={by + 3} r={3} fill="#9AA0B4" opacity={0.22} />
-            <Circle cx={bx - 1} cy={by + 8} r={2.4} fill="#9AA0B4" opacity={0.2} />
-            <Circle cx={bx + 4} cy={by - 8} r={1.8} fill="#9AA0B4" opacity={0.2} />
-          </G>
-        </G>
-      ) : (
-        <Circle cx={bx} cy={by} r={18} fill="#FFF6D8" />
+      {body && (
+        <Animated.View
+          style={[
+            styles.glow,
+            {
+              left: bx - 90,
+              top: by - 90,
+              opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }),
+              transform: [
+                { scale: glow.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1.08] }) },
+              ],
+            },
+          ]}
+        >
+          <Svg width={180} height={180}>
+            <Defs>
+              <RadialGradient id={id('glow')} cx={90} cy={90} r={90} gradientUnits="userSpaceOnUse">
+                <Stop
+                  offset="0"
+                  stopColor={night ? '#FFE7A8' : '#FFF1B8'}
+                  stopOpacity={night ? 0.42 : 0.75}
+                />
+                <Stop offset="1" stopColor={night ? '#FFE7A8' : '#FFF1B8'} stopOpacity={0} />
+              </RadialGradient>
+            </Defs>
+            <Circle cx={90} cy={90} r={90} fill={`url(#${id('glow')})`} />
+          </Svg>
+        </Animated.View>
       )}
 
-      <Path d={far} fill={c.far} opacity={0.75} />
-      <Mosque x={w - 120 * ms - 22} y={sceneY + 32 - 92 * ms} scale={ms} color={c.mosque} />
-      <Path d={near} fill={`url(#${id('ground')})`} />
-    </Svg>
+      <Svg width={w} height={H} style={StyleSheet.absoluteFill}>
+        <Defs>
+          <LinearGradient
+            id={id('ground')}
+            x1="0"
+            y1={sceneY}
+            x2="0"
+            y2={H}
+            gradientUnits="userSpaceOnUse"
+          >
+            <Stop offset="0" stopColor={c.near} />
+            <Stop offset="0.75" stopColor={ground} />
+          </LinearGradient>
+          <RadialGradient
+            id={id('moonLight')}
+            cx={bx - 5}
+            cy={by - 5}
+            r={R * 1.4}
+            fx={bx - 5}
+            fy={by - 5}
+            gradientUnits="userSpaceOnUse"
+          >
+            <Stop offset="0" stopColor="#FFFBEA" />
+            <Stop offset="1" stopColor="#F1E3BD" />
+          </RadialGradient>
+          <ClipPath id={id('lit')}>
+            <Path d={litPath(bx, by, R, moon)} />
+          </ClipPath>
+        </Defs>
+
+        {body &&
+          (night ? (
+            <G>
+              {/* The dark side, faintly: earthshine. */}
+              <Circle cx={bx} cy={by} r={R} fill="#FFFFFF" opacity={0.08} />
+              <G clipPath={`url(#${id('lit')})`}>
+                <Circle cx={bx} cy={by} r={R} fill={`url(#${id('moonLight')})`} />
+                <Circle cx={bx - 5} cy={by - 4} r={4} fill="#B3A98E" opacity={0.25} />
+                <Circle cx={bx + 6} cy={by + 3} r={3} fill="#B3A98E" opacity={0.22} />
+                <Circle cx={bx - 1} cy={by + 8} r={2.4} fill="#B3A98E" opacity={0.2} />
+              </G>
+            </G>
+          ) : (
+            <Circle cx={bx} cy={by} r={20} fill="#FFF4C7" />
+          ))}
+
+        <Path d={far} fill={c.far} opacity={0.8} />
+        <Mosque x={w - 120 * ms - 22} y={sceneY + 32 - 92 * ms} scale={ms} color={c.mosque} />
+        <Path d={near} fill={`url(#${id('ground')})`} />
+        <Rect x={0} y={H - 2} width={w} height={2} fill={ground} />
+      </Svg>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
+  backdrop: { position: 'absolute', left: 0, right: 0, top: 0, overflow: 'hidden' },
+  glow: { position: 'absolute', width: 180, height: 180 },
 });

@@ -396,6 +396,10 @@ export interface AppStrings {
   'settings.theme': string;
   'settings.themeLight': string;
   'settings.themeDark': string;
+  'settings.themeSky': string;
+  'settings.themeSkyHint': string;
+  'prayer.forbiddenLine': string;
+  'prayer.calc': string;
   'settings.themeSystem': string;
   'settings.themeSepia': string;
   'settings.themeNight': string;

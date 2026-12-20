@@ -1,12 +1,12 @@
 import Feather from '@expo/vector-icons/Feather';
-import * as Haptics from 'expo-haptics';
-import { createContext, useContext } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { createContext, useContext, useEffect, useRef } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 
 import { useTranslation, type TranslationKey } from '../locales';
 import { TABS, type Tab } from '../navigation/screens';
-import { spacing, useColors } from '../theme';
+import { spacing, type, useColors } from '../theme';
+import { NATIVE, tick, useReduceMotion } from './motion';
 
 const LABEL: Record<Tab, TranslationKey> = {
   quran: 'tabs.quran',
@@ -25,7 +25,10 @@ export function useScreenEdges(): Edge[] {
   return useContext(TabRootContext) ? ['top'] : ['top', 'bottom'];
 }
 
-/** Four sections, always one tap away. Flat: a hairline, icons, the accent on the open one. */
+/**
+ * Four sections, always one tap away. No line above it: the bar is the page's
+ * own ground. The chosen icon lifts and settles as it lights up.
+ */
 export function TabBar({
   tab,
   onChange,
@@ -47,7 +50,6 @@ export function TabBar({
         styles.bar,
         {
           backgroundColor: colors.background,
-          borderTopColor: colors.divider,
           paddingBottom: Math.max(insets.bottom, spacing.sm),
         },
       ]}
@@ -59,7 +61,7 @@ export function TabBar({
           <Pressable
             key={item}
             onPress={() => {
-              if (!active) void Haptics.selectionAsync().catch(() => undefined);
+              if (!active) tick('select');
               onChange(item);
             }}
             accessibilityRole="tab"
@@ -67,7 +69,7 @@ export function TabBar({
             accessibilityLabel={t(LABEL[item])}
             style={({ pressed }) => [styles.item, pressed && { opacity: 0.6 }]}
           >
-            <View>
+            <Lift active={active}>
               <TabIcon tab={item} color={color} />
               {dots?.[item] && (
                 <View
@@ -77,7 +79,7 @@ export function TabBar({
                   ]}
                 />
               )}
-            </View>
+            </Lift>
             <Text style={[styles.label, { color }, active && styles.labelActive]}>
               {t(LABEL[item])}
             </Text>
@@ -85,6 +87,36 @@ export function TabBar({
         );
       })}
     </View>
+  );
+}
+
+/** The chosen tab's icon jumps a little and settles, like a lamp being lit. */
+function Lift({ active, children }: { active: boolean; children: React.ReactNode }) {
+  const reduce = useReduceMotion();
+  const value = useRef(new Animated.Value(active ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduce) {
+      value.setValue(active ? 1 : 0);
+      return;
+    }
+    Animated.spring(value, {
+      toValue: active ? 1 : 0,
+      useNativeDriver: NATIVE,
+      speed: 14,
+      bounciness: active ? 12 : 0,
+    }).start();
+  }, [active, reduce, value]);
+  return (
+    <Animated.View
+      style={{
+        transform: [
+          { translateY: value.interpolate({ inputRange: [0, 1], outputRange: [0, -2] }) },
+          { scale: value.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) },
+        ],
+      }}
+    >
+      {children}
+    </Animated.View>
   );
 }
 
@@ -128,11 +160,10 @@ function BeadsIcon({ color }: { color: string }) {
 const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 6,
+    paddingTop: 8,
   },
   item: { flex: 1, alignItems: 'center', justifyContent: 'center', rowGap: 3, minHeight: 48 },
-  label: { fontSize: 11, lineHeight: 14, letterSpacing: 0.1 },
+  label: { ...type.caption, fontWeight: '400' },
   labelActive: { fontWeight: '600' },
   dot: {
     position: 'absolute',

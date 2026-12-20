@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { Scene } from './components/motion';
 import { TabBar, TabRootContext } from './components/TabBar';
 import type { HadithCollection } from './constants/hadithCollections';
 import { BookmarksScreen } from './features/bookmarks/BookmarksScreen';
@@ -14,7 +15,6 @@ import { DhikrScreen } from './features/dhikr/DhikrScreen';
 import { HadithScreen } from './features/hadith/HadithScreen';
 import { HifzScreen } from './features/hifz/HifzScreen';
 import { HomeScreen } from './features/home/HomeScreen';
-import { SkyBar } from './features/sky/Sky';
 import { AddTextScreen } from './features/memo/AddTextScreen';
 import { ReaderScreen } from './features/reader/ReaderScreen';
 import { SearchScreen } from './features/search/SearchScreen';
@@ -70,7 +70,7 @@ const HIFZ_SURAHS: readonly number[] = [1, 114, 113, 112, 111, 110, 109, 108, 10
 const FIRST_AYAH = 1;
 
 function AppContent() {
-  const { isDark } = useTheme();
+  const { isDark, colors } = useTheme();
 
   const [screen, setScreen] = useState<Screen>(QURAN_TAB);
   /** The tab under whatever is pushed — what back to a tab returns to. */
@@ -88,7 +88,11 @@ function AppContent() {
   // A quiet dot on the Memorize tab when something is due today.
   const hifzDue = Object.values(hifz.progress).some((entry) => isDue(entry, today));
 
-  const go = useCallback((next: Screen) => {
+  /** Each move gets its own id, so the arriving screen plays its entrance; and whether it was a step back. */
+  const [move, setMove] = useState({ id: 0, back: false });
+
+  const go = useCallback((next: Screen, back = false) => {
+    setMove((current) => ({ id: current.id + 1, back }));
     setScreen(next);
     if (next.name === 'tab') {
       setTab(next.tab);
@@ -166,7 +170,7 @@ function AppContent() {
   const goBack = useCallback(() => {
     const next = backFrom(screen);
     if (!next) return false;
-    go(next);
+    go(next, true);
     return true;
   }, [screen, go]);
 
@@ -260,21 +264,29 @@ function AppContent() {
                           key={item}
                           style={[styles.fill, !(onTab && tab === item) && styles.hidden]}
                         >
-                          {roots[item]()}
+                          {/* A tab arrives softly; coming back to it, a little quicker. */}
+                          <Scene
+                            id={onTab && tab === item ? `${item}:${move.id}` : item}
+                            back={move.back}
+                            veil={colors.background}
+                          >
+                            {roots[item]()}
+                          </Scene>
                         </View>
                       ))}
                     </TabRootContext.Provider>
 
-                    {!onTab && <View style={styles.fill}>{renderPushed()}</View>}
+                    {!onTab && (
+                      <Scene
+                        id={`${screen.name}:${move.id}`}
+                        back={move.back}
+                        veil={colors.background}
+                      >
+                        {renderPushed()}
+                      </Scene>
+                    )}
 
-                    {onTab &&
-                      (tab === 'quran' ? (
-                        <SkyBar>
-                          <TabBar tab={tab} onChange={goTab} dots={{ hifz: hifzDue }} />
-                        </SkyBar>
-                      ) : (
-                        <TabBar tab={tab} onChange={goTab} dots={{ hifz: hifzDue }} />
-                      ))}
+                    {onTab && <TabBar tab={tab} onChange={goTab} dots={{ hifz: hifzDue }} />}
 
                     {onboarding && (
                       <OnboardingScreen
@@ -294,7 +306,7 @@ function AppContent() {
   function renderPushed(): ReactNode {
     const back = () => {
       const next = backFrom(screen);
-      if (next) go(next);
+      if (next) go(next, true);
     };
 
     switch (screen.name) {

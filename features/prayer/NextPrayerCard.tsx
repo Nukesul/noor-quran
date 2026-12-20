@@ -1,60 +1,49 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import { RollText, Rise, Tap } from '../../components/motion';
 import { PrayerGlyph } from '../../components/PrayerGlyph';
 import { useRescheduleReminders } from '../../hooks/useReminders';
 import { useTranslation } from '../../locales';
 import { locate } from '../../services/prayer/location';
 import { updatePrayerState, useNow, usePrayerState } from '../../services/prayer/prayerStore';
 import { DAY_TIMES, dayTimes, momentStatus, nextPrayer } from '../../services/prayer/prayerTimes';
-import { SERIF_FONT, spacing, useColors, useTheme } from '../../theme';
+import { screenPadding, spacing, tabular, type, useColors } from '../../theme';
 import { clock, countdown } from './format';
 
-/** Red for the times no prayer is made. */
-export const FORBIDDEN_RED = '#E0625C';
+/** Red for the times no prayer is made, on the sky. */
+export const FORBIDDEN_RED = '#FF8F80';
+
+/** "Now" on the sky: the moon's gold, bright enough on day blue and night indigo alike. */
+export const SKY_GOLD = '#F8CF73';
 
 /** Text drawn straight on the sky: white, with a soft shadow to read on any colour. */
 export const ON_SKY = {
   color: '#FFFFFF',
-  textShadowColor: 'rgba(0,0,0,0.28)',
-  textShadowRadius: 10,
+  textShadowColor: 'rgba(0,10,40,0.35)',
+  textShadowRadius: 8,
   textShadowOffset: { width: 0, height: 1 },
 } as const;
 
+const SOFT = 'rgba(255,255,255,0.8)';
+const SKY_LIGHT = 'rgba(255,255,255,0.35)';
+
 /**
- * A card's own fill: glass on the sky (with a thin edge, like Samsung's
- * weather cards), otherwise white by day and the surface by night.
+ * A fill for the few things that still sit on something (an input field, a
+ * banner): the page's own quiet surface, no frame.
  */
 export function useRaised() {
-  const { isDark, glass } = useTheme();
   const colors = useColors();
-  if (glass) {
-    return {
-      backgroundColor: colors.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: colors.divider,
-    };
-  }
-  return {
-    backgroundColor: isDark ? colors.surface : '#FFFFFF',
-    ...(isDark
-      ? {}
-      : {
-          shadowColor: '#3A3A2A',
-          shadowOpacity: 0.08,
-          shadowRadius: 16,
-          shadowOffset: { width: 0, height: 6 },
-          elevation: 3,
-        }),
-  };
+  return { backgroundColor: colors.surface };
 }
 
 /**
- * The top of Home, written on the sky: where you are, the next prayer large,
- * its time and how long until it, and what time it is now.
+ * The top of Home, written on the sky and nothing around it: where you are,
+ * the next prayer large, its time and how long until it. The whole of it is
+ * one button to the prayer screen.
  */
-export function PrayerHero({ onOpen }: { onOpen: () => void }) {
+export function SkyHero({ onOpen }: { onOpen: () => void }) {
   const { t } = useTranslation();
   const state = usePrayerState();
   const now = useNow();
@@ -63,7 +52,10 @@ export function PrayerHero({ onOpen }: { onOpen: () => void }) {
   if (!place || !state) {
     return (
       <View style={styles.hero}>
-        <Text style={[styles.heroName, ON_SKY]}>{t('prayer.title')}</Text>
+        <Text style={[type.hero, ON_SKY]} numberOfLines={1} adjustsFontSizeToFit>
+          {t('prayer.title')}
+        </Text>
+        <CityNeeded onOpen={onOpen} />
       </View>
     );
   }
@@ -72,121 +64,120 @@ export function PrayerHero({ onOpen }: { onOpen: () => void }) {
   const status = momentStatus(place, now, state.settings);
 
   return (
-    <Pressable onPress={onOpen} accessibilityRole="button" style={styles.hero}>
-      <View style={styles.placeRow}>
-        <Feather name="map-pin" size={15} color="#FFFFFF" />
-        <Text style={[styles.place, ON_SKY]} numberOfLines={1}>
-          {place.name}
+    <Tap
+      onPress={onOpen}
+      accessibilityRole="button"
+      accessibilityLabel={`${t('prayer.next')}: ${t(`prayer.${next.name}`)}, ${clock(next.at)}`}
+      glow={SKY_LIGHT}
+      sink={0.985}
+      radius={24}
+      style={styles.hero}
+    >
+      <Rise index={0}>
+        <View style={styles.placeRow}>
+          <Feather name="map-pin" size={15} color={SOFT} />
+          <Text style={[type.small, ON_SKY, styles.soft]} numberOfLines={1}>
+            {place.name}
+          </Text>
+        </View>
+      </Rise>
+      <Rise index={1}>
+        <Text
+          style={[type.hero, ON_SKY]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+          maxFontSizeMultiplier={1.25}
+        >
+          {t(`prayer.${next.name}`)}
         </Text>
-      </View>
-      <Text style={[styles.kicker, ON_SKY]}>{t('prayer.next')}</Text>
-      <Text
-        style={[styles.heroName, ON_SKY]}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.7}
-      >
-        {t(`prayer.${next.name}`)}
-      </Text>
-      <Text style={[styles.heroLine, ON_SKY]}>
-        <Text style={styles.heroTime}>{clock(next.at)}</Text>
-        {'  ·  '}
-        {countdown(now, next.at, t)}
-      </Text>
-      {status.kind === 'forbidden' ? (
-        <View style={[styles.chip, { backgroundColor: 'rgba(170,40,40,0.55)' }]}>
-          <Feather name="slash" size={13} color="#FFFFFF" />
-          <Text style={styles.chipText}>
+      </Rise>
+      <Rise index={2} style={styles.lineRow}>
+        <Text style={[styles.heroTime, ON_SKY, tabular]}>{clock(next.at)}</Text>
+        <Text style={[styles.heroLine, ON_SKY, styles.soft]}> · </Text>
+        <RollText
+          value={countdown(now, next.at, t)}
+          style={[styles.heroLine, ON_SKY, styles.soft]}
+          numberOfLines={1}
+        />
+        <Feather name="chevron-right" size={20} color={SOFT} style={styles.chevron} />
+      </Rise>
+      {status.kind === 'forbidden' && (
+        <Rise index={3} style={styles.forbidden}>
+          <View style={[styles.dash, { backgroundColor: FORBIDDEN_RED }]} />
+          <Text style={[type.small, ON_SKY]}>
             {t(`sky.forbidden.${status.window}`)} · {countdown(now, status.endsAt, t)}
           </Text>
-        </View>
-      ) : status.kind === 'prayer' ? (
-        <View style={[styles.chip, { backgroundColor: 'rgba(255,255,255,0.18)' }]}>
-          <Text style={styles.chipText}>
-            {t('sky.timeOf', { name: t(`prayer.${status.prayer}`), end: clock(status.endsAt) })}
-          </Text>
-        </View>
-      ) : null}
-    </Pressable>
+        </Rise>
+      )}
+    </Tap>
   );
 }
 
 /**
- * The day's six times in one glass card, like an hourly forecast: name,
- * picture, time — the next one marked.
+ * The day's six times written on the sky under the big name, like a
+ * timetable on a clear night: no box, no lines. The prayer whose time it is
+ * now is in the moon's gold with a dot; sunrise, not a prayer, is quieter.
  */
-export function DayTimesCard({ onOpen }: { onOpen: () => void }) {
+export function SkyTimes({
+  onOpen,
+  onLayoutBottom,
+}: {
+  onOpen: () => void;
+  /** Where the list ends (from the top of the scroll), so the hills can stand under it. */
+  onLayoutBottom?: (y: number) => void;
+}) {
   const { t } = useTranslation();
-  const colors = useColors();
-  const raised = useRaised();
   const state = usePrayerState();
   const now = useNow();
   const place = state?.place ?? null;
-  if (!place || !state) return <CityNeeded onOpen={onOpen} />;
+  if (!place || !state) return null;
 
   const times = dayTimes(place, now, state.settings);
-  const next = nextPrayer(place, now, state.settings);
   const status = momentStatus(place, now, state.settings);
 
   return (
-    <Pressable
+    <Tap
       onPress={onOpen}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.card, raised, pressed && styles.pressed]}
+      accessibilityLabel={t('prayer.title')}
+      glow={SKY_LIGHT}
+      sink={0.99}
+      radius={20}
+      style={styles.times}
+      onLayout={(event) => {
+        const { y, height } = event.nativeEvent.layout;
+        onLayoutBottom?.(y + height);
+      }}
     >
-      <View style={styles.cardHead}>
-        <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{t('prayer.title')}</Text>
-        <Feather name="chevron-right" size={20} color={colors.textSecondary} />
-      </View>
-      <View style={styles.row}>
-        {DAY_TIMES.map((name) => {
-          const isNext = name === next.name;
-          const isNow = status.kind === 'prayer' && status.prayer === name;
-          const tint = isNext ? colors.accent : colors.textPrimary;
-          return (
-            <View
-              key={name}
-              style={[styles.cell, isNext && { backgroundColor: colors.accentSoft }]}
+      {DAY_TIMES.map((name, index) => {
+        const current = status.kind === 'prayer' && status.prayer === name;
+        const quiet = name === 'sunrise';
+        const color = current ? SKY_GOLD : quiet ? SOFT : '#FFFFFF';
+        return (
+          <Rise key={name} index={3 + index} style={styles.timeRow}>
+            <View style={[styles.dot, current && { backgroundColor: SKY_GOLD }]} />
+            <PrayerGlyph name={name} size={24} color={color} />
+            <Text
+              style={[type.body, ON_SKY, styles.timeName, { color }, current && styles.strong]}
+              numberOfLines={1}
             >
-              <Text
-                style={[
-                  styles.cellName,
-                  { color: isNext ? colors.accent : colors.textSecondary },
-                  isNow && { color: colors.textPrimary, fontWeight: '700' },
-                ]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.7}
-                maxFontSizeMultiplier={1.15}
-              >
-                {t(`prayer.${name}`)}
-              </Text>
-              <PrayerGlyph
-                name={name}
-                size={26}
-                color={isNext ? colors.accent : colors.textPrimary}
-              />
-              <Text
-                style={[styles.cellTime, { color: tint }, isNext && styles.bold]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                maxFontSizeMultiplier={1.15}
-              >
-                {clock(times[name])}
-              </Text>
-            </View>
-          );
-        })}
-      </View>
-    </Pressable>
+              {t(`prayer.${name}`)}
+            </Text>
+            <Text style={[type.body, ON_SKY, tabular, { color }, current && styles.strong]}>
+              {clock(times[name])}
+            </Text>
+          </Rise>
+        );
+      })}
+    </Tap>
   );
 }
 
-/** Without a city: one tap to find it, or choose it by hand. */
+/** Without a city: one tap to find it, or choose it by hand — on the sky, in white. */
 function CityNeeded({ onOpen }: { onOpen: () => void }) {
   const { t } = useTranslation();
   const colors = useColors();
-  const raised = useRaised();
   const reschedule = useRescheduleReminders();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -203,84 +194,58 @@ function CityNeeded({ onOpen }: { onOpen: () => void }) {
   };
 
   return (
-    <View style={[styles.card, raised]}>
-      <Text style={[styles.lead, { color: colors.textPrimary }]}>
-        {error ?? t('prayer.needCity')}
-      </Text>
+    <View style={styles.city}>
+      <Text style={[type.body, ON_SKY]}>{error ?? t('prayer.needCity')}</Text>
       <View style={styles.findRow}>
-        <Pressable
+        <Tap
           onPress={find}
           accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.find,
-            { backgroundColor: colors.accent },
-            pressed && styles.pressed,
-          ]}
+          glow="rgba(255,255,255,0.5)"
+          radius={26}
+          style={[styles.find, { backgroundColor: colors.accent }]}
         >
           {busy ? (
             <ActivityIndicator color={colors.onAccent} />
           ) : (
             <>
-              <Feather name="map-pin" size={16} color={colors.onAccent} />
-              <Text style={[styles.findText, { color: colors.onAccent }]}>
+              <Feather name="map-pin" size={18} color={colors.onAccent} />
+              <Text style={[type.body, styles.strong, { color: colors.onAccent }]}>
                 {t('prayer.locate')}
               </Text>
             </>
           )}
-        </Pressable>
-        <Pressable onPress={onOpen} accessibilityRole="button" hitSlop={8}>
-          <Text style={[styles.manual, { color: colors.accent }]}>{t('prayer.chooseCity')}</Text>
-        </Pressable>
+        </Tap>
+        <Tap onPress={onOpen} accessibilityRole="button" glow={SKY_LIGHT} radius={20} hitSlop={8}>
+          <Text style={[type.body, ON_SKY, styles.strong]}>{t('prayer.chooseCity')}</Text>
+        </Tap>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  pressed: { opacity: 0.85 },
-  bold: { fontWeight: '700' },
-  hero: { rowGap: 2 },
-  placeRow: { flexDirection: 'row', alignItems: 'center', columnGap: 6, marginBottom: spacing.md },
-  place: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
-  kicker: { fontSize: 15, opacity: 0.9 },
-  heroName: { fontFamily: SERIF_FONT, fontSize: 52, lineHeight: 62 },
-  heroLine: { fontSize: 18 },
-  heroTime: { fontWeight: '700', fontVariant: ['tabular-nums'] },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    columnGap: 6,
-    alignSelf: 'flex-start',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 14,
-    marginTop: spacing.md,
-  },
-  chipText: { color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
-  card: { borderRadius: 26, padding: 20, rowGap: spacing.md },
-  cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  cardTitle: { fontSize: 17, fontWeight: '600' },
-  row: { flexDirection: 'row', marginHorizontal: -8 },
-  cell: {
-    flex: 1,
-    alignItems: 'center',
-    rowGap: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 1,
-    borderRadius: 16,
-  },
-  cellName: { fontSize: 12 },
-  cellTime: { fontSize: 15, fontVariant: ['tabular-nums'] },
-  lead: { fontSize: 16, lineHeight: 23 },
+  hero: { paddingHorizontal: screenPadding, paddingVertical: spacing.sm, rowGap: 2 },
+  placeRow: { flexDirection: 'row', alignItems: 'center', columnGap: 6, marginBottom: spacing.xs },
+  soft: { color: SOFT },
+  lineRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
+  heroTime: { fontSize: 20, lineHeight: 26, fontWeight: '600' },
+  heroLine: { fontSize: 20, lineHeight: 26 },
+  chevron: { marginLeft: 4 },
+  forbidden: { flexDirection: 'row', alignItems: 'center', columnGap: 8, marginTop: spacing.sm },
+  dash: { width: 14, height: 4, borderRadius: 2 },
+  times: { marginHorizontal: screenPadding - 8, paddingHorizontal: 8, paddingVertical: 4 },
+  timeRow: { flexDirection: 'row', alignItems: 'center', columnGap: 12, minHeight: 46 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  timeName: { flex: 1 },
+  strong: { fontWeight: '600' },
+  city: { rowGap: spacing.md, marginTop: spacing.md },
   findRow: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.lg },
   find: {
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: spacing.sm,
-    minHeight: 46,
+    minHeight: 52,
     paddingHorizontal: spacing.lg,
-    borderRadius: 23,
+    borderRadius: 26,
   },
-  findText: { fontSize: 15, fontWeight: '700' },
-  manual: { fontSize: 15, fontWeight: '600' },
 });

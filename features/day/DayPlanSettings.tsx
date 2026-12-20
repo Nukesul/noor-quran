@@ -37,13 +37,13 @@ export function DayPlanSettings() {
                   accessibilityLabel={`${t(`day.task.${task}` as TranslationKey)}: ${t(`prayer.${prayer}`)}`}
                   style={[
                     styles.chip,
-                    { backgroundColor: active ? colors.textPrimary : colors.surface },
+                    { backgroundColor: active ? colors.accent : colors.surface },
                   ]}
                 >
                   <Text
                     style={[
                       styles.chipText,
-                      { color: active ? colors.background : colors.textPrimary },
+                      { color: active ? colors.onAccent : colors.textPrimary },
                     ]}
                   >
                     {t(`prayer.${prayer}`)}

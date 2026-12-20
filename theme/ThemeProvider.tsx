@@ -3,8 +3,7 @@
  *
  * The scheme is resolved in this order:
  * 1. The user's manual choice from Settings (persisted in AsyncStorage).
- * 2. The system preference (useColorScheme).
- * 3. Light, as the default.
+ * 2. By default, the sky: dark after dusk, light from sunrise.
  *
  * `colors` is passed through context, not imported statically, so that
  * switching the scheme re-renders every consumer with the new palette —
@@ -16,13 +15,19 @@ import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { isDarkSky, useSkyNow } from '../services/prayer/useSkyNow';
 import { darkColors, lightColors, nightColors, sepiaColors, type Colors } from './colors';
 
-export type ThemeMode = 'light' | 'dark' | 'system' | 'sepia' | 'night';
+/**
+ * `sky` (the default) follows the sky outside: dark from the dusk after
+ * Maghrib until sunrise, light by day — so the app and its sky are always the
+ * same picture.
+ */
+export type ThemeMode = 'sky' | 'light' | 'dark' | 'system' | 'sepia' | 'night';
 
 const STORAGE_KEY = '@noorquran/theme';
 
-const VALID_MODES: ThemeMode[] = ['light', 'dark', 'system', 'sepia', 'night'];
+const VALID_MODES: ThemeMode[] = ['sky', 'light', 'dark', 'system', 'sepia', 'night'];
 
 interface ThemeContextValue {
   /** The resolved palette — already switched to light or dark. */
@@ -39,8 +44,10 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function resolveColors(mode: ThemeMode, systemScheme: string | null): Colors {
+function resolveColors(mode: ThemeMode, systemScheme: string | null, skyDark: boolean): Colors {
   switch (mode) {
+    case 'sky':
+      return skyDark ? darkColors : lightColors;
     case 'system':
       return systemScheme === 'dark' ? darkColors : lightColors;
     case 'dark':
@@ -57,7 +64,8 @@ function resolveColors(mode: ThemeMode, systemScheme: string | null): Colors {
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const systemScheme = useColorScheme();
 
-  const [mode, setModeState] = useState<ThemeMode>('system');
+  const [mode, setModeState] = useState<ThemeMode>('sky');
+  const skyDark = isDarkSky(useSkyNow().sky);
   const [isLoaded, setIsLoaded] = useState(false);
 
   // Load the saved preference once on mount.
@@ -77,9 +85,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEY, next).catch(() => {});
   };
 
-  const colors = resolveColors(mode, systemScheme);
+  const colors = resolveColors(mode, systemScheme, skyDark);
   const isDark =
-    mode === 'dark' || mode === 'night' || (mode === 'system' && systemScheme === 'dark');
+    mode === 'dark' ||
+    mode === 'night' ||
+    (mode === 'system' && systemScheme === 'dark') ||
+    (mode === 'sky' && skyDark);
 
   const value = useMemo<ThemeContextValue>(
     () => ({ colors, mode, isDark, setMode }),
