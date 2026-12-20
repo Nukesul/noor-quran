@@ -9,7 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AnnotatedText } from '../../components/AnnotatedText';
 import { BackButton } from '../../components/BackButton';
-import { SEARCH_TOPICS } from '../../constants/searchTopics';
+import { topicTitle, SEARCH_TOPICS } from '../../constants/searchTopics';
 import { DailyHadithCard } from './DailyHadithCard';
 import { hadithStudyId } from '../../services/study/queue';
 import { isShortHadith } from '../../services/study/shortHadith';
@@ -151,7 +151,7 @@ function CollectionsView({
                     >
                       <Feather name={topic.icon} size={14} color={colors.accent} />
                       <Text style={[styles.topicText, { color: colors.textPrimary }]}>
-                        {language === 'en' ? topic.titleEn : topic.titleRu}
+                        {topicTitle(topic, language)}
                       </Text>
                     </Tap>
                   ))}

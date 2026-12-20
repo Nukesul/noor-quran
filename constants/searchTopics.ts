@@ -11,6 +11,8 @@ import type { HadithCollection } from './hadithCollections';
 export interface SearchTopic {
   id: string;
   titleRu: string;
+  /** Kyrgyz name of the topic (UI only; the search itself runs on the Russian or English words). */
+  titleKy: string;
   titleEn: string;
   icon:
     | 'heart'
@@ -36,6 +38,7 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
   {
     id: 'intention',
     titleRu: 'Намерение и искренность',
+    titleKy: 'Ниет жана ыкластуулук',
     titleEn: 'Intention and sincerity',
     icon: 'heart',
     wordsRu: ['намерени', 'искренн', 'лицемер'],
@@ -45,6 +48,7 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
   {
     id: 'prayer',
     titleRu: 'Молитва',
+    titleKy: 'Намаз',
     titleEn: 'Prayer',
     icon: 'sun',
     wordsRu: ['молитв', 'намаз', 'поклон'],
@@ -58,6 +62,7 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
   {
     id: 'fasting',
     titleRu: 'Пост и Рамадан',
+    titleKy: 'Орозо жана Рамазан',
     titleEn: 'Fasting and Ramadan',
     icon: 'moon',
     wordsRu: ['=пост', '=поста', '=посту', '=постом', 'постящ', 'постит', 'рамадан'],
@@ -71,6 +76,7 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
   {
     id: 'patience',
     titleRu: 'Терпение',
+    titleKy: 'Сабыр',
     titleEn: 'Patience',
     icon: 'shield',
     wordsRu: ['терпен', 'терпели', 'стойк'],
@@ -80,6 +86,7 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
   {
     id: 'parents',
     titleRu: 'Родители и родственники',
+    titleKy: 'Ата-эне жана туугандар',
     titleEn: 'Parents and kin',
     icon: 'users',
     wordsRu: ['родител', '=мать', '=матери', '=отец', '=отца', 'родственн'],
@@ -89,6 +96,7 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
   {
     id: 'repentance',
     titleRu: 'Покаяние и прощение',
+    titleKy: 'Тообо жана кечирим',
     titleEn: 'Repentance and forgiveness',
     icon: 'feather',
     wordsRu: ['покая', 'прощени', 'простит', 'прощающ'],
@@ -101,6 +109,7 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
   {
     id: 'supplication',
     titleRu: 'Мольба (дуа) и поминание',
+    titleKy: 'Дуба жана зикир',
     titleEn: 'Supplication and remembrance',
     icon: 'star',
     wordsRu: ['мольб', 'взыва', 'поминани', 'поминай'],
@@ -113,6 +122,7 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
   {
     id: 'charity',
     titleRu: 'Закят и милостыня',
+    titleKy: 'Зекет жана садака',
     titleEn: 'Zakat and charity',
     icon: 'gift',
     wordsRu: ['закят', 'милостын', 'садак', 'расходу'],
@@ -126,6 +136,7 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
   {
     id: 'knowledge',
     titleRu: 'Знание',
+    titleKy: 'Илим',
     titleEn: 'Knowledge',
     icon: 'book',
     wordsRu: ['знани', 'мудрост', '=знают', 'обучени'],
@@ -139,6 +150,7 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
   {
     id: 'manners',
     titleRu: 'Нрав и благонравие',
+    titleKy: 'Мүнөз жана адеп',
     titleEn: 'Character and manners',
     icon: 'smile',
     wordsRu: ['нрав', 'благонрав', 'вежлив', 'доброт', 'кротост'],
@@ -152,6 +164,7 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
   {
     id: 'family',
     titleRu: 'Брак и семья',
+    titleKy: 'Нике жана үй-бүлө',
     titleEn: 'Marriage and family',
     icon: 'home',
     wordsRu: ['=брак', 'брака', 'супруг', '=жена', '=жены', '=муж', '=мужа'],
@@ -165,6 +178,7 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
   {
     id: 'hajj',
     titleRu: 'Хадж и Кааба',
+    titleKy: 'Ажылык жана Кааба',
     titleEn: 'Hajj and the Kaaba',
     icon: 'compass',
     wordsRu: ['хадж', 'паломни', 'кааб', 'заповедн'],
@@ -178,6 +192,7 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
   {
     id: 'hereafter',
     titleRu: 'Смерть и Последний день',
+    titleKy: 'Өлүм жана Кыямат күнү',
     titleEn: 'Death and the Last Day',
     icon: 'clock',
     wordsRu: ['смерт', 'воскресени', 'последн', 'судн'],
@@ -190,6 +205,7 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
   {
     id: 'paradise',
     titleRu: 'Рай',
+    titleKy: 'Бейиш',
     titleEn: 'Paradise',
     icon: 'droplet',
     wordsRu: ['=рай', '=рая', '=раю', '=раем', 'райск', '=сады', 'садах'],
@@ -197,3 +213,8 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     books: [{ collection: 'muslim', book: 53 }],
   },
 ];
+
+/** The topic's name in the interface language. */
+export function topicTitle(topic: SearchTopic, language: 'ru' | 'ky' | 'en'): string {
+  return language === 'en' ? topic.titleEn : language === 'ky' ? topic.titleKy : topic.titleRu;
+}

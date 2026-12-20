@@ -494,7 +494,7 @@ function PhaseLine({ phase, isNew }: { phase: Phase; isNew: boolean }) {
                 styles.phaseText,
                 {
                   color: active
-                    ? colors.background
+                    ? colors.onAccent
                     : done
                       ? colors.textPrimary
                       : colors.textSecondary,

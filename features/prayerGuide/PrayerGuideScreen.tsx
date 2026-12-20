@@ -68,12 +68,13 @@ export function PrayerGuideScreen({
               onPress={() => choose(value)}
               accessibilityRole="button"
               accessibilityState={{ selected: women === value }}
-              style={[styles.switchItem, women === value && { backgroundColor: colors.background }]}
+              haptic="select"
+              style={[styles.switchItem, women === value && { backgroundColor: colors.accent }]}
             >
               <Text
                 style={[
                   styles.switchText,
-                  { color: women === value ? colors.textPrimary : colors.textSecondary },
+                  { color: women === value ? colors.onAccent : colors.textSecondary },
                 ]}
               >
                 {value ? t('guide.women') : t('guide.men')}

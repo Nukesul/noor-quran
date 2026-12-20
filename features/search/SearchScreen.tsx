@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { HADITH_BOOK_TITLES_RU } from '../../constants/hadithBookTitlesRu';
 import { HADITH_COLLECTIONS, type HadithCollection } from '../../constants/hadithCollections';
-import { SEARCH_TOPICS, type SearchTopic } from '../../constants/searchTopics';
+import { topicTitle, SEARCH_TOPICS, type SearchTopic } from '../../constants/searchTopics';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
 import { useTranslation } from '../../locales';
@@ -411,15 +411,12 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
                 setInput('');
               }}
               accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.topic,
-                { backgroundColor: colors.verseSelected },
-                pressed && { opacity: 0.7 },
-              ]}
+              radius={20}
+              style={[styles.topic, { backgroundColor: colors.surface }]}
             >
               <Feather name={item.icon} size={18} color={colors.accent} />
               <Text style={[styles.topicText, { color: colors.textPrimary }]} numberOfLines={2}>
-                {language === 'en' ? item.titleEn : item.titleRu}
+                {topicTitle(item, language)}
               </Text>
             </Tap>
           )}
@@ -480,7 +477,7 @@ function TopicHeader({
   onClear,
 }: {
   topic: SearchTopic;
-  language: string;
+  language: 'ru' | 'ky' | 'en';
   bookTitle: (id: CollectionId, book: number) => string;
   collectionName: (id: CollectionId) => string;
   onOpenBook: (collection: CollectionId, book: number) => void;
@@ -494,7 +491,7 @@ function TopicHeader({
       <View style={styles.topicHeaderRow}>
         <Feather name={topic.icon} size={20} color={colors.accent} />
         <Text style={[styles.topicTitle, { color: colors.textPrimary }]}>
-          {language === 'en' ? topic.titleEn : topic.titleRu}
+          {topicTitle(topic, language)}
         </Text>
         <Tap onPress={onClear} hitSlop={8} accessibilityRole="button">
           <Feather name="x" size={18} color={colors.textSecondary} />
@@ -591,7 +588,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: spacing.sm,
-    borderRadius: 14,
+    borderRadius: 20,
     padding: spacing.md,
     marginBottom: spacing.sm,
     minHeight: 60,
