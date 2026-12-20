@@ -15,6 +15,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
   Animated,
+  AppState,
   Easing,
   Platform,
   Pressable,
@@ -30,6 +31,9 @@ import {
 } from 'react-native';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+/** The touch light's drawn size; it is scaled to reach the far corner. */
+const SPOT = 100;
 
 /** The web has no native animation driver; asking for it only warns. */
 export const NATIVE = Platform.OS !== 'web';
@@ -128,7 +132,12 @@ export function Tap({
   const [pressed, setPressed] = useState(false);
   const scale = useRef(new Animated.Value(1)).current;
   const light = useRef(new Animated.Value(0)).current;
-  const [spot, setSpot] = useState({ x: 0, y: 0, size: 0 });
+  // The light lives in animated values, not in state: a touch moves it
+  // without re-rendering the control (and everything inside it).
+  const [lit, setLit] = useState(false);
+  const spotX = useRef(new Animated.Value(0)).current;
+  const spotY = useRef(new Animated.Value(0)).current;
+  const reachScale = useRef(new Animated.Value(1)).current;
   const box = useRef({ w: 0, h: 0 });
 
   const onLayout = (event: LayoutChangeEvent) => {
@@ -148,15 +157,25 @@ export function Tap({
       Math.max(locationX, w - locationX),
       Math.max(locationY, h - locationY),
     );
-    setSpot({ x: locationX, y: locationY, size: reach * 2 });
+    spotX.setValue(locationX);
+    spotY.setValue(locationY);
+    reachScale.setValue((reach * 2) / SPOT);
+    if (!lit) setLit(true);
     light.setValue(0);
     Animated.parallel([
-      Animated.spring(scale, { toValue: depth, useNativeDriver: NATIVE, speed: 40, bounciness: 0 }),
+      Animated.spring(scale, {
+        toValue: depth,
+        useNativeDriver: NATIVE,
+        isInteraction: false,
+        speed: 40,
+        bounciness: 0,
+      }),
       Animated.timing(light, {
         toValue: 1,
         duration: 260,
         easing: EASE_OUT,
         useNativeDriver: NATIVE,
+        isInteraction: false,
       }),
     ]).start();
   };
@@ -166,12 +185,19 @@ export function Tap({
     if (typeof style === 'function') setPressed(false);
     if (reduce) return;
     Animated.parallel([
-      Animated.spring(scale, { toValue: 1, useNativeDriver: NATIVE, speed: 18, bounciness: 6 }),
+      Animated.spring(scale, {
+        toValue: 1,
+        useNativeDriver: NATIVE,
+        isInteraction: false,
+        speed: 18,
+        bounciness: 6,
+      }),
       Animated.timing(light, {
         toValue: 2,
         duration: 420,
         easing: Easing.out(Easing.quad),
         useNativeDriver: NATIVE,
+        isInteraction: false,
       }),
     ]).start();
   };
@@ -182,6 +208,9 @@ export function Tap({
       onLayout={onLayout}
       onPressIn={pressIn}
       onPressOut={pressOut}
+      // A finger that starts a scroll is not a press: a short wait keeps rows
+      // from sinking and lighting up under every swipe.
+      unstable_pressDelay={rest.unstable_pressDelay ?? 60}
       onPress={(event: GestureResponderEvent) => {
         if (haptic) tick(haptic);
         onPress?.(event);
@@ -189,7 +218,7 @@ export function Tap({
       android_ripple={null}
       style={[typeof style === 'function' ? style({ pressed }) : style, { transform: [{ scale }] }]}
     >
-      {!reduce && spot.size > 0 && (
+      {!reduce && lit && (
         <View
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]}
@@ -197,19 +226,21 @@ export function Tap({
           <Animated.View
             style={{
               position: 'absolute',
-              left: spot.x - spot.size / 2,
-              top: spot.y - spot.size / 2,
-              width: spot.size,
-              height: spot.size,
-              borderRadius: spot.size / 2,
+              left: -SPOT / 2,
+              top: -SPOT / 2,
+              width: SPOT,
+              height: SPOT,
+              borderRadius: SPOT / 2,
               backgroundColor: light_,
               opacity: light.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 0.55, 0] }),
               transform: [
+                { translateX: spotX },
+                { translateY: spotY },
                 {
-                  scale: light.interpolate({
-                    inputRange: [0, 1, 2],
-                    outputRange: [0.08, 0.7, 1.05],
-                  }),
+                  scale: Animated.multiply(
+                    light.interpolate({ inputRange: [0, 1, 2], outputRange: [0.08, 0.7, 1.05] }),
+                    reachScale,
+                  ),
                 },
               ],
             }}
@@ -238,21 +269,27 @@ export function Rise({
 }) {
   const reduce = useReduceMotion();
   const value = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  const [moving, setMoving] = useState(!reduce);
   useEffect(() => {
     if (reduce) {
       value.setValue(1);
       return;
     }
-    Animated.timing(value, {
+    const run = Animated.timing(value, {
       toValue: 1,
-      duration: 520,
-      delay: 60 + index * 55,
+      duration: 480,
+      delay: 60 + index * 50,
       easing: EASE_OUT,
       useNativeDriver: NATIVE,
-    }).start();
+      isInteraction: false,
+    });
+    run.start(() => setMoving(false));
+    return () => run.stop();
   }, [index, reduce, value]);
   return (
     <Animated.View
+      // A GPU picture while it fades in, so the fade does not redraw the text.
+      renderToHardwareTextureAndroid={moving}
       style={[
         style,
         {
@@ -298,6 +335,7 @@ export function RollText({
       duration: 420,
       easing: EASE_OUT,
       useNativeDriver: NATIVE,
+      isInteraction: false,
     }).start(({ finished }) => {
       if (finished) setShown((current) => ({ ...current, before: null }));
     });
@@ -361,23 +399,31 @@ export function Scene({
 }) {
   const reduce = useReduceMotion();
   const value = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  // While the screen moves, Android keeps it as one picture on the GPU and
+  // only slides and fades that picture, instead of redrawing every star,
+  // line of text and path of the sky on every frame.
+  const [moving, setMoving] = useState(!reduce);
   useEffect(() => {
     if (reduce) {
       value.setValue(1);
       return;
     }
     value.setValue(0);
-    Animated.timing(value, {
+    setMoving(true);
+    const run = Animated.timing(value, {
       toValue: 1,
-      duration: back ? 300 : 460,
+      duration: back ? 280 : 420,
       easing: EASE_OUT,
       useNativeDriver: NATIVE,
-    }).start();
+    });
+    run.start(() => setMoving(false));
+    return () => run.stop();
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <View style={styles.fill}>
       <Animated.View
+        renderToHardwareTextureAndroid={moving}
         style={[
           styles.fill,
           {
@@ -429,25 +475,42 @@ export function useBreath(duration: number, delay = 0): Animated.Value {
       value.setValue(0.5);
       return;
     }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.delay(delay),
-        Animated.timing(value, {
-          toValue: 1,
-          duration: duration / 2,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: NATIVE,
-        }),
-        Animated.timing(value, {
-          toValue: 0,
-          duration: duration / 2,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: NATIVE,
-        }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
+    let loop: Animated.CompositeAnimation | null = null;
+    const start = () => {
+      loop?.stop();
+      loop = Animated.loop(
+        Animated.sequence([
+          Animated.delay(delay),
+          Animated.timing(value, {
+            toValue: 1,
+            duration: duration / 2,
+            easing: Easing.inOut(Easing.sin),
+            useNativeDriver: NATIVE,
+            // A loop that never ends must not hold up work waiting for calm.
+            isInteraction: false,
+          }),
+          Animated.timing(value, {
+            toValue: 0,
+            duration: duration / 2,
+            easing: Easing.inOut(Easing.sin),
+            useNativeDriver: NATIVE,
+            // A loop that never ends must not hold up work waiting for calm.
+            isInteraction: false,
+          }),
+        ]),
+      );
+      loop.start();
+    };
+    start();
+    // Nothing breathes while the app is in the background.
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') start();
+      else loop?.stop();
+    });
+    return () => {
+      sub.remove();
+      loop?.stop();
+    };
   }, [delay, duration, reduce, value]);
   return value;
 }

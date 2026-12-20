@@ -58,14 +58,19 @@ export function DayDial({
   const draw = useRef(new Animated.Value(reduce ? 1 : 0)).current;
   useEffect(() => {
     if (reduce) return;
-    Animated.timing(draw, {
+    // SVG stroke offsets cannot run on the native driver, so the ring is drawn
+    // by JavaScript. It starts once the screen has arrived (Scene: 420 ms), so
+    // the two never fight over the same frames.
+    const run = Animated.timing(draw, {
       toValue: 1,
-      duration: 1100,
-      delay: 120,
+      duration: 900,
+      delay: 440,
       easing: Easing.bezier(0.33, 0, 0.1, 1),
-      // SVG stroke offsets cannot run on the native driver.
       useNativeDriver: false,
-    }).start();
+      isInteraction: false,
+    });
+    run.start();
+    return () => run.stop();
   }, [draw, reduce]);
 
   const c = size / 2;

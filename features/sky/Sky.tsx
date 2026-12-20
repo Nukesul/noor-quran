@@ -156,6 +156,8 @@ export function SkyBackdrop({
         STAR_SETS.map((set, index) => (
           <Animated.View
             key={index}
+            // Drawn once into a GPU layer; the twinkle only fades the layer.
+            renderToHardwareTextureAndroid
             style={[
               StyleSheet.absoluteFill,
               {
@@ -183,6 +185,7 @@ export function SkyBackdrop({
 
       {body && (
         <Animated.View
+          renderToHardwareTextureAndroid
           style={[
             styles.glow,
             {
