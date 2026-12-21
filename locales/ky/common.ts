@@ -400,6 +400,20 @@ export const ky: LanguagePack = {
     'settings.themeSkyHint': 'Күн батканда караңгы, күн чыкканда жарык',
     'prayer.forbiddenLine': 'Окулбайт: {list}',
     'prayer.forbiddenNext': 'Кийинки тыюу: {span}, {name}',
+    'qibla.title': 'Кыбла',
+    'qibla.bearing': 'Каабага чейинки багыт: түндүктөн {deg}°',
+    'qibla.live': 'Телефонду жерге параллель кармап, жебе жашыл болгуча айланыңыз.',
+    'qibla.facing': 'Туура багыт',
+    'qibla.turnRight': 'Оңго буруңуз: {deg}°',
+    'qibla.turnLeft': 'Солго буруңуз: {deg}°',
+    'qibla.noCompass':
+      'Компас иштебей жатат. Телефондун үстүн түндүккө буруңуз — жебе кыбланы көрсөтөт.',
+    'qibla.denied':
+      'Компас үчүн жайгашкан жерге уруксат керек. Азырынча телефондун үстүн түндүккө буруңуз.',
+    'qibla.calibrate':
+      'Компас так эмес: телефонду абада 8 сандай бир нече жолу айлантыңыз, темирден алыс туруңуз.',
+    'qibla.choosePlace': 'Шаарды тандаңыз',
+    'qibla.north': 'Т',
     'prayer.forbiddenName.sunrise': 'күн чыгып жатканда',
     'prayer.forbiddenName.zenith': 'чак түш',
     'prayer.forbiddenName.sunset': 'күн батып жатканда',

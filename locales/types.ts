@@ -403,6 +403,17 @@ export interface AppStrings {
   'settings.themeSkyHint': string;
   'prayer.forbiddenLine': string;
   'prayer.forbiddenNext': string;
+  'qibla.title': string;
+  'qibla.bearing': string;
+  'qibla.live': string;
+  'qibla.facing': string;
+  'qibla.turnRight': string;
+  'qibla.turnLeft': string;
+  'qibla.noCompass': string;
+  'qibla.denied': string;
+  'qibla.calibrate': string;
+  'qibla.choosePlace': string;
+  'qibla.north': string;
   'prayer.forbiddenName.sunrise': string;
   'prayer.forbiddenName.zenith': string;
   'prayer.forbiddenName.sunset': string;

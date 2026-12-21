@@ -28,6 +28,7 @@ export type Screen =
   | { name: 'tab'; tab: Tab }
   | { name: 'settings'; back: Screen }
   | { name: 'bookmarks'; back: Screen }
+  | { name: 'qibla'; back: Screen }
   | {
       name: 'hadith';
       collectionId?: HadithCollection['id'];

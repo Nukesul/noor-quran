@@ -17,6 +17,7 @@ import { DhikrScreen } from './features/dhikr/DhikrScreen';
 import { HadithScreen } from './features/hadith/HadithScreen';
 import { HifzScreen } from './features/hifz/HifzScreen';
 import { HomeScreen } from './features/home/HomeScreen';
+import { QiblaScreen } from './features/qibla/QiblaScreen';
 import { QuranTabTop } from './features/home/QuranTabTop';
 import { AddTextScreen } from './features/memo/AddTextScreen';
 import { ReaderScreen } from './features/reader/ReaderScreen';
@@ -219,7 +220,7 @@ function AppContent() {
         position={position}
         onContinueReading={continueReading}
         onOpenSettings={() => go({ name: 'settings', back: tabScreen })}
-        onOpenSearch={() => go({ name: 'search', back: tabScreen })}
+        onOpenQibla={() => go({ name: 'qibla', back: tabScreen })}
         onOpenPrayer={() => go({ name: 'prayer', back: tabScreen })}
         onOpenHadithAt={(collection, book, number) =>
           openHadithAt(tabScreen, collection, book, number)
@@ -362,6 +363,10 @@ function AppContent() {
     switch (screen.name) {
       case 'settings':
         return <SettingsScreen onBack={back} />;
+      case 'qibla':
+        return (
+          <QiblaScreen onBack={back} onChoosePlace={() => go({ name: 'prayer', back: screen })} />
+        );
       case 'bookmarks':
         return (
           <BookmarksScreen
@@ -458,6 +463,7 @@ function AppContent() {
           <PrayerScreen
             onBack={back}
             onOpenGuide={() => go({ name: 'prayerGuide', back: screen })}
+            onOpenQibla={() => go({ name: 'qibla', back: screen })}
             onOpenHadith={(collection, book, number) =>
               openHadithAt(screen, collection, book, number)
             }

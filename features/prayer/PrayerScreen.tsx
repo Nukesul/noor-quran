@@ -51,10 +51,12 @@ export function PrayerScreen({
   onBack,
   onOpenHadith,
   onOpenGuide,
+  onOpenQibla,
 }: {
   onBack: () => void;
   /** How to pray: the prayer guide. */
   onOpenGuide: () => void;
+  onOpenQibla: () => void;
   /** The hadith on the forbidden times (Sahih Muslim 1929). */
   onOpenHadith: (collection: 'muslim', book: number, number: number) => void;
 }) {
@@ -339,6 +341,7 @@ export function PrayerScreen({
                 }
               />
             )}
+            <NavRow icon="navigation" title={t('qibla.title')} onPress={onOpenQibla} />
             <NavRow icon="compass" title={t('guide.title')} onPress={onOpenGuide} />
             <NavRow
               icon="sliders"

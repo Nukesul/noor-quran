@@ -389,6 +389,20 @@ export const en: LanguagePack = {
     'settings.themeSkyHint': 'Dark after sunset, light from sunrise',
     'prayer.forbiddenLine': 'No prayer: {list}',
     'prayer.forbiddenNext': 'No prayer: {span}, {name}',
+    'qibla.title': 'Qibla',
+    'qibla.bearing': 'Direction of the Kaaba: {deg}° from north',
+    'qibla.live': 'Hold the phone flat and turn until the arrow turns green.',
+    'qibla.facing': 'Facing the qibla',
+    'qibla.turnRight': 'Turn right: {deg}°',
+    'qibla.turnLeft': 'Turn left: {deg}°',
+    'qibla.noCompass':
+      'No compass here. Point the top of the phone north and the arrow shows the qibla.',
+    'qibla.denied':
+      'The compass needs location access. Meanwhile, point the top of the phone north.',
+    'qibla.calibrate':
+      'The compass is inaccurate: move the phone in a figure 8 a few times, away from metal.',
+    'qibla.choosePlace': 'Choose your city',
+    'qibla.north': 'N',
     'prayer.forbiddenName.sunrise': 'sunrise',
     'prayer.forbiddenName.zenith': 'zenith',
     'prayer.forbiddenName.sunset': 'sunset',

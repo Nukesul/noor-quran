@@ -395,6 +395,20 @@ export const ru: LanguagePack = {
     'settings.themeSkyHint': 'Тёмная после заката, светлая с восходом',
     'prayer.forbiddenLine': 'Не молятся: {list}',
     'prayer.forbiddenNext': 'Нельзя молиться: {span}, {name}',
+    'qibla.title': 'Кибла',
+    'qibla.bearing': 'Направление на Каабу: {deg}° от севера',
+    'qibla.live': 'Держите телефон ровно и поворачивайтесь, пока стрелка не станет зелёной.',
+    'qibla.facing': 'Вы смотрите на киблу',
+    'qibla.turnRight': 'Поверните направо: {deg}°',
+    'qibla.turnLeft': 'Поверните налево: {deg}°',
+    'qibla.noCompass':
+      'Компас недоступен. Направьте верх телефона на север — стрелка покажет киблу.',
+    'qibla.denied':
+      'Для компаса нужно разрешение на геолокацию. Пока направьте верх телефона на север.',
+    'qibla.calibrate':
+      'Компас неточен: несколько раз поводите телефоном восьмёркой, отойдите от металла.',
+    'qibla.choosePlace': 'Выберите город',
+    'qibla.north': 'С',
     'prayer.forbiddenName.sunrise': 'восход',
     'prayer.forbiddenName.zenith': 'зенит',
     'prayer.forbiddenName.sunset': 'закат',

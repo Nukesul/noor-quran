@@ -34,7 +34,8 @@ interface HomeScreenProps {
   position: ReadingPosition;
   onContinueReading: () => void;
   onOpenSettings: () => void;
-  onOpenSearch: () => void;
+  /** Which way to pray: in the corner of the day's sky, beside the times. */
+  onOpenQibla: () => void;
   /** The hadith of the day, opened in its book. */
   onOpenHadithAt: (collection: 'bukhari', book: number, number: number) => void;
   /** Learn the hadith of the day, when it is short enough. */
@@ -61,7 +62,7 @@ export function HomeScreen({
   onOpenSettings,
   onOpenHadithAt,
   onStudyItem,
-  onOpenSearch,
+  onOpenQibla,
   onOpenPrayer,
   progress,
   actions: planActions,
@@ -112,7 +113,7 @@ export function HomeScreen({
         <View style={styles.top}>
           <Text style={[styles.brand, ON_SKY]}>Noor</Text>
           <View style={styles.topIcons}>
-            <SkyIcon icon="search" label={t('search.homeHint')} onPress={onOpenSearch} />
+            <SkyIcon icon="navigation" label={t('qibla.title')} word onPress={onOpenQibla} />
             <SkyIcon icon="settings" label={t('home.settingsA11y')} onPress={onOpenSettings} />
           </View>
         </View>
@@ -163,10 +164,13 @@ export function HomeScreen({
 function SkyIcon({
   icon,
   label,
+  word = false,
   onPress,
 }: {
-  icon: 'search' | 'settings';
+  icon: 'navigation' | 'settings';
   label: string;
+  /** Show the label beside the icon: an arrow alone does not say "qibla". */
+  word?: boolean;
   onPress: () => void;
 }) {
   return (
@@ -178,9 +182,10 @@ function SkyIcon({
       sink={0.88}
       radius={22}
       hitSlop={4}
-      style={styles.iconButton}
+      style={[styles.iconButton, word && styles.wordButton]}
     >
-      <Feather name={icon} size={23} color="#FFFFFF" />
+      <Feather name={icon} size={word ? 20 : 23} color="#FFFFFF" />
+      {word && <Text style={[type.small, styles.word, ON_SKY]}>{label}</Text>}
     </Tap>
   );
 }
@@ -196,8 +201,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: screenPadding,
   },
   brand: { fontFamily: SERIF_FONT, fontSize: 24, lineHeight: 30 },
-  topIcons: { flexDirection: 'row', marginRight: -spacing.sm },
-  iconButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  topIcons: { flexDirection: 'row', alignItems: 'center', marginRight: -spacing.sm },
+  wordButton: {
+    flexDirection: 'row',
+    columnGap: 6,
+    height: 40,
+    marginRight: 4,
+    paddingHorizontal: 14,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderRadius: 22,
+  },
+  word: { fontWeight: '600' },
+  iconButton: { minWidth: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   heroGap: { height: spacing.lg },
   timesGap: { height: spacing.lg },
   page: { paddingHorizontal: screenPadding, rowGap: spacing.xl },
