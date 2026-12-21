@@ -267,9 +267,11 @@ export function PrayerScreen({
                     <PrayerGlyph name={name} size={24} color={tint} />
                     <Text
                       style={[type.body, styles.flex, { color: tint }, isNow && styles.strong]}
-                      numberOfLines={1}
+                      numberOfLines={2}
                     >
                       {t(`prayer.${name}`)}
+                      {/* In words too, not only in colour: as on Today. */}
+                      {isNow ? ` · ${t('prayer.nowShort')}` : ''}
                     </Text>
                     <Text
                       style={[
@@ -323,6 +325,28 @@ export function PrayerScreen({
                   </Rise>
                 );
               })}
+              {/* What the two small buttons on each row do, said once in words. */}
+              {Platform.OS === 'android' && (
+                <View style={styles.legend}>
+                  <Feather name="clock" size={16} color={colors.textSecondary} />
+                  <Text style={[type.small, { color: colors.textSecondary }]}>
+                    {t('prayer.alarm')}
+                  </Text>
+                  {remindersSupported && (
+                    <>
+                      <Feather
+                        name="bell"
+                        size={16}
+                        color={colors.textSecondary}
+                        style={styles.legendGap}
+                      />
+                      <Text style={[type.small, { color: colors.textSecondary }]}>
+                        {t('prayer.notifyLegend')}
+                      </Text>
+                    </>
+                  )}
+                </View>
+              )}
             </View>
           )}
 
@@ -519,6 +543,14 @@ const styles = StyleSheet.create({
   dot: { width: 6, height: 6, borderRadius: 3 },
   time: { minWidth: 56, textAlign: 'right' },
   bell: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  legend: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    columnGap: 6,
+    marginTop: spacing.xs,
+  },
+  legendGap: { marginLeft: spacing.md },
   calc: { rowGap: spacing.sm },
   field: {
     flexDirection: 'row',

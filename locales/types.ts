@@ -98,6 +98,7 @@ export interface AppStrings {
   'prayer.notFound': string;
   'prayer.notifyDenied': string;
   'prayer.bellA11y': string;
+  'prayer.notifyLegend': string;
   'prayer.notifyBody': string;
   'prayer.notifyTitle': string;
   'prayer.channel': string;
@@ -204,18 +205,8 @@ export interface AppStrings {
   'intro.skip': string;
   'intro.hello': string;
   'intro.lead': string;
-  'intro.quran': string;
-  'intro.quranText': string;
-  'intro.read': string;
-  'intro.readText': string;
-  'intro.hifz': string;
-  'intro.hifzText': string;
-  'intro.prayer': string;
-  'intro.prayerText': string;
   'intro.dhikr': string;
   'intro.dhikrText': string;
-  'intro.hadith': string;
-  'intro.hadithText': string;
   'intro.where': string;
   'intro.next': string;
   'intro.readLead': string;
@@ -224,6 +215,11 @@ export interface AppStrings {
   'intro.placeLater': string;
   'intro.toCourse': string;
   'intro.begin': string;
+  'intro.todayText': string;
+  'intro.quranTabText': string;
+  'intro.learnText': string;
+  'intro.remindTurnOn': string;
+  'intro.remindOn': string;
   'intro.again': string;
   'home.sections': string;
   'home.tile.surahs': string;

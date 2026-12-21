@@ -144,80 +144,7 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={[styles.title, { color: colors.textPrimary }]}>{t('settings.title')}</Text>
 
-        <Section title={t('settings.theme')}>
-          {THEME_MODES.map((option) => {
-            const isActive = option === themeMode;
-
-            return (
-              <Tap
-                key={option}
-                onPress={() => setThemeMode(option)}
-                android_ripple={null}
-                accessibilityRole="button"
-                accessibilityState={{ selected: isActive }}
-                accessibilityLabel={t(THEME_LABEL_KEY[option])}
-                style={({ pressed }) => [
-                  styles.row,
-                  pressed && { backgroundColor: colors.verseSelected },
-                ]}
-              >
-                <ThemeSwatch mode={option} />
-                <View style={styles.themeText}>
-                  <Text
-                    style={[
-                      styles.rowText,
-                      { color: colors.textPrimary },
-                      isActive && styles.rowTextActive,
-                    ]}
-                  >
-                    {t(THEME_LABEL_KEY[option])}
-                  </Text>
-                  {THEME_HINT_KEY[option] && (
-                    <Text style={[styles.themeHint, { color: colors.textSecondary }]}>
-                      {t(THEME_HINT_KEY[option] as TranslationKey)}
-                    </Text>
-                  )}
-                </View>
-
-                {isActive && <Feather name="check" size={iconSize.action} color={colors.accent} />}
-              </Tap>
-            );
-          })}
-        </Section>
-
-        <Section title={t('day.settingsTitle')}>
-          <DayPlanSettings />
-        </Section>
-
-        <Tap
-          onPress={() => {
-            openOnboarding();
-            onBack();
-          }}
-          accessibilityRole="button"
-          radius={14}
-          style={styles.introLink}
-        >
-          <Feather name="info" size={22} color={colors.accent} />
-          <Text style={[styles.introText, { color: colors.accent }]}>{t('intro.again')}</Text>
-        </Tap>
-
-        <Section title={t('check.title')}>
-          <PhoneCheck />
-        </Section>
-
-        <Section title={t('offline.title')}>
-          <OfflineSection />
-        </Section>
-
-        <Section title={t('backup.title')}>
-          <BackupSection />
-        </Section>
-
-        <Section title={t('reminders.title')}>
-          <ReminderSection />
-        </Section>
-
+        {/* What people come here for first: the language, then the translation. */}
         <Section title={t('settings.language')}>
           {APP_LANGUAGES.map((option) => {
             const isActive = option === language;
@@ -285,6 +212,80 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
             );
           })}
         </Section>
+
+        <Section title={t('settings.theme')}>
+          {THEME_MODES.map((option) => {
+            const isActive = option === themeMode;
+
+            return (
+              <Tap
+                key={option}
+                onPress={() => setThemeMode(option)}
+                android_ripple={null}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isActive }}
+                accessibilityLabel={t(THEME_LABEL_KEY[option])}
+                style={({ pressed }) => [
+                  styles.row,
+                  pressed && { backgroundColor: colors.verseSelected },
+                ]}
+              >
+                <ThemeSwatch mode={option} />
+                <View style={styles.themeText}>
+                  <Text
+                    style={[
+                      styles.rowText,
+                      { color: colors.textPrimary },
+                      isActive && styles.rowTextActive,
+                    ]}
+                  >
+                    {t(THEME_LABEL_KEY[option])}
+                  </Text>
+                  {THEME_HINT_KEY[option] && (
+                    <Text style={[styles.themeHint, { color: colors.textSecondary }]}>
+                      {t(THEME_HINT_KEY[option] as TranslationKey)}
+                    </Text>
+                  )}
+                </View>
+
+                {isActive && <Feather name="check" size={iconSize.action} color={colors.accent} />}
+              </Tap>
+            );
+          })}
+        </Section>
+
+        <Section title={t('reminders.title')}>
+          <ReminderSection />
+        </Section>
+
+        <Section title={t('day.settingsTitle')}>
+          <DayPlanSettings />
+        </Section>
+
+        <Section title={t('offline.title')}>
+          <OfflineSection />
+        </Section>
+
+        <Section title={t('backup.title')}>
+          <BackupSection />
+        </Section>
+
+        <Section title={t('check.title')}>
+          <PhoneCheck />
+        </Section>
+
+        <Tap
+          onPress={() => {
+            openOnboarding();
+            onBack();
+          }}
+          accessibilityRole="button"
+          radius={14}
+          style={styles.introLink}
+        >
+          <Feather name="info" size={22} color={colors.accent} />
+          <Text style={[styles.introText, { color: colors.accent }]}>{t('intro.again')}</Text>
+        </Tap>
 
         <Section title={t('settings.about')}>
           <Text style={[styles.bodyStrong, { color: colors.textPrimary }]}>Noor Quran</Text>

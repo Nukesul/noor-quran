@@ -5,32 +5,45 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { Tap } from '../../components/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useTranslation, type TranslationKey } from '../../locales';
+import { TabIcon } from '../../components/TabBar';
+import { askNotificationPermission, useRescheduleReminders } from '../../hooks/useReminders';
+import {
+  LANGUAGE_LABELS,
+  useTranslation,
+  type AppLanguage,
+  type TranslationKey,
+} from '../../locales';
+import type { Tab } from '../../navigation/screens';
 import { locate } from '../../services/prayer/location';
 import { updatePrayerState, usePrayerState } from '../../services/prayer/prayerStore';
+import { remindersSupported } from '../../services/reminders/notifications';
 import { SERIF_FONT, SERIF_SEMI, screenPadding, spacing, useColors } from '../../theme';
 import { finishOnboarding, saveReadingAnswer } from './onboardingStore';
 
-type Icon = 'book-open' | 'edit-3' | 'layers' | 'clock' | 'sun' | 'feather';
-
-/** What the app holds, one line each — the first thing a new person needs. */
-const FEATURES: { icon: Icon; title: TranslationKey; text: TranslationKey }[] = [
-  { icon: 'book-open', title: 'intro.quran', text: 'intro.quranText' },
-  { icon: 'edit-3', title: 'intro.read', text: 'intro.readText' },
-  { icon: 'layers', title: 'intro.hifz', text: 'intro.hifzText' },
-  { icon: 'clock', title: 'intro.prayer', text: 'intro.prayerText' },
-  { icon: 'sun', title: 'intro.dhikr', text: 'intro.dhikrText' },
-  { icon: 'feather', title: 'intro.hadith', text: 'intro.hadithText' },
+/** The four tabs, in the bar's order and with its icons: the tour is the map. */
+const SECTIONS: { tab: Tab; title: TranslationKey; text: TranslationKey }[] = [
+  { tab: 'today', title: 'tabs.today', text: 'intro.todayText' },
+  { tab: 'quran', title: 'tabs.quran', text: 'intro.quranTabText' },
+  { tab: 'dhikr', title: 'tabs.dhikr', text: 'intro.dhikrText' },
+  { tab: 'learn', title: 'tabs.learn', text: 'intro.learnText' },
 ];
 
+/** Kyrgyz first: the app is made for Kyrgyz speakers. */
+const LANGUAGE_ORDER: AppLanguage[] = ['ky', 'ru', 'en'];
+
+const STEPS = 4;
+
 /**
- * First run, three short steps: what is here, can you read Arabic, where you
- * are (for prayer times). Each can be skipped; nothing here is asked again.
+ * First run, four short steps: the language, what is where, can you read
+ * Arabic, where you are (prayer times and their reminders). Each can be
+ * skipped; nothing here is asked again.
  */
 export function OnboardingScreen({ onStartCourse }: { onStartCourse: () => void }) {
-  const { t } = useTranslation();
+  const { t, language, setLanguage } = useTranslation();
   const colors = useColors();
   const prayer = usePrayerState();
+  const reschedule = useRescheduleReminders();
+  const remindersOn = !!prayer && Object.values(prayer.notify).some(Boolean);
   const [step, setStep] = useState(0);
   const [beginner, setBeginner] = useState(false);
   const [finding, setFinding] = useState(false);
@@ -44,7 +57,24 @@ export function OnboardingScreen({ onStartCourse }: { onStartCourse: () => void 
   const answer = (value: 'beginner' | 'slow' | 'reader') => {
     saveReadingAnswer(value);
     setBeginner(value !== 'reader');
-    setStep(2);
+    setStep(3);
+  };
+
+  const chooseLanguage = (value: AppLanguage) => {
+    setLanguage(value);
+    setStep(1);
+  };
+
+  const turnOnReminders = async () => {
+    if (!(await askNotificationPermission(t('reminders.title')))) {
+      setPlaceNote(t('prayer.notifyDenied'));
+      return;
+    }
+    updatePrayerState((state) => ({
+      ...state,
+      notify: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
+    }));
+    reschedule();
   };
 
   const findMe = async () => {
@@ -63,7 +93,7 @@ export function OnboardingScreen({ onStartCourse }: { onStartCourse: () => void 
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.top}>
         <View style={styles.dots}>
-          {[0, 1, 2].map((index) => (
+          {Array.from({ length: STEPS }, (_, index) => (
             <View
               key={index}
               style={[
@@ -82,19 +112,57 @@ export function OnboardingScreen({ onStartCourse }: { onStartCourse: () => void 
         {step === 0 && (
           <>
             <Text style={[styles.title, { color: colors.textPrimary }]}>{t('intro.hello')}</Text>
-            <Text style={[styles.lead, { color: colors.textSecondary }]}>{t('intro.lead')}</Text>
+            {/* Asked in all three, since the app may have opened in the wrong one. */}
+            <Text style={[styles.lead, { color: colors.textSecondary }]}>
+              Тилди тандаңыз · Выберите язык · Choose a language
+            </Text>
+            <View style={styles.choices}>
+              {LANGUAGE_ORDER.map((value) => {
+                const active = value === language;
+                return (
+                  <Tap
+                    key={value}
+                    onPress={() => chooseLanguage(value)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    style={({ pressed }) => [
+                      styles.choice,
+                      active
+                        ? { backgroundColor: colors.accent }
+                        : { borderColor: colors.divider, borderWidth: 1 },
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.choiceText,
+                        { color: active ? colors.onAccent : colors.textPrimary },
+                      ]}
+                    >
+                      {LANGUAGE_LABELS[value]}
+                    </Text>
+                  </Tap>
+                );
+              })}
+            </View>
+          </>
+        )}
+
+        {step === 1 && (
+          <>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>{t('intro.lead')}</Text>
             <View style={styles.features}>
-              {FEATURES.map((feature) => (
-                <View key={feature.title} style={styles.feature}>
+              {SECTIONS.map((section) => (
+                <View key={section.tab} style={styles.feature}>
                   <View style={[styles.icon, { backgroundColor: colors.surface }]}>
-                    <Feather name={feature.icon} size={20} color={colors.accent} />
+                    <TabIcon tab={section.tab} color={colors.accent} />
                   </View>
                   <View style={styles.featureText}>
                     <Text style={[styles.featureTitle, { color: colors.textPrimary }]}>
-                      {t(feature.title)}
+                      {t(section.title)}
                     </Text>
                     <Text style={[styles.featureLine, { color: colors.textSecondary }]}>
-                      {t(feature.text)}
+                      {t(section.text)}
                     </Text>
                   </View>
                 </View>
@@ -104,7 +172,7 @@ export function OnboardingScreen({ onStartCourse }: { onStartCourse: () => void 
           </>
         )}
 
-        {step === 1 && (
+        {step === 2 && (
           <>
             <Text style={[styles.title, { color: colors.textPrimary }]}>{t('welcome.title')}</Text>
             <Text style={[styles.lead, { color: colors.textSecondary }]}>
@@ -138,7 +206,7 @@ export function OnboardingScreen({ onStartCourse }: { onStartCourse: () => void 
           </>
         )}
 
-        {step === 2 && (
+        {step === 3 && (
           <>
             <Text style={[styles.title, { color: colors.textPrimary }]}>
               {t('intro.placeTitle')}
@@ -174,6 +242,32 @@ export function OnboardingScreen({ onStartCourse }: { onStartCourse: () => void 
                 )}
               </Tap>
             )}
+            {remindersSupported &&
+              prayer?.place &&
+              (remindersOn ? (
+                <View style={[styles.found, { backgroundColor: colors.accentSoft }]}>
+                  <Feather name="bell" size={20} color={colors.accent} />
+                  <Text style={[styles.foundText, { color: colors.textPrimary }]}>
+                    {t('intro.remindOn')}
+                  </Text>
+                </View>
+              ) : (
+                <Tap
+                  onPress={() => void turnOnReminders()}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    styles.choice,
+                    styles.withIcon,
+                    { borderColor: colors.accent, borderWidth: 1.5 },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Feather name="bell" size={20} color={colors.accent} />
+                  <Text style={[styles.choiceText, { color: colors.accent }]}>
+                    {t('intro.remindTurnOn')}
+                  </Text>
+                </Tap>
+              ))}
             {placeNote !== '' && (
               <Text style={[styles.lead, { color: '#B3412F' }]}>{placeNote}</Text>
             )}
@@ -184,10 +278,10 @@ export function OnboardingScreen({ onStartCourse }: { onStartCourse: () => void 
         )}
       </ScrollView>
 
-      {step !== 1 && (
+      {(step === 1 || step === 3) && (
         <View style={styles.bar}>
           <Tap
-            onPress={() => (step === 0 ? setStep(1) : finish())}
+            onPress={() => (step === 1 ? setStep(2) : finish())}
             accessibilityRole="button"
             style={({ pressed }) => [
               styles.next,
@@ -196,7 +290,7 @@ export function OnboardingScreen({ onStartCourse }: { onStartCourse: () => void 
             ]}
           >
             <Text style={[styles.nextText, { color: colors.onAccent }]}>
-              {step === 0 ? t('intro.next') : beginner ? t('intro.toCourse') : t('intro.begin')}
+              {step === 1 ? t('intro.next') : beginner ? t('intro.toCourse') : t('intro.begin')}
             </Text>
             <Feather name="arrow-right" size={20} color={colors.onAccent} />
           </Tap>
@@ -236,6 +330,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
   choiceText: { fontSize: 17, fontWeight: '600' },
+  withIcon: { flexDirection: 'row', columnGap: spacing.sm },
   found: {
     flexDirection: 'row',
     alignItems: 'center',

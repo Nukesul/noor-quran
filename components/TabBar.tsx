@@ -188,7 +188,7 @@ function Lift({ active, children }: { active: boolean; children: React.ReactNode
  * Feather icons, except the dhikr one: a small ring of beads, the tasbih it
  * opens, drawn so it matches Feather's weight.
  */
-function TabIcon({ tab, color }: { tab: Tab; color: string }) {
+export function TabIcon({ tab, color }: { tab: Tab; color: string }) {
   if (tab === 'dhikr') return <BeadsIcon color={color} />;
   // Plain pictures that say what is there: the sun of today, an open book,
   // a pencil for study. (The dhikr icon is drawn as a string of beads.)
