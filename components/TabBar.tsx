@@ -16,10 +16,10 @@ import { spacing, type, useColors } from '../theme';
 import { tick, useReduceMotion } from './motion';
 
 const LABEL: Record<Tab, TranslationKey> = {
+  today: 'tabs.today',
   quran: 'tabs.quran',
   dhikr: 'tabs.dhikr',
-  hadith: 'tabs.hadith',
-  hifz: 'tabs.hifz',
+  learn: 'tabs.learn',
 };
 
 /**
@@ -190,7 +190,9 @@ function Lift({ active, children }: { active: boolean; children: React.ReactNode
  */
 function TabIcon({ tab, color }: { tab: Tab; color: string }) {
   if (tab === 'dhikr') return <BeadsIcon color={color} />;
-  const name = tab === 'quran' ? 'book-open' : tab === 'hadith' ? 'feather' : 'layers';
+  // Plain pictures that say what is there: the sun of today, an open book,
+  // a pencil for study. (The dhikr icon is drawn as a string of beads.)
+  const name = tab === 'today' ? 'sun' : tab === 'quran' ? 'book-open' : 'edit-3';
   return <Feather name={name} size={22} color={color} />;
 }
 

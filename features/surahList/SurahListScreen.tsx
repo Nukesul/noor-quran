@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, View, type ListRenderItem } from 'react-native';
 
 import { Tap } from '../../components/motion';
@@ -18,6 +18,8 @@ interface SurahListScreenProps {
    * control is then not rendered at all rather than shown as a dead end.
    */
   onBack?: () => void;
+  /** As the Quran tab: where reading stopped and the bookmarks, above the list. */
+  top?: ReactNode;
 }
 
 /**
@@ -35,7 +37,7 @@ type Filter = 'all' | 'meccan' | 'medinan';
 
 const FILTERS: readonly Filter[] = ['all', 'meccan', 'medinan'];
 
-export function SurahListScreen({ onSelectSurah, onBack }: SurahListScreenProps) {
+export function SurahListScreen({ onSelectSurah, onBack, top }: SurahListScreenProps) {
   const { t } = useTranslation();
   const colors = useColors();
   const [query, setQuery] = useState('');
@@ -86,8 +88,9 @@ export function SurahListScreen({ onSelectSurah, onBack }: SurahListScreenProps)
         ListHeaderComponent={
           <View style={styles.header}>
             <Text style={[styles.title, { color: colors.textPrimary }]}>
-              {t('surahList.title')}
+              {top ? t('tabs.quran') : t('surahList.title')}
             </Text>
+            {top}
 
             <View style={[styles.searchContainer, { backgroundColor: colors.verseSelected }]}>
               <TextInput

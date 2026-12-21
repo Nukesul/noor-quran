@@ -13,6 +13,8 @@ export const ru: LanguagePack = {
     'tabs.dhikr': 'Зикр',
     'tabs.hadith': 'Хадисы',
     'tabs.hifz': 'Заучивание',
+    'tabs.today': 'Сегодня',
+    'tabs.learn': 'Учёба',
     'sky.timeOf': 'Сейчас время {name} · до {end}',
     'sky.forbidden.sunrise': 'Восход: не молятся',
     'sky.forbidden.zenith': 'Зенит: не молятся',

@@ -108,10 +108,13 @@ export function SkyBackdrop({
   ground,
   body = true,
   scrollY,
+  top = 0,
 }: {
   sceneY: number;
   ground: string;
   body?: boolean;
+  /** The status bar's height: the sky is drawn under it, the words below it. */
+  top?: number;
   /** The screen's scroll: far things move slower than near ones (depth). */
   scrollY?: SharedValue<number>;
 }) {
@@ -125,16 +128,19 @@ export function SkyBackdrop({
   const night = sky.body === 'moon';
   const stars = sky.phase === 'night' || sky.phase === 'dusk' || sky.phase === 'dawn';
 
-  // The sun or the moon on its arc over the right of the sky, clear of the big words.
-  const x0 = w * 0.62;
-  const x1 = w - 34;
+  // The sun or the moon crosses the top of the screen as the day goes, on a
+  // flat arc in the strip between the header and the words: left at dawn,
+  // right at dusk. Anywhere lower it sat on the countdown or, with a large
+  // phone font, on the place name.
+  const x0 = w * 0.24;
+  const x1 = w - 44;
   const rx = (x1 - x0) / 2;
-  const baseY = Math.min(sceneY, 230);
-  const ry = Math.max(40, baseY - 70);
+  const baseY = top + 70;
+  const ry = 12;
   const bx = x0 + rx - rx * Math.cos(Math.PI * sky.progress);
   const by = baseY - ry * Math.sin(Math.PI * sky.progress);
   const moon = moonPhase(now);
-  const R = 18;
+  const R = 15;
 
   const far = `M0 ${sceneY + 18} L${w * 0.1} ${sceneY - 10} L${w * 0.22} ${sceneY + 6} L${w * 0.36} ${sceneY - 24} L${w * 0.5} ${sceneY + 2} L${w * 0.64} ${sceneY - 18} L${w * 0.78} ${sceneY + 8} L${w * 0.9} ${sceneY - 8} L${w} ${sceneY + 4} L${w} ${H} L0 ${H} Z`;
   const near = `M0 ${sceneY + 44} C${w * 0.25} ${sceneY + 26} ${w * 0.45} ${sceneY + 50} ${w * 0.65} ${sceneY + 36} S${w * 0.9} ${sceneY + 22} ${w} ${sceneY + 28} L${w} ${H} L0 ${H} Z`;
@@ -253,7 +259,7 @@ export function SkyBackdrop({
                 </G>
               </G>
             ) : (
-              <Circle cx={bx} cy={by} r={17} fill="#FFF4C7" />
+              <Circle cx={bx} cy={by} r={R} fill="#FFF4C7" />
             )}
           </Svg>
         )}

@@ -22,6 +22,7 @@ import { NowBlock, type DayActions } from '../day/DayPlanView';
 import { useDayPlan } from '../day/useDayPlan';
 import { ON_SKY, SkyHero, SkyTimes } from '../prayer/NextPrayerCard';
 import { SkyBackdrop } from '../sky/Sky';
+import { DailyHadithCard } from '../hadith/DailyHadithCard';
 import { UpdateBanner } from './UpdateBanner';
 import { WelcomeCard } from './WelcomeCard';
 
@@ -32,11 +33,12 @@ interface HomeScreenProps {
   /** Saved reading position. Al-Fatihah 1:1 until something else is opened. */
   position: ReadingPosition;
   onContinueReading: () => void;
-  onOpenSurahList: () => void;
   onOpenSettings: () => void;
-  onOpenBookmarks: () => void;
-  onOpenPrayerGuide: () => void;
   onOpenSearch: () => void;
+  /** The hadith of the day, opened in its book. */
+  onOpenHadithAt: (collection: 'bukhari', book: number, number: number) => void;
+  /** Learn the hadith of the day, when it is short enough. */
+  onStudyItem: (id: string) => void;
   onOpenPrayer: () => void;
   /** Memorization progress, for the day plan's review and new-ayah tasks. */
   progress: HifzProgressMap;
@@ -47,7 +49,7 @@ interface HomeScreenProps {
 }
 
 /**
- * The Quran tab, and the first thing the app shows. The sky of this moment
+ * The Today tab, and the first thing the app shows. The sky of this moment
  * fills the top and everything there is written straight on it: the next
  * prayer large, the day's times under it. Past the hills, on the page: the one
  * thing to do now, the day in five circles, and the Quran where you stopped.
@@ -56,10 +58,9 @@ interface HomeScreenProps {
 export function HomeScreen({
   position,
   onContinueReading,
-  onOpenSurahList,
   onOpenSettings,
-  onOpenBookmarks,
-  onOpenPrayerGuide,
+  onOpenHadithAt,
+  onStudyItem,
   onOpenSearch,
   onOpenPrayer,
   progress,
@@ -101,7 +102,12 @@ export function HomeScreen({
         contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
         showsVerticalScrollIndicator={false}
       >
-        <SkyBackdrop sceneY={sceneY} ground={colors.background} scrollY={scrollY} />
+        <SkyBackdrop
+          sceneY={sceneY}
+          ground={colors.background}
+          scrollY={scrollY}
+          top={insets.top}
+        />
 
         <View style={styles.top}>
           <Text style={[styles.brand, ON_SKY]}>Noor</Text>
@@ -127,7 +133,7 @@ export function HomeScreen({
 
           <Rise index={4} style={styles.quran}>
             <Text style={[type.heading, styles.section, { color: colors.textPrimary }]}>
-              {t('tabs.quran')}
+              {t('home.continueReading')}
             </Text>
             <NavRow
               icon="book-open"
@@ -143,10 +149,11 @@ export function HomeScreen({
                 </View>
               }
             />
-            <NavRow icon="list" title={t('home.allSurahs')} onPress={onOpenSurahList} />
-            <NavRow icon="bookmark" title={t('bookmarks.title')} onPress={onOpenBookmarks} />
-            <NavRow icon="compass" title={t('guide.title')} onPress={onOpenPrayerGuide} />
           </Rise>
+          {/* The hadith of the day lives here now: read once a day, beside the day. */}
+          <View style={styles.hadith}>
+            <DailyHadithCard onOpen={onOpenHadithAt} onStudy={onStudyItem} />
+          </View>
         </View>
       </Reanimated.ScrollView>
     </SafeAreaView>
@@ -195,6 +202,7 @@ const styles = StyleSheet.create({
   timesGap: { height: spacing.lg },
   page: { paddingHorizontal: screenPadding, rowGap: spacing.xl },
   quran: { rowGap: 0 },
+  hadith: { marginTop: spacing.xl },
   section: { marginBottom: spacing.xs },
   read: { paddingHorizontal: 16, minHeight: 36, borderRadius: 18, justifyContent: 'center' },
   readText: { fontWeight: '600' },

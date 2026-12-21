@@ -65,6 +65,10 @@ export function DailyHadithCard({
     >
       <Text style={[styles.label, { color: colors.textSecondary }]}>{t('home.hadithOfDay')}</Text>
       <AnnotatedText style={[styles.hadith, { color: colors.textPrimary }]}>{text}</AnnotatedText>
+      {/* There is no Kyrgyz translation of the collections yet: say so, not leave a guess. */}
+      {language === 'ky' && (
+        <Text style={[styles.note, { color: colors.textSecondary }]}>{t('adhkar.inRussian')}</Text>
+      )}
       <View style={styles.foot}>
         <Text style={[styles.source, { color: colors.textSecondary }]}>{source}</Text>
         {short && onStudy && (
@@ -89,6 +93,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 15, letterSpacing: 0.3, marginBottom: spacing.sm },
   hadith: { fontSize: 17, lineHeight: 26 },
   source: { fontSize: 15, lineHeight: 20, flex: 1 },
+  note: { fontSize: 15, lineHeight: 20, marginTop: spacing.xs },
   foot: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm },
   learn: { flexDirection: 'row', alignItems: 'center', columnGap: 5, minHeight: 32 },
   learnText: { fontSize: 15, fontWeight: '600' },

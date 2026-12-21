@@ -13,15 +13,19 @@ import type { StudyRequest } from '../services/study/queue';
  * carries the screen to return to, so back always lands where the person came
  * from — including Reader → memorize this ayah → back to the same place.
  */
-export type Tab = 'quran' | 'dhikr' | 'hadith' | 'hifz';
+/**
+ * Four tabs, one question each: what is today (prayer times, the task of now,
+ * where reading stopped), the Quran, what to say (adhkar, tasbih), and what to
+ * learn (reading Arabic, memorizing, how to pray, hadith).
+ */
+export type Tab = 'today' | 'quran' | 'dhikr' | 'learn';
 
-export const TABS: readonly Tab[] = ['quran', 'dhikr', 'hadith', 'hifz'];
+export const TABS: readonly Tab[] = ['today', 'quran', 'dhikr', 'learn'];
 
 export type DhikrMode = 'tasbih' | 'adhkar';
 
 export type Screen =
   | { name: 'tab'; tab: Tab }
-  | { name: 'surahList'; back: Screen }
   | { name: 'settings'; back: Screen }
   | { name: 'bookmarks'; back: Screen }
   | {
@@ -71,7 +75,7 @@ export type Screen =
       back: Screen;
     };
 
-export const QURAN_TAB: Screen = { name: 'tab', tab: 'quran' };
+export const HOME_TAB: Screen = { name: 'tab', tab: 'today' };
 
 /** Requested state of the Dhikr tab when something opens it (Home's "Today", a reminder). */
 export interface DhikrRequest {
@@ -84,10 +88,14 @@ export interface DhikrRequest {
  * Inside a hadith collection back goes up one level: book → collection → tab.
  */
 export function backFrom(screen: Screen): Screen | null {
-  if (screen.name === 'tab') return screen.tab === 'quran' ? null : QURAN_TAB;
-  // The collection list is the Hadith tab itself, so a collection goes back to it.
-  if (screen.name === 'hadith' && !screen.direct && screen.book !== undefined) {
-    return { ...screen, book: undefined };
+  if (screen.name === 'tab') return screen.tab === 'today' ? null : HOME_TAB;
+  // Hadith goes up one level at a time — book → collection → the list of
+  // collections — unless it was opened straight at a hadith from elsewhere.
+  if (screen.name === 'hadith' && !screen.direct) {
+    if (screen.book !== undefined) return { ...screen, book: undefined };
+    if (screen.collectionId !== undefined) {
+      return { ...screen, collectionId: undefined, focus: undefined };
+    }
   }
   return screen.back;
 }

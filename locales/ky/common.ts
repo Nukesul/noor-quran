@@ -14,6 +14,8 @@ export const ky: LanguagePack = {
     'tabs.dhikr': 'Зикир',
     'tabs.hadith': 'Хадистер',
     'tabs.hifz': 'Жаттоо',
+    'tabs.today': 'Бүгүн',
+    'tabs.learn': 'Окуу',
     'sky.timeOf': 'Азыр {name} убактысы · {end} чейин',
     'sky.forbidden.sunrise': 'Күн чыгыш: намаз окулбайт',
     'sky.forbidden.zenith': 'Зенит: намаз окулбайт',

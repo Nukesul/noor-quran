@@ -7,6 +7,8 @@ export const en: LanguagePack = {
     'tabs.dhikr': 'Dhikr',
     'tabs.hadith': 'Hadith',
     'tabs.hifz': 'Memorize',
+    'tabs.today': 'Today',
+    'tabs.learn': 'Learn',
     'sky.timeOf': 'Now: {name} time · until {end}',
     'sky.forbidden.sunrise': 'Sunrise: no prayer',
     'sky.forbidden.zenith': 'Zenith: no prayer',

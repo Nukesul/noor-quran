@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Tap } from '../../components/motion';
+import { NavRow } from '../../components/NavRow';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useScreenEdges } from '../../components/TabBar';
@@ -20,7 +21,15 @@ import {
   verseId,
 } from '../../services/hifz/queue';
 import { dayNumber, isDue, MASTERED_STAGE } from '../../services/hifz/schedule';
-import { SERIF_FONT, SERIF_SEMI, screenPadding, spacing, typography, useColors } from '../../theme';
+import {
+  SERIF_FONT,
+  SERIF_SEMI,
+  screenPadding,
+  spacing,
+  type,
+  typography,
+  useColors,
+} from '../../theme';
 import type { MemoText } from '../../services/memo/texts';
 import type { StudyRequest } from '../../services/study/queue';
 import { DuaList } from '../memo/DuaList';
@@ -45,6 +54,12 @@ interface HifzScreenProps {
   onEditText: (text: MemoText) => void;
   /** The reading course, for learning to read before memorizing. */
   onOpenCourse: () => void;
+  /**
+   * As the Learn tab: the other things to learn sit above memorization —
+   * how to pray and the hadith library. Absent when opened on its own.
+   */
+  onOpenPrayerGuide?: () => void;
+  onOpenHadith?: () => void;
   /** Absent at the root of a tab. */
   onBack?: () => void;
 }
@@ -71,6 +86,8 @@ export function HifzScreen({
   onStudy,
   onBack,
   onOpenCourse,
+  onOpenPrayerGuide,
+  onOpenHadith,
 }: HifzScreenProps) {
   const [tab, setTab] = useState<HifzTab>(initialTab);
   const { t, surahName } = useTranslation();
@@ -122,11 +139,20 @@ export function HifzScreen({
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.titleRow}>
           <Text style={[styles.title, !onBack && styles.titleRoot, { color: colors.textPrimary }]}>
-            {t('home.hifz')}
+            {onOpenHadith ? t('tabs.learn') : t('home.hifz')}
           </Text>
         </View>
 
         <CourseLine onOpen={onOpenCourse} />
+        {onOpenPrayerGuide && (
+          <NavRow icon="compass" title={t('guide.title')} onPress={onOpenPrayerGuide} />
+        )}
+        {onOpenHadith && <NavRow icon="feather" title={t('tabs.hadith')} onPress={onOpenHadith} />}
+        {onOpenHadith && (
+          <Text style={[type.heading, styles.learnHeading, { color: colors.textPrimary }]}>
+            {t('home.hifz')}
+          </Text>
+        )}
 
         {/* Three kinds of text, one way of learning. */}
         <View style={[styles.tabs, { backgroundColor: colors.verseSelected }]}>
@@ -333,6 +359,7 @@ export function HifzScreen({
 }
 
 const styles = StyleSheet.create({
+  learnHeading: { marginTop: spacing.xl, marginBottom: spacing.sm },
   planLine: { fontFamily: SERIF_SEMI, fontSize: 17, marginTop: spacing.lg },
   planNote: { fontSize: 15, lineHeight: 20, marginTop: 2 },
   planRow: {
