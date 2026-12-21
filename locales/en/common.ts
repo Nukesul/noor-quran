@@ -422,6 +422,10 @@ export const en: LanguagePack = {
     'reader.footnotes': 'Notes',
 
     'reader.readingControls': 'Reading settings',
+
+    'reader.listenShort': 'Listen',
+
+    'reader.textShort': 'Text',
     'reader.readingStyle': 'Reading style',
     'reader.modeVerse': 'Verse by verse',
     'reader.modeBook': 'Book',
@@ -514,7 +518,6 @@ export const en: LanguagePack = {
     'adhkar.stop': 'Stop',
     'adhkar.listenFailed': 'The recording did not load',
     'adhkar.title': 'Adhkar',
-    'adhkar.more': 'More',
     'adhkar.restart': 'Start again',
     'adhkar.counterShort': '{count} of {total}',
     'adhkar.cat.morning': 'Morning',
@@ -611,6 +614,7 @@ export const en: LanguagePack = {
     'hifz.new': 'New this session',
     'hifz.learned': 'Learned',
     'hifz.start': 'Start',
+    'hifz.chooseSurah': 'Choose a surah',
     'hifz.nothingToday': 'All done for today. Come back tomorrow.',
     'hifz.loadError': 'Could not load the surah',
     'hifz.step.listen': 'Listen',

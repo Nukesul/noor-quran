@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   rowText: { flex: 1, rowGap: 2 },
-  title: { fontSize: 16, lineHeight: 22 },
+  title: { fontSize: 17, lineHeight: 23 },
   meta: { fontSize: 15, lineHeight: 20 },
   arabic: { fontFamily: ARABIC_FONT, fontSize: 22, lineHeight: 44 },
 });

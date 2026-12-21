@@ -385,6 +385,9 @@ function AppContent() {
             onOpenCollection={(id) => go({ ...screen, collectionId: id })}
             onOpenBook={(book) => go({ ...screen, book })}
             onStudy={(id) => study({ kind: 'item', id }, screen)}
+            onOpenTopic={(topicId) =>
+              go({ name: 'search', state: { query: '', topicId, scope: 'all' }, back: screen })
+            }
             onBack={back}
           />
         );

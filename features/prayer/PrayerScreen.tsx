@@ -188,6 +188,8 @@ export function PrayerScreen({
               now={now}
               current={current}
               center={{
+                // Said on screen, not only to TalkBack: the gold row below is a different prayer.
+                label: t('prayer.next'),
                 title: t(`prayer.${next.name}`),
                 time: clock(next.at),
                 line: countdown(now, next.at, t),

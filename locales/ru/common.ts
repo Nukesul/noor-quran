@@ -428,6 +428,10 @@ export const ru: LanguagePack = {
     'reader.footnotes': 'Примечания',
 
     'reader.readingControls': 'Настройки чтения',
+
+    'reader.listenShort': 'Слушать',
+
+    'reader.textShort': 'Текст',
     'reader.readingStyle': 'Режим чтения',
     'reader.modeVerse': 'По аятам',
     'reader.modeBook': 'Книга',
@@ -520,7 +524,6 @@ export const ru: LanguagePack = {
     'adhkar.stop': 'Стоп',
     'adhkar.listenFailed': 'Запись не загрузилась',
     'adhkar.title': 'Азкары',
-    'adhkar.more': 'Ещё',
     'adhkar.restart': 'Начать заново',
     'adhkar.counterShort': '{count} из {total}',
     'adhkar.cat.morning': 'Утро',
@@ -617,6 +620,7 @@ export const ru: LanguagePack = {
     'hifz.new': 'Новых в сессии',
     'hifz.learned': 'В памяти',
     'hifz.start': 'Начать',
+    'hifz.chooseSurah': 'Выбрать суру',
     'hifz.nothingToday': 'На сегодня всё. Возвращайтесь завтра.',
     'hifz.loadError': 'Не удалось загрузить суру',
     'hifz.step.listen': 'Слушай',

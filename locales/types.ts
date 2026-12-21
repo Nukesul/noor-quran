@@ -436,6 +436,8 @@ export interface AppStrings {
   'reader.footnotes': string;
 
   'reader.readingControls': string;
+  'reader.listenShort': string;
+  'reader.textShort': string;
   'reader.readingStyle': string;
   'reader.modeVerse': string;
   'reader.modeBook': string;
@@ -527,7 +529,6 @@ export interface AppStrings {
   'adhkar.stop': string;
   'adhkar.listenFailed': string;
   'adhkar.title': string;
-  'adhkar.more': string;
   'adhkar.restart': string;
   'adhkar.counterShort': string;
   'adhkar.cat.morning': string;
@@ -623,6 +624,7 @@ export interface AppStrings {
   'hifz.new': string;
   'hifz.learned': string;
   'hifz.start': string;
+  'hifz.chooseSurah': string;
   'hifz.nothingToday': string;
   'hifz.loadError': string;
   'hifz.step.listen': string;

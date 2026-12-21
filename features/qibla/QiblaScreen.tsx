@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
   placeRow: { flexDirection: 'row', alignItems: 'center', columnGap: 6 },
   dialBox: { alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.lg },
   pointer: { marginBottom: 4 },
-  headline: { fontSize: 26, lineHeight: 32, fontWeight: '700', textAlign: 'center' },
+  headline: { fontSize: 20, lineHeight: 26, fontWeight: '700', textAlign: 'center' },
   guide: { marginTop: spacing.md },
   warn: {
     flexDirection: 'row',

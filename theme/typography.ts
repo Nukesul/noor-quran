@@ -28,7 +28,7 @@ export const typography = {
   // Slightly heavier than its size suggests: Arabic-Indic digits are visually
   // lighter than Latin ones, so 13/600 is needed to read as clearly as 12/400
   // would in Latin — while still staying quieter than the translation.
-  verseNumber: { fontSize: 13, lineHeight: 17, fontWeight: '600' },
+  verseNumber: { fontSize: 15, lineHeight: 19, fontWeight: '600' },
 } satisfies Record<string, TextStyle>;
 
 export type Typography = typeof typography;

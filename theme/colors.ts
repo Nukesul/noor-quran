@@ -66,8 +66,8 @@ const darkColors = {
   /** Hairline separators — subtle, barely visible. */
   divider: '#2A2858',
 
-  /** Accent green — slightly brighter to read against the dark surface. */
-  accent: '#5ED6A0',
+  /** Accent green — deep enough to be calm (not mint), still ≥ 4.8:1 for text on every night fill. */
+  accent: '#45B886',
   /** Soft green — the verse-number badge fill, darker for night reading. */
   accentSoft: '#1E3A44',
 

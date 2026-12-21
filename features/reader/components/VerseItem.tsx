@@ -15,7 +15,6 @@ import {
   useColors,
 } from '../../../theme';
 import type { Verse } from '../../../types/quran';
-import { toArabicNumber } from '../../../utils/toArabicNumber';
 import { VerseFootnotes } from './VerseFootnotes';
 import { AnnotatedText } from '../../../components/AnnotatedText';
 import { VerseToolbar, type VerseActions } from './VerseToolbar';
@@ -128,9 +127,9 @@ function VerseItemComponent({
                   { color: colors.accent },
                   isSelected && { color: colors.background },
                 ]}
-                maxFontSizeMultiplier={1.2}
               >
-                {toArabicNumber(verse.numberInSurah)}
+                {/* Plain digits: many readers do not know ٤ as 4. The mushaf view keeps ۝٤. */}
+                {verse.numberInSurah}
               </Text>
             </View>
           </View>
@@ -214,9 +213,10 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   numberBadge: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    minWidth: 34,
+    minHeight: 34,
+    paddingHorizontal: 5,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
   },

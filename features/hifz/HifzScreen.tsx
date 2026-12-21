@@ -21,15 +21,7 @@ import {
   verseId,
 } from '../../services/hifz/queue';
 import { dayNumber, isDue, MASTERED_STAGE } from '../../services/hifz/schedule';
-import {
-  SERIF_FONT,
-  SERIF_SEMI,
-  screenPadding,
-  spacing,
-  type,
-  typography,
-  useColors,
-} from '../../theme';
+import { SERIF_FONT, screenPadding, spacing, type, typography, useColors } from '../../theme';
 import type { MemoText } from '../../services/memo/texts';
 import type { StudyRequest } from '../../services/study/queue';
 import { DuaList } from '../memo/DuaList';
@@ -97,6 +89,7 @@ export function HifzScreen({
 
   const [surahNumber, setSurahNumber] = useState(initialSurahNumber ?? surahNumbers[0]);
   const [newCount, setNewCount] = useState<number>(DEFAULT_NEW_PER_SESSION);
+  const [picking, setPicking] = useState(false);
   const { surah, error, retry } = useSurah(surahNumber, editions);
 
   const summary = SURAH_INDEX[surahNumber - 1] ?? SURAH_INDEX[0];
@@ -200,49 +193,116 @@ export function HifzScreen({
 
         {tab === 'quran' && (
           <>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.chipScroll}
-              contentContainerStyle={styles.chips}
-            >
-              {surahNumbers.map((number) => {
-                const item = SURAH_INDEX[number - 1];
-                const active = number === summary.number;
+            {/* Today's task and its button first: everything else is below it. */}
+            <Text style={[styles.cardSurah, { color: colors.textPrimary }]}>
+              {surahName(summary)}
+            </Text>
+            <Text style={[styles.planLine, { color: colors.textSecondary }]}>
+              {t('hifz.todayPlan', { review: stats.review, fresh: freshThisSession })}
+            </Text>
+            {stats.review > stats.reviewHere && (
+              <Text style={[styles.planNote, { color: colors.textSecondary }]}>
+                {t('hifz.reviewAll')}
+              </Text>
+            )}
+            {startAyah > 1 && stats.fresh > 0 && (
+              <Text style={[styles.planNote, { color: colors.textSecondary }]}>
+                {t('hifz.fromAyah', { n: startAyah })}
+              </Text>
+            )}
 
-                return (
+            <View style={styles.startBox}>
+              {error && !isLoaded ? (
+                <View style={styles.error}>
+                  <Text style={[styles.note, { color: colors.textSecondary }]}>
+                    {t('hifz.loadError')}
+                  </Text>
                   <Tap
-                    key={number}
-                    onPress={() => setSurahNumber(number)}
+                    onPress={retry}
                     accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    style={({ pressed }) => [
-                      styles.chip,
-                      {
-                        borderColor: active ? colors.accent : 'transparent',
-                        backgroundColor: active ? colors.accent : colors.surface,
-                      },
-                      pressed && { opacity: 0.6 },
-                    ]}
+                    style={({ pressed }) => [styles.link, pressed && { opacity: 0.45 }]}
                   >
-                    <Text
-                      style={[
-                        styles.chipText,
-                        { color: active ? colors.onAccent : colors.textPrimary },
-                      ]}
-                    >
-                      {number} · {surahName(item)}
+                    <Text style={[styles.linkText, { color: colors.textPrimary }]}>
+                      {t('reader.retry')}
                     </Text>
                   </Tap>
-                );
-              })}
-            </ScrollView>
+                </View>
+              ) : hasWork ? (
+                <ActionButton
+                  variant="primary"
+                  label={t('hifz.start')}
+                  disabled={!isLoaded}
+                  onPress={() =>
+                    onStudy({
+                      kind: 'surah',
+                      surah: summary.number,
+                      versesCount: summary.versesCount,
+                      newCount,
+                      fromAyah: startAyah,
+                    })
+                  }
+                />
+              ) : (
+                <Text style={[styles.note, { color: colors.textSecondary }]}>
+                  {t('hifz.nothingToday')}
+                </Text>
+              )}
+            </View>
 
-            {/* Where this surah stands: the headline people come back for. */}
+            {/* Which surah: a list with each one's progress, not a ribbon of look-alike pills. */}
+            <NavRow
+              icon="list"
+              title={t('hifz.chooseSurah')}
+              sub={`${summary.number} · ${surahName(summary)}`}
+              onPress={() => setPicking((value) => !value)}
+              right={
+                <Feather
+                  name={picking ? 'chevron-up' : 'chevron-down'}
+                  size={22}
+                  color={colors.textSecondary}
+                />
+              }
+            />
+            {picking && (
+              <View style={styles.surahList}>
+                {surahNumbers.map((number) => {
+                  const item = SURAH_INDEX[number - 1];
+                  const active = number === summary.number;
+                  const done = masteredIn(progress, number, item.versesCount);
+                  return (
+                    <Tap
+                      key={number}
+                      onPress={() => {
+                        setSurahNumber(number);
+                        setPicking(false);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      style={({ pressed }) => [styles.surahRow, pressed && { opacity: 0.6 }]}
+                    >
+                      <Text
+                        style={[
+                          type.body,
+                          styles.surahName,
+                          { color: active ? colors.accent : colors.textPrimary },
+                          active && styles.tabActive,
+                        ]}
+                        numberOfLines={2}
+                      >
+                        {number} · {surahName(item)}
+                      </Text>
+                      <Text style={[type.small, { color: colors.textSecondary }]}>
+                        {t('hifz.surahProgress', { mastered: done, total: item.versesCount })}
+                      </Text>
+                      {active && <Feather name="check" size={20} color={colors.accent} />}
+                    </Tap>
+                  );
+                })}
+              </View>
+            )}
+
+            {/* Where this surah stands. */}
             <View style={styles.card}>
-              <Text style={[styles.cardSurah, { color: colors.textPrimary }]}>
-                {surahName(summary)}
-              </Text>
               <SurahRing
                 surahNumber={summary.number}
                 total={summary.versesCount}
@@ -253,15 +313,6 @@ export function HifzScreen({
               />
             </View>
 
-            {/* The session in one line, and its one setting next to it. */}
-            <Text style={[styles.planLine, { color: colors.textPrimary }]}>
-              {t('hifz.todayPlan', { review: stats.review, fresh: freshThisSession })}
-            </Text>
-            {stats.review > stats.reviewHere && (
-              <Text style={[styles.planNote, { color: colors.textSecondary }]}>
-                {t('hifz.reviewAll')}
-              </Text>
-            )}
             <View style={styles.planRow}>
               <Text style={[styles.optionLabel, { color: colors.textSecondary }]}>
                 {t('hifz.newPerSession')}
@@ -299,48 +350,6 @@ export function HifzScreen({
               </View>
             </View>
 
-            {startAyah > 1 && stats.fresh > 0 && (
-              <Text style={[styles.note, styles.fromNote, { color: colors.textSecondary }]}>
-                {t('hifz.fromAyah', { n: startAyah })}
-              </Text>
-            )}
-
-            {error && !isLoaded ? (
-              <View style={styles.error}>
-                <Text style={[styles.note, { color: colors.textSecondary }]}>
-                  {t('hifz.loadError')}
-                </Text>
-                <Tap
-                  onPress={retry}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [styles.link, pressed && { opacity: 0.45 }]}
-                >
-                  <Text style={[styles.linkText, { color: colors.textPrimary }]}>
-                    {t('reader.retry')}
-                  </Text>
-                </Tap>
-              </View>
-            ) : hasWork ? (
-              <ActionButton
-                variant="primary"
-                label={t('hifz.start')}
-                disabled={!isLoaded}
-                onPress={() =>
-                  onStudy({
-                    kind: 'surah',
-                    surah: summary.number,
-                    versesCount: summary.versesCount,
-                    newCount,
-                    fromAyah: startAyah,
-                  })
-                }
-              />
-            ) : (
-              <Text style={[styles.note, { color: colors.textSecondary }]}>
-                {t('hifz.nothingToday')}
-              </Text>
-            )}
-
             <Tap
               onPress={() => onOpenReader(summary.number, startAyah)}
               accessibilityRole="button"
@@ -358,9 +367,29 @@ export function HifzScreen({
   );
 }
 
+/** How many ayahs of a surah are learned for good. */
+function masteredIn(progress: HifzProgressMap, surah: number, versesCount: number): number {
+  let done = 0;
+  for (let ayah = 1; ayah <= versesCount; ayah++) {
+    const entry = progress[verseId(surah, ayah)];
+    if (entry && entry.stage >= MASTERED_STAGE) done += 1;
+  }
+  return done;
+}
+
 const styles = StyleSheet.create({
   learnHeading: { marginTop: spacing.xl, marginBottom: spacing.sm },
-  planLine: { fontFamily: SERIF_SEMI, fontSize: 17, marginTop: spacing.lg },
+  planLine: { fontSize: 17, lineHeight: 24 },
+  startBox: { marginTop: spacing.md, marginBottom: spacing.lg },
+  surahList: { marginBottom: spacing.md },
+  surahRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: spacing.sm,
+    minHeight: 52,
+    paddingLeft: 40,
+  },
+  surahName: { flex: 1 },
   planNote: { fontSize: 15, lineHeight: 20, marginTop: 2 },
   planRow: {
     flexDirection: 'row',
@@ -409,23 +438,14 @@ const styles = StyleSheet.create({
   },
   tabText: { fontSize: 15 },
   tabActive: { fontWeight: '600' },
-  chipScroll: { flexGrow: 0, marginHorizontal: -screenPadding, marginBottom: spacing.lg },
-  chips: { paddingHorizontal: screenPadding, columnGap: spacing.sm },
-  chip: {
-    minHeight: 48,
-    borderRadius: 22,
-    borderWidth: 1,
-    paddingHorizontal: spacing.md,
-    justifyContent: 'center',
-  },
   chipText: { fontSize: 17, lineHeight: 23 },
-  card: { marginBottom: spacing.lg },
+  card: { marginTop: spacing.md, marginBottom: spacing.lg },
   cardSurah: {
     fontFamily: SERIF_FONT,
     fontSize: 20,
     lineHeight: 25,
     alignSelf: 'flex-start',
-    marginBottom: spacing.sm,
+    marginBottom: 2,
   },
   optionLabel: { fontSize: 15, lineHeight: 21, flexShrink: 1 },
   options: { flexDirection: 'row', columnGap: spacing.xs },

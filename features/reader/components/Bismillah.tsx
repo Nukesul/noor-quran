@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { useTranslation } from '../../../locales';
 import { screenPadding, spacing, typography, useColors } from '../../../theme';
@@ -14,11 +14,23 @@ import { screenPadding, spacing, typography, useColors } from '../../../theme';
 function BismillahComponent() {
   const { t } = useTranslation();
   const colors = useColors();
+  const { width } = useWindowDimensions();
+  // The ligature ﷽ is one glyph about 11.4 times as wide as it is tall in
+  // Amiri Quran: at the full size it ran past both edges of a 412 dp phone.
+  const fontSize = Math.min(
+    typography.bismillah.fontSize,
+    (width - screenPadding * 2) / BISMILLAH_WIDTH,
+  );
 
   return (
     <View style={styles.container}>
       <Text
-        style={[styles.text, { color: colors.textPrimary }]}
+        style={[
+          styles.text,
+          { color: colors.textPrimary, fontSize, lineHeight: Math.round(fontSize * 1.95) },
+        ]}
+        // A drawing, not words: a larger phone font would only push it off screen.
+        maxFontSizeMultiplier={1}
         accessibilityLabel={t('reader.bismillahA11y')}
       >
         ﷽
@@ -26,6 +38,9 @@ function BismillahComponent() {
     </View>
   );
 }
+
+/** Width of ﷽ in Amiri Quran per unit of font size (measured), with a little air. */
+const BISMILLAH_WIDTH = 11.8;
 
 export const Bismillah = memo(BismillahComponent);
 

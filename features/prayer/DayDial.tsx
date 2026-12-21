@@ -58,7 +58,8 @@ export function DayDial({
   now: Date;
   /** The prayer whose time it is now, if any. */
   current?: PrayerName;
-  center: { title: string; time: string; line: string };
+  /** `label` names what the middle shows ("Next prayer"); hidden under a moving finger. */
+  center: { label?: string; title: string; time: string; line: string };
   /**
    * Run a finger round the ring to see any moment of the day: which part it
    * is, its time, and how long until it.
@@ -306,6 +307,7 @@ export function DayDial({
       return from <= to ? hour >= from && hour < to : hour >= from || hour < to;
     });
     shown = {
+      label: undefined,
       title: scrub.name(partOfDay(hours, hour)),
       time: `${String(Math.floor(scrubMinute / 60)).padStart(2, '0')}:${String(scrubMinute % 60).padStart(2, '0')}`,
       line: scrub.until(at),
@@ -336,6 +338,11 @@ export function DayDial({
             ]}
             pointerEvents="none"
           >
+            {shown.label && (
+              <Text style={[type.small, ON_SKY, styles.soft]} numberOfLines={1}>
+                {shown.label}
+              </Text>
+            )}
             <Text
               style={[type.title, ON_SKY, red && { color: FORBIDDEN_RED }]}
               numberOfLines={1}

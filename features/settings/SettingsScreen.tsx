@@ -13,6 +13,7 @@ import { PhoneCheck } from './PhoneCheck';
 import { OfflineSection } from './OfflineSection';
 import { openOnboarding } from '../onboarding/onboardingStore';
 import { APP_VERSION } from '../../constants/appVersion';
+import { TRANSLATION_LABEL_KEY } from '../../constants/translationLabels';
 import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
 import { APP_LANGUAGES, LANGUAGE_LABELS, useTranslation, type TranslationKey } from '../../locales';
 import type { Edition } from '../../types/quran';
@@ -51,12 +52,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
  * its id, so adding another translation in the same language needs no change
  * here.
  */
-const TRANSLATION_LABEL_KEY: Readonly<Record<string, TranslationKey>> = {
-  ru: 'settings.translationRussian',
-  en: 'settings.translationEnglish',
-  ky: 'settings.translationKyrgyz',
-};
-
 const THEME_MODES: readonly ThemeMode[] = ['sky', 'light', 'dark', 'system', 'sepia', 'night'];
 
 const THEME_LABEL_KEY: Record<ThemeMode, TranslationKey> = {

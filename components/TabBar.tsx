@@ -9,6 +9,7 @@ import Reanimated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { useTranslation, type TranslationKey } from '../locales';
 import { TABS, type Tab } from '../navigation/screens';
@@ -196,30 +197,39 @@ export function TabIcon({ tab, color }: { tab: Tab; color: string }) {
   return <Feather name={name} size={22} color={color} />;
 }
 
-const BEADS = 9;
+/**
+ * A string of prayer beads: a loop of beads closed by a larger one with a
+ * tassel under it. A ring of dots alone read as a loading spinner.
+ */
+const BEADS = 10;
 
 function BeadsIcon({ color }: { color: string }) {
+  const cx = 11;
+  const cy = 8;
+  const r = 6.5;
+  const beads = Array.from({ length: BEADS }, (_, index) => {
+    // From the lower left round the top to the lower right, leaving the gap
+    // at the bottom where the string runs down to the big bead.
+    const angle = ((150 + (240 * index) / (BEADS - 1)) * Math.PI) / 180;
+    return { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
+  });
+  const first = beads[0];
+  const last = beads[BEADS - 1];
   return (
-    <View style={styles.beads}>
-      {Array.from({ length: BEADS }, (_, index) => {
-        // A gap at the bottom where the tassel would hang.
-        const angle = Math.PI * 1.5 + (Math.PI * 2 * (index + 1)) / (BEADS + 1);
-        return (
-          <View
-            key={index}
-            style={[
-              styles.bead,
-              {
-                backgroundColor: color,
-                left: 11 + 8.5 * Math.cos(angle) - 2,
-                top: 11 - 8.5 * Math.sin(angle) - 2,
-              },
-            ]}
-          />
-        );
-      })}
-      <View style={[styles.tassel, { backgroundColor: color }]} />
-    </View>
+    <Svg width={22} height={22} viewBox="0 0 22 22">
+      <Path
+        d={`M${first.x} ${first.y} L${cx} 15 L${last.x} ${last.y}`}
+        stroke={color}
+        strokeWidth={1.3}
+        fill="none"
+        strokeLinejoin="round"
+      />
+      {beads.map((bead, index) => (
+        <Circle key={index} cx={bead.x} cy={bead.y} r={1.75} fill={color} />
+      ))}
+      <Circle cx={cx} cy={15.6} r={2.3} fill={color} />
+      <Path d={`M${cx} 17.5 L${cx - 2} 22 L${cx + 2} 22 Z`} fill={color} />
+    </Svg>
   );
 }
 
@@ -242,7 +252,4 @@ const styles = StyleSheet.create({
     borderRadius: 4.5,
     borderWidth: 1.5,
   },
-  beads: { width: 22, height: 22 },
-  bead: { position: 'absolute', width: 4, height: 4, borderRadius: 2 },
-  tassel: { position: 'absolute', left: 10.25, top: 18, width: 1.5, height: 4, borderRadius: 1 },
 });

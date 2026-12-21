@@ -433,6 +433,10 @@ export const ky: LanguagePack = {
     'reader.footnotes': 'Эскертүүлөр',
 
     'reader.readingControls': 'Окуу жөндөөлөрү',
+
+    'reader.listenShort': 'Угуу',
+
+    'reader.textShort': 'Текст',
     'reader.readingStyle': 'Окуу режими',
     'reader.modeVerse': 'Аят боюнча',
     'reader.modeBook': 'Китеп',
@@ -525,7 +529,6 @@ export const ky: LanguagePack = {
     'adhkar.stop': 'Токтотуу',
     'adhkar.listenFailed': 'Жазуу жүктөлгөн жок',
     'adhkar.title': 'Зикирлер',
-    'adhkar.more': 'Дагы',
     'adhkar.restart': 'Кайра баштоо',
     'adhkar.counterShort': '{total} ичинен {count}',
     'adhkar.cat.morning': 'Эртең менен',
@@ -623,6 +626,7 @@ export const ky: LanguagePack = {
     'hifz.new': 'Бул сессияда жаңы',
     'hifz.learned': 'Эсте',
     'hifz.start': 'Баштоо',
+    'hifz.chooseSurah': 'Сүрөнү тандоо',
     'hifz.nothingToday': 'Бүгүнкү иш бүттү. Эртең кайра келиңиз.',
     'hifz.loadError': 'Сүрөнү жүктөө мүмкүн болгон жок',
     'hifz.step.listen': 'Ук',

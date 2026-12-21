@@ -30,6 +30,7 @@ import {
   screenPadding,
   spacing,
   touchTarget,
+  type,
   typography,
   useColors,
 } from '../../theme';
@@ -551,6 +552,15 @@ export function ReaderScreen({
             size={20}
             color={recitation.ayah === null ? colors.textSecondary : colors.accent}
           />
+          {/* Words under both icons: a headphone and "Aa" do not explain themselves. */}
+          <Text
+            style={[
+              styles.controlLabel,
+              { color: recitation.ayah === null ? colors.textSecondary : colors.accent },
+            ]}
+          >
+            {t('reader.listenShort')}
+          </Text>
         </Tap>
 
         <Tap
@@ -561,6 +571,9 @@ export function ReaderScreen({
           style={({ pressed }) => [styles.controlsButton, pressed && styles.pressed]}
         >
           <Text style={[styles.controlsGlyph, { color: colors.textSecondary }]}>Aa</Text>
+          <Text style={[styles.controlLabel, { color: colors.textSecondary }]}>
+            {t('reader.textShort')}
+          </Text>
         </Tap>
       </View>
 
@@ -714,14 +727,14 @@ const styles = StyleSheet.create({
     height: 2,
   },
   listenButton: {
-    width: touchTarget,
-    height: touchTarget,
+    minWidth: 56,
+    minHeight: 56,
     alignItems: 'center',
     justifyContent: 'center',
   },
   controlsButton: {
-    width: touchTarget,
-    height: touchTarget,
+    minWidth: 56,
+    minHeight: 56,
     alignItems: 'center',
     justifyContent: 'center',
     // Mirrors the back control's optical pull-back on the other margin.
@@ -732,6 +745,11 @@ const styles = StyleSheet.create({
   },
   controlsGlyph: {
     fontSize: 17,
+    lineHeight: 20,
+  },
+  controlLabel: {
+    ...type.caption,
+    fontWeight: '400',
   },
   surface: {
     flex: 1,

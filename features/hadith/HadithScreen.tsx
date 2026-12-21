@@ -100,7 +100,36 @@ function CollectionsView({
           <>
             <Text style={[styles.heading, { color: colors.textPrimary }]}>{t('hadith.title')}</Text>
             {onOpenHadithAt && <DailyHadithCard onOpen={onOpenHadithAt} onStudy={onStudy} />}
-            <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
+            {/* Topics first: most people look for "patience" or "prayer", not for a book. */}
+            {onOpenTopic && (
+              <>
+                <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
+                  {t('hadith.topics')}
+                </Text>
+                <View style={styles.topics}>
+                  {SEARCH_TOPICS.map((topic) => (
+                    <Tap
+                      key={topic.id}
+                      onPress={() => onOpenTopic(topic.id)}
+                      accessibilityRole="button"
+                      style={({ pressed }) => [
+                        styles.topic,
+                        { backgroundColor: colors.surface },
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <Feather name={topic.icon} size={14} color={colors.accent} />
+                      <Text style={[styles.topicText, { color: colors.textPrimary }]}>
+                        {topicTitle(topic, language)}
+                      </Text>
+                    </Tap>
+                  ))}
+                </View>
+              </>
+            )}
+            <Text
+              style={[styles.sectionLabel, styles.topicsLabel, { color: colors.textSecondary }]}
+            >
               {t('hadith.collections')}
             </Text>
           </>
@@ -129,34 +158,6 @@ function CollectionsView({
         }}
         ListFooterComponent={
           <>
-            {onOpenTopic && (
-              <>
-                <Text
-                  style={[styles.sectionLabel, styles.topicsLabel, { color: colors.textSecondary }]}
-                >
-                  {t('hadith.topics')}
-                </Text>
-                <View style={styles.topics}>
-                  {SEARCH_TOPICS.map((topic) => (
-                    <Tap
-                      key={topic.id}
-                      onPress={() => onOpenTopic(topic.id)}
-                      accessibilityRole="button"
-                      style={({ pressed }) => [
-                        styles.topic,
-                        { backgroundColor: colors.surface },
-                        pressed && styles.pressed,
-                      ]}
-                    >
-                      <Feather name={topic.icon} size={14} color={colors.accent} />
-                      <Text style={[styles.topicText, { color: colors.textPrimary }]}>
-                        {topicTitle(topic, language)}
-                      </Text>
-                    </Tap>
-                  ))}
-                </View>
-              </>
-            )}
             <Text style={[styles.footnote, { color: colors.textSecondary }]}>
               {t('hadith.sourceNote')}
             </Text>
@@ -564,7 +565,7 @@ const styles = StyleSheet.create({
   },
   cardHead: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.sm, flexWrap: 'wrap' },
   numberChip: { borderRadius: 10, paddingHorizontal: spacing.sm, paddingVertical: 3 },
-  numberText: { fontSize: 13, fontWeight: '600' },
+  numberText: { fontSize: 14, fontWeight: '600' },
   grade: { fontSize: 15 },
   translation: { fontSize: 17, lineHeight: 27, marginTop: spacing.xs },
   chain: { fontSize: 15, lineHeight: 21, marginTop: spacing.sm },

@@ -145,6 +145,18 @@ export function PrayerGuideScreen({
                       pressed && styles.pressed,
                     ]}
                   >
+                    {/* A play mark: these start the prayer, they do not choose anything. */}
+                    <Feather
+                      name="play"
+                      size={14}
+                      color={
+                        main
+                          ? colors.onAccent
+                          : part.weight === 'optional'
+                            ? colors.textSecondary
+                            : colors.accent
+                      }
+                    />
                     <Text
                       style={[
                         styles.chipText,
@@ -314,7 +326,15 @@ const styles = StyleSheet.create({
   },
   planName: { fontFamily: SERIF_SEMI, fontSize: 17 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  chip: { minHeight: 40, paddingHorizontal: 14, borderRadius: 20, justifyContent: 'center' },
+  // Buttons, not pills: a square-ish corner and a play mark (pills are for choosing).
+  chip: {
+    minHeight: 44,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: 6,
+  },
   chipText: { fontSize: 15, fontWeight: '600' },
   fold: { marginTop: spacing.sm },
   foldHead: {

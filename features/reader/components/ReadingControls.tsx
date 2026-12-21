@@ -5,6 +5,8 @@ import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { Tap } from '../../../components/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { TRANSLATION_LABEL_KEY } from '../../../constants/translationLabels';
+import { useQuranTranslation } from '../../../hooks/QuranTranslationProvider';
 import { useReaderSettings } from '../../../hooks/ReaderSettingsProvider';
 import { useTranslation, type TranslationKey } from '../../../locales';
 import {
@@ -132,6 +134,7 @@ function ReadingControlsComponent({ onClose }: ReadingControlsProps) {
     stepTranslation,
     toggleFlipped,
   } = useReaderSettings();
+  const { selected, options, selectTranslation } = useQuranTranslation();
 
   // Absolutely-positioned children ignore the SafeAreaView's padding, so the
   // inset has to be added back by hand or the panel sits over the status bar.
@@ -170,7 +173,8 @@ function ReadingControlsComponent({ onClose }: ReadingControlsProps) {
             backgroundColor: colors.background,
             borderColor: colors.divider,
             shadowColor: colors.shadow,
-            top: insets.top + touchTarget + spacing.xs,
+            // Below the Reader's top bar: icons with their words under them.
+            top: insets.top + 56 + spacing.xs,
             opacity: progress,
             transform: [{ translateY }],
           },
@@ -193,13 +197,54 @@ function ReadingControlsComponent({ onClose }: ReadingControlsProps) {
               accessibilityLabel={t(MODE_LABEL_KEY[option])}
               style={({ pressed }) => [styles.modeRow, pressed && styles.pressed]}
             >
-              <Text style={[styles.modeText, isActive && { color: colors.textPrimary }]}>
+              <Text
+                style={[
+                  styles.modeText,
+                  { color: isActive ? colors.textPrimary : colors.textSecondary },
+                ]}
+              >
                 {t(MODE_LABEL_KEY[option])}
               </Text>
               {isActive && <Feather name="check" size={iconSize.action} color={colors.accent} />}
             </Tap>
           );
         })}
+
+        <View style={[styles.divider, { backgroundColor: colors.divider }]} />
+
+        {/* The translation, where it is read: not three screens away in settings. */}
+        <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
+          {t('settings.quranTranslation')}
+        </Text>
+        <View style={styles.choices}>
+          {options.map((option) => {
+            const isActive = option.id === selected.id;
+            const labelKey = TRANSLATION_LABEL_KEY[option.edition.language];
+            const label = labelKey ? t(labelKey) : option.edition.name;
+            return (
+              <Tap
+                key={option.id}
+                onPress={() => selectTranslation(option.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isActive }}
+                style={({ pressed }) => [
+                  styles.choice,
+                  { backgroundColor: isActive ? colors.accent : colors.surface },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.choiceText,
+                    { color: isActive ? colors.onAccent : colors.textPrimary },
+                  ]}
+                >
+                  {label}
+                </Text>
+              </Tap>
+            );
+          })}
+        </View>
 
         <View style={[styles.divider, { backgroundColor: colors.divider }]} />
 
@@ -225,7 +270,12 @@ function ReadingControlsComponent({ onClose }: ReadingControlsProps) {
           accessibilityLabel={t('reader.flip')}
           style={({ pressed }) => [styles.flipRow, pressed && styles.pressed]}
         >
-          <Text style={[styles.sizeLabel, isFlipped && { color: colors.textPrimary }]}>
+          <Text
+            style={[
+              styles.sizeLabel,
+              { color: isFlipped ? colors.textPrimary : colors.textSecondary },
+            ]}
+          >
             {t('reader.flip')}
           </Text>
 
@@ -245,6 +295,9 @@ function ReadingControlsComponent({ onClose }: ReadingControlsProps) {
 export const ReadingControls = memo(ReadingControlsComponent);
 
 const styles = StyleSheet.create({
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xs },
+  choice: { minHeight: 40, paddingHorizontal: 14, borderRadius: 20, justifyContent: 'center' },
+  choiceText: { fontSize: 15, fontWeight: '600' },
   panel: {
     position: 'absolute',
     right: screenPadding - spacing.md,

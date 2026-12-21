@@ -64,8 +64,15 @@ const CATEGORY_LABEL: Record<AdhkarCategoryId, TranslationKey> = {
   day: 'adhkar.cat.day',
 };
 
-const MAIN: readonly AdhkarCategoryId[] = ['morning', 'evening', 'sleep'];
-const MORE: readonly AdhkarCategoryId[] = ['waking', 'prayer', 'day'];
+/** In the order of a day. One row that scrolls: three rows of pills read as a puzzle. */
+const ORDER: readonly AdhkarCategoryId[] = [
+  'morning',
+  'prayer',
+  'evening',
+  'sleep',
+  'waking',
+  'day',
+];
 
 /** Pause on a finished card before the next one slides in, so the "done" is seen. */
 const ADVANCE_MS = 450;
@@ -103,7 +110,8 @@ export function AdhkarScreen({
   const [progress, setProgress] = useState<AdhkarDay>({ day: today, counts: {} });
   const [loaded, setLoaded] = useState(false);
   const [index, setIndex] = useState(0);
-  const [showMore, setShowMore] = useState(() => MORE.includes(category));
+  const row = useRef<ScrollView>(null);
+  const chipX = useRef<Partial<Record<AdhkarCategoryId, number>>>({});
   const advance = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const list = (ADHKAR_CATEGORIES.find((item) => item.id === category) ?? ADHKAR_CATEGORIES[0])
@@ -160,6 +168,12 @@ export function AdhkarScreen({
     [today],
   );
 
+  // When the list of now arrives with the city, keep its chip in view.
+  useEffect(() => {
+    const x = chipX.current[category];
+    if (x !== undefined) row.current?.scrollTo({ x: Math.max(0, x - 24) });
+  }, [category]);
+
   const dhikr = list[Math.min(index, list.length - 1)];
   const key = countKey(category, dhikr.id);
   const count = progress.counts[key] ?? 0;
@@ -190,19 +204,33 @@ export function AdhkarScreen({
         <Text style={[styles.title, { color: colors.textPrimary }]}>{t('adhkar.title')}</Text>
       )}
 
-      <View style={styles.tabs} accessibilityRole="tablist">
-        {(showMore ? [...MAIN, ...MORE] : MAIN).map((id) => (
-          <Chip
+      <ScrollView
+        ref={row}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.tabs}
+        style={styles.tabsRow}
+        accessibilityRole="tablist"
+      >
+        {ORDER.map((id) => (
+          <View
             key={id}
-            label={t(CATEGORY_LABEL[id])}
-            active={id === category}
-            onPress={() => choose(id)}
-          />
+            onLayout={(event) => {
+              chipX.current[id] = event.nativeEvent.layout.x;
+              // The list of now may sit off to the right: bring it into view once.
+              if (id === category) {
+                row.current?.scrollTo({ x: Math.max(0, event.nativeEvent.layout.x - 24) });
+              }
+            }}
+          >
+            <Chip
+              label={t(CATEGORY_LABEL[id])}
+              active={id === category}
+              onPress={() => choose(id)}
+            />
+          </View>
         ))}
-        {!showMore && (
-          <Chip label={t('adhkar.more')} active={false} onPress={() => setShowMore(true)} quiet />
-        )}
-      </View>
+      </ScrollView>
 
       <View style={styles.dots}>
         {list.map((item, i) => (
@@ -256,17 +284,7 @@ export function AdhkarScreen({
   );
 }
 
-function Chip({
-  label,
-  active,
-  onPress,
-  quiet,
-}: {
-  label: string;
-  active: boolean;
-  onPress: () => void;
-  quiet?: boolean;
-}) {
+function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   const colors = useColors();
   return (
     <Tap
@@ -275,7 +293,7 @@ function Chip({
       accessibilityState={{ selected: active }}
       style={({ pressed }) => [
         styles.chip,
-        { backgroundColor: active ? colors.accent : quiet ? 'transparent' : colors.surface },
+        { backgroundColor: active ? colors.accent : colors.surface },
         pressed && { opacity: 0.7 },
       ]}
     >
@@ -703,10 +721,9 @@ function LinkButton({ label, onPress }: { label: string; onPress: () => void }) 
 const styles = StyleSheet.create({
   container: { flex: 1 },
   title: { ...typography.surahName, marginTop: spacing.sm, paddingHorizontal: screenPadding },
+  tabsRow: { flexGrow: 0 },
   tabs: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
     gap: spacing.sm,
     paddingHorizontal: screenPadding,
     paddingTop: spacing.sm,
