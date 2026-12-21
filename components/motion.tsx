@@ -144,7 +144,8 @@ export function Tap({
   const light = useRef(new Animated.Value(0)).current;
   // The light lives in animated values, not in state: a touch moves it
   // without re-rendering the control (and everything inside it).
-  const [lit, setLit] = useState(false);
+  // The light from the finger is switched off: it read as decoration, and on the sky as a glare.
+  const lit = false;
   const spotX = useRef(new Animated.Value(0)).current;
   const spotY = useRef(new Animated.Value(0)).current;
   const reachScale = useRef(new Animated.Value(1)).current;
@@ -164,7 +165,8 @@ export function Tap({
     if (reduce) return;
     const { locationX, locationY } = event.nativeEvent;
     const { w, h } = box.current;
-    const depth = sink ?? (w > 260 ? 0.99 : w > 120 ? 0.97 : 0.92);
+    // A small, even press: no light blooming from the finger, no bounce back.
+    const depth = Math.max(sink ?? (w > 260 ? 0.99 : w > 120 ? 0.98 : 0.95), 0.95);
     // Big enough to reach the far corner from the touch point.
     const reach = Math.hypot(
       Math.max(locationX, w - locationX),
@@ -173,7 +175,6 @@ export function Tap({
     spotX.setValue(locationX);
     spotY.setValue(locationY);
     reachScale.setValue((reach * 2) / SPOT);
-    if (!lit) setLit(true);
     light.setValue(0);
     Animated.parallel([
       Animated.spring(scale, {
@@ -203,7 +204,7 @@ export function Tap({
         useNativeDriver: NATIVE,
         isInteraction: false,
         speed: 18,
-        bounciness: 6,
+        bounciness: 0,
       }),
       Animated.timing(light, {
         toValue: 2,
@@ -279,7 +280,7 @@ export function Rise({
   index = 0,
   children,
   style,
-  distance = 18,
+  distance = 6,
 }: {
   index?: number;
   children: ReactNode;
@@ -296,8 +297,10 @@ export function Rise({
     }
     const run = Animated.timing(value, {
       toValue: 1,
-      duration: 480,
-      delay: 60 + index * 50,
+      // Everything arrives together and quickly: a cascade made people wait for
+      // the last line before reading the first.
+      duration: 200,
+      delay: 0,
       easing: EASE_OUT,
       useNativeDriver: NATIVE,
       isInteraction: false,
@@ -398,16 +401,16 @@ export function RollText({
 }
 
 /**
- * A whole screen arriving: it rises out of the depth of the sky — a little
- * from below, a little from smaller, out of the dark — while its first
- * moment holds a soft veil of light that clears. Going back, the screen under
- * comes forward the same way, only shorter. `id` changes → it plays again.
+ * A whole screen arriving: it fades in, rising a little, in 200 ms. Going
+ * back, the screen under comes forward the same way. `id` changes → it plays
+ * again. `veil` (the page colour) is kept in the signature for callers but no
+ * longer drawn: the fade alone is enough.
  */
 export function Scene({
   id,
   back,
   children,
-  veil,
+  veil: _veil,
   dir = 0,
   still = false,
 }: {
@@ -439,7 +442,7 @@ export function Scene({
     const run = Animated.timing(value, {
       toValue: 1,
       // Fast: the screen is there almost before the finger lifts.
-      duration: dir ? 240 : back ? 240 : 320,
+      duration: 200,
       easing: EASE_OUT,
       useNativeDriver: NATIVE,
     });
@@ -465,13 +468,13 @@ export function Scene({
               {
                 translateY: value.interpolate({
                   inputRange: [0, 1],
-                  outputRange: [dir ? 0 : back ? -10 : 36, 0],
+                  outputRange: [dir ? 0 : back ? -6 : 16, 0],
                 }),
               },
               {
                 scale: value.interpolate({
                   inputRange: [0, 1],
-                  outputRange: [dir ? 1 : back ? 1.02 : 0.96, 1],
+                  outputRange: [dir ? 1 : back ? 1.01 : 0.985, 1],
                 }),
               },
             ],
@@ -480,21 +483,6 @@ export function Scene({
       >
         {children}
       </Animated.View>
-      {!reduce && !still && (
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            StyleSheet.absoluteFill,
-            {
-              backgroundColor: veil,
-              opacity: value.interpolate({
-                inputRange: [0, 0.55, 1],
-                outputRange: [0.85, 0.15, 0],
-              }),
-            },
-          ]}
-        />
-      )}
     </View>
   );
 }

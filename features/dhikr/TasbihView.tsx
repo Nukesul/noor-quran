@@ -1,5 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
@@ -29,14 +30,7 @@ import { ARABIC_FONT, spacing, useColors } from '../../theme';
 import { useDhikrContent } from '../adhkar/useDhikrContent';
 import { useReduceMotion } from '../hifz/useReduceMotion';
 import { BeadRing } from './BeadRing';
-import {
-  ALL_DHIKR,
-  entryFor,
-  FIRST_DHIKR,
-  neighbour,
-  targetOf,
-  type DhikrEntry,
-} from './dhikrList';
+import { ALL_DHIKR, entryFor, FIRST_DHIKR, targetOf, type DhikrEntry } from './dhikrList';
 import { DhikrPicker } from './DhikrPicker';
 
 const LONG_PRESS_MS = 650;
@@ -46,10 +40,13 @@ const UNDO_MS = 4000;
  * The electronic tasbih.
  *
  * The whole lower part of the screen is the counter: tap anywhere, or draw
- * the finger down as if moving a bead. A sideways swipe moves to the next
- * dhikr. Holding the number resets it, with a moment to take that back.
- * The phrase at the top opens the full list.
+ * the finger down as if moving a bead. Holding the number resets it, with a
+ * moment to take that back. The phrase at the top opens the full list, which
+ * is the one way to change the dhikr.
  */
+const KEEP_AWAKE_TAG = 'tasbih';
+const KEEP_AWAKE_MS = 2 * 60 * 1000;
+
 export function TasbihView({
   onOpenHadith,
 }: {
@@ -110,11 +107,27 @@ export function TasbihView({
     [commit, reduceMotion, slide],
   );
 
+  const awakeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (awakeTimer.current) clearTimeout(awakeTimer.current);
+      void deactivateKeepAwake(KEEP_AWAKE_TAG).catch(() => undefined);
+    },
+    [],
+  );
+
   const add = useCallback(() => {
     const current = stateRef.current;
     const key = current.selected;
     const next = increment(current.counts, key, day);
     commit({ ...current, counts: next });
+    // The screen stays on while counting, and may sleep again two minutes after
+    // the last bead — a hundred or a thousand should not be cut off by the lock.
+    void activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch(() => undefined);
+    if (awakeTimer.current) clearTimeout(awakeTimer.current);
+    awakeTimer.current = setTimeout(() => {
+      void deactivateKeepAwake(KEEP_AWAKE_TAG).catch(() => undefined);
+    }, KEEP_AWAKE_MS);
     const reached = milestone(next[key].today, targetOf(entryFor(key)));
     if (reached === 'target') {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
@@ -166,9 +179,9 @@ export function TasbihView({
           longPress.current.timer = null;
           if (longPress.current.fired) return;
           const intent = classifyGesture({ dx: gesture.dx, dy: gesture.dy });
+          // Sideways no longer changes the dhikr: a slipped thumb lost the count.
+          // The dhikr is changed by tapping its name.
           if (intent === 'tap' || intent === 'down') add();
-          else if (intent === 'left') select(neighbour(stateRef.current.selected, 1), 1);
-          else if (intent === 'right') select(neighbour(stateRef.current.selected, -1), -1);
         },
         onPanResponderTerminate: () => {
           if (longPress.current.timer) clearTimeout(longPress.current.timer);
@@ -431,11 +444,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  number: { fontSize: 76, lineHeight: 86, fontWeight: '200', fontVariant: ['tabular-nums'] },
+  // 500, not 200: hairline digits vanish for weaker eyes.
+  number: { fontSize: 76, lineHeight: 86, fontWeight: '500', fontVariant: ['tabular-nums'] },
   under: { fontSize: 14, lineHeight: 20, minHeight: 20 },
   dots: { flexDirection: 'row', columnGap: 5, marginTop: spacing.lg, alignItems: 'center' },
   pageDot: { height: 5, borderRadius: 2.5 },
-  hint: { fontSize: 15, marginTop: spacing.md, minHeight: 18 },
+  hint: { fontSize: 15, marginTop: spacing.md, minHeight: 20 },
   toast: {
     position: 'absolute',
     left: spacing.lg,

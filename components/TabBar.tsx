@@ -2,9 +2,10 @@ import Feather from '@expo/vector-icons/Feather';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import Reanimated, {
+  Easing,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
+  withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
@@ -12,7 +13,7 @@ import { useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 import { useTranslation, type TranslationKey } from '../locales';
 import { TABS, type Tab } from '../navigation/screens';
 import { spacing, type, useColors } from '../theme';
-import { NATIVE, tick, useReduceMotion } from './motion';
+import { tick, useReduceMotion } from './motion';
 
 const LABEL: Record<Tab, TranslationKey> = {
   quran: 'tabs.quran',
@@ -123,12 +124,11 @@ function Drop({ index, width, color }: { index: number; width: number; color: st
       right.value = toRight;
       return;
     }
-    const forward = index > last.current;
     last.current = index;
-    const lead = { damping: 18, stiffness: 520, mass: 0.6 };
-    const trail = { damping: 20, stiffness: 190, mass: 0.7 };
-    left.value = withSpring(toLeft, forward ? trail : lead);
-    right.value = withSpring(toRight, forward ? lead : trail);
+    // A plain, short slide: no stretch, no bounce. The tab bar is furniture.
+    const slide = { duration: 180, easing: Easing.out(Easing.cubic) };
+    left.value = withTiming(toLeft, slide);
+    right.value = withTiming(toRight, slide);
   }, [index, width]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <DropShape left={left} right={right} color={color} />;
@@ -170,20 +170,13 @@ function Lift({ active, children }: { active: boolean; children: React.ReactNode
       value.setValue(active ? 1 : 0);
       return;
     }
-    Animated.spring(value, {
-      toValue: active ? 1 : 0,
-      useNativeDriver: NATIVE,
-      speed: 14,
-      bounciness: active ? 12 : 0,
-    }).start();
+    // No jump: the chosen icon simply sits on its light.
+    value.setValue(active ? 1 : 0);
   }, [active, reduce, value]);
   return (
     <Animated.View
       style={{
-        transform: [
-          { translateY: value.interpolate({ inputRange: [0, 1], outputRange: [0, -2] }) },
-          { scale: value.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) },
-        ],
+        transform: [{ scale: value.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) }],
       }}
     >
       {children}

@@ -4,7 +4,7 @@ import { useFonts } from 'expo-font';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
+import { BackHandler, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -312,7 +312,9 @@ function AppContent() {
                       <SwipeBack
                         key={move.id}
                         // Screens with sideways gestures of their own keep them.
-                        enabled={!!swipeTarget && !NO_SWIPE_BACK.has(screen.name)}
+                        enabled={
+                          SWIPE_BACK_ANYWHERE && !!swipeTarget && !NO_SWIPE_BACK.has(screen.name)
+                        }
                         onStart={swipeStart}
                         onCancel={swipeCancel}
                         onBack={swipeBack}
@@ -560,6 +562,13 @@ export default function App() {
 
 /** Pushed screens whose own sideways swipes would fight a swipe back. */
 const NO_SWIPE_BACK = new Set<Screen['name']>(['reader', 'hifz']);
+
+/**
+ * Off on Android: the phone's own back gesture from the edge already does this,
+ * and a swipe from anywhere fired by accident while scrolling — older readers
+ * especially lost their place. iOS has no system gesture inside the app.
+ */
+const SWIPE_BACK_ANYWHERE = Platform.OS === 'ios';
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
