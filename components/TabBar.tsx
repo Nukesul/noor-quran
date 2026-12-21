@@ -201,12 +201,14 @@ export function TabIcon({ tab, color }: { tab: Tab; color: string }) {
  * A string of prayer beads: a loop of beads closed by a larger one with a
  * tassel under it. A ring of dots alone read as a loading spinner.
  */
-const BEADS = 10;
+const BEADS = 7;
 
 function BeadsIcon({ color }: { color: string }) {
   const cx = 11;
-  const cy = 8;
-  const r = 6.5;
+  const cy = 8.6;
+  const r = 6.8;
+  // Seven beads with air between them: ten at this size ran together into a
+  // ring and the icon read as a light bulb.
   const beads = Array.from({ length: BEADS }, (_, index) => {
     // From the lower left round the top to the lower right, leaving the gap
     // at the bottom where the string runs down to the big bead.
@@ -218,17 +220,17 @@ function BeadsIcon({ color }: { color: string }) {
   return (
     <Svg width={22} height={22} viewBox="0 0 22 22">
       <Path
-        d={`M${first.x} ${first.y} L${cx} 15 L${last.x} ${last.y}`}
+        d={`M${first.x} ${first.y} L${cx} 14.6 L${last.x} ${last.y}`}
         stroke={color}
         strokeWidth={1.3}
         fill="none"
         strokeLinejoin="round"
       />
       {beads.map((bead, index) => (
-        <Circle key={index} cx={bead.x} cy={bead.y} r={1.75} fill={color} />
+        <Circle key={index} cx={bead.x} cy={bead.y} r={1.7} fill={color} />
       ))}
-      <Circle cx={cx} cy={15.6} r={2.3} fill={color} />
-      <Path d={`M${cx} 17.5 L${cx - 2} 22 L${cx + 2} 22 Z`} fill={color} />
+      <Circle cx={cx} cy={16} r={2.2} fill={color} />
+      <Path d={`M${cx} 17.6 L${cx - 2} 22 L${cx + 2} 22 Z`} fill={color} />
     </Svg>
   );
 }
