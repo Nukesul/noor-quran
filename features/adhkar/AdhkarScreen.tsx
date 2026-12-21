@@ -389,7 +389,12 @@ function DhikrCard({
         : state.content.kind === 'hadith' && isShortHadith(state.content.hadith.arabic)
           ? hadithStudyId(dhikr.source.collection, dhikr.source.book, dhikr.source.number)
           : null;
-  const title = language === 'en' ? dhikr.titleEn : dhikr.titleRu;
+  const title =
+    language === 'en'
+      ? dhikr.titleEn
+      : language === 'ky'
+        ? (dhikr.titleKy ?? dhikr.titleRu)
+        : dhikr.titleRu;
   const countNote = language === 'en' ? dhikr.countNoteEn : dhikr.countNoteRu;
   const source = dhikr.source;
   const sourceLine =
@@ -399,13 +404,23 @@ function DhikrCard({
         }`
       : `${collectionName(source.collection, language)}, № ${source.number}`;
 
+  // The meaning of a hadith-based dhikr exists only in Russian; say so plainly
+  // in the Kyrgyz interface rather than let it look like a mistake.
+  const russianNote =
+    language === 'ky' ? (
+      <Text style={[styles.caption, { color: colors.textSecondary }]}>{t('adhkar.inRussian')}</Text>
+    ) : null;
+
   let body: ReactNode = null;
   if (dhikr.words && language !== 'en') {
     // Just the words to say, cut from the hadith itself; the whole hadith is under "Источник".
     body = ordered(
       <Text style={arabicStyle}>{dhikr.words.arabic}</Text>,
       dhikr.words.translitRu,
-      <Text style={meaningStyle}>{dhikr.words.meaningRu}</Text>,
+      <>
+        <Text style={meaningStyle}>{dhikr.words.meaningRu}</Text>
+        {russianNote}
+      </>,
     );
   } else if (state.status === 'loading') {
     body = <ActivityIndicator style={styles.loading} color={colors.textSecondary} />;
@@ -466,6 +481,7 @@ function DhikrCard({
         <AnnotatedText emphasizeTranslit style={[styles.report, { color: colors.textPrimary }]}>
           {report}
         </AnnotatedText>
+        {russianNote}
         {hadith.grades.length > 0 && (
           <Text style={[styles.grade, { color: colors.textSecondary }]}>
             {hadith.grades.map((item) => `${item.grade} · ${item.name}`).join('  ·  ')}

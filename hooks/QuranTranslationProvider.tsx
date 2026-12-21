@@ -8,8 +8,9 @@ import {
   type ReactNode,
 } from 'react';
 
+import { useTranslation } from '../locales';
 import {
-  DEFAULT_TRANSLATION_ID,
+  defaultTranslationFor,
   loadTranslationId,
   saveTranslationId,
   translationOption,
@@ -38,7 +39,10 @@ const QuranTranslationContext = createContext<QuranTranslationValue | null>(null
  * one must never move the other.
  */
 export function QuranTranslationProvider({ children }: { children: ReactNode }) {
-  const [translationId, setTranslationId] = useState(DEFAULT_TRANSLATION_ID);
+  const { language } = useTranslation();
+  // null until the reader picks one; then the interface language decides.
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  const translationId = chosenId ?? defaultTranslationFor(language);
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
@@ -46,7 +50,7 @@ export function QuranTranslationProvider({ children }: { children: ReactNode }) 
 
     loadTranslationId()
       .then((stored) => {
-        if (isMounted) setTranslationId(stored);
+        if (isMounted) setChosenId(stored);
       })
       // Whatever happened, the app has to become usable. loadTranslationId
       // already swallows its own errors; this is belt and braces.
@@ -62,7 +66,7 @@ export function QuranTranslationProvider({ children }: { children: ReactNode }) 
   const selectTranslation = useCallback((id: string) => {
     // State first so the choice shows immediately, then persist.
     // saveTranslationId never rejects and ignores ids we do not offer.
-    setTranslationId(id);
+    setChosenId(id);
     void saveTranslationId(id);
   }, []);
 

@@ -1,45 +1,81 @@
 import { SURAH_INDEX } from '../../../constants/surahIndex';
-import type { Surah, SurahSummary } from '../../../types/quran';
+import { bundledSurahText } from '../../../data/quran';
+import type { Surah, SurahSummary, Verse } from '../../../types/quran';
 import { AL_FATIHAH } from '../data/alFatihah';
-import { ARABIC_UTHMANI, RUSSIAN_KULIEV } from '../editions';
+import { ARABIC_UTHMANI, KYRGYZ_HAKIMOV, RUSSIAN_KULIEV } from '../editions';
+import { separateBismillah, stripByteOrderMark } from '../textRules';
 import type { QuranDataSource, SurahRequest } from '../types';
 
-/** Surahs whose text ships inside the app. */
-const BUNDLED_SURAHS: Readonly<Record<number, Surah>> = {
-  1: AL_FATIHAH,
-};
-
 /**
- * The editions the bundled text actually *is*.
+ * Serves what ships with the app: metadata for all 114 surahs and, when the
+ * "Quran text" workflow has bundled it (data/quran), the text of every surah in
+ * two pairs:
  *
- * `data/alFatihah.ts` is generated from `quran-uthmani` and `ru.kuliev`, and was
- * verified byte-identical to both. Bundled text is therefore a fixed pair, not
- * whatever the caller happens to ask for.
+ *   Tanzil Uthmani + Kuliev    (ru)
+ *   Tanzil Uthmani + Hakimov   (ky)
+ *
+ * Always first in the source chain, so the Quran opens with no network and no
+ * loading state — on a new phone with no internet too. The bundled strings are
+ * the sources' own; the same two corrections as for live text are applied here
+ * (textRules), nothing else.
+ *
+ * Declines any edition pair it does not hold, so a reader who picked another
+ * translation goes on to a source that has it. Al-Fatihah in the default pair
+ * stays bundled separately as a floor, in case the generated text is absent.
  */
-const BUNDLED_ARABIC_ID = ARABIC_UTHMANI.id;
-const BUNDLED_TRANSLATION_ID = RUSSIAN_KULIEV.id;
 
-function holdsRequestedEditions(request: SurahRequest): boolean {
-  return (
-    request.editions.arabic.id === BUNDLED_ARABIC_ID &&
-    request.editions.translation.id === BUNDLED_TRANSLATION_ID
-  );
+type Pair = 'kuliev' | 'hakimov';
+
+function pairOf(request: SurahRequest): Pair | null {
+  if (request.editions.arabic.id !== ARABIC_UTHMANI.id) return null;
+  if (request.editions.translation.id === RUSSIAN_KULIEV.id) return 'kuliev';
+  if (request.editions.translation.id === KYRGYZ_HAKIMOV.id) return 'hakimov';
+  return null;
 }
 
-/**
- * Serves what ships with the app: metadata for all 114 surahs, and text for the
- * few that are bundled.
- *
- * Always first in the source chain, so bundled content costs no network and no
- * loading state.
- *
- * Declines any edition pair it does not hold. This used to ignore
- * `request.editions` entirely, which was harmless while one translation
- * existed and actively wrong the moment a second one does: a reader who picked
- * a different translation would have been handed Al-Fatihah in Kuliev anyway,
- * silently, because the bundle answered first. Returning null lets the chain
- * fall through to a source that genuinely has the requested edition.
- */
+const built = new Map<string, Surah | null>();
+
+function build(surahNumber: number, pair: Pair): Surah | null {
+  const key = `${pair}:${surahNumber}`;
+  if (built.has(key)) return built.get(key) ?? null;
+
+  let surah: Surah | null = null;
+  const summary: SurahSummary | undefined = SURAH_INDEX.find(
+    (entry) => entry.number === surahNumber,
+  );
+  const text = summary ? bundledSurahText(surahNumber) : null;
+
+  if (summary && text && text.u.length === summary.versesCount) {
+    const translations = pair === 'kuliev' ? text.k : text.h;
+    if (translations.length === summary.versesCount) {
+      const verses: Verse[] = text.u.map((raw, index) => {
+        const numberInSurah = index + 1;
+        const arabic = stripByteOrderMark(raw);
+        const footnotes = pair === 'hakimov' ? stripByteOrderMark(text.f[index] ?? '').trim() : '';
+        return {
+          id: `${surahNumber}:${numberInSurah}`,
+          surahNumber,
+          numberInSurah,
+          arabic:
+            numberInSurah === 1 ? separateBismillah(arabic, summary.showsBismillahHeader) : arabic,
+          translation: stripByteOrderMark(translations[index]),
+          ...(footnotes ? { footnotes } : {}),
+        };
+      });
+      surah = { ...summary, verses };
+    }
+  }
+
+  if (!surah && pair === 'kuliev' && surahNumber === 1) surah = AL_FATIHAH;
+  built.set(key, surah);
+  return surah;
+}
+
+function fromBundle(request: SurahRequest): Surah | null {
+  const pair = pairOf(request);
+  return pair ? build(request.surahNumber, pair) : null;
+}
+
 export const bundledSource: QuranDataSource = {
   id: 'bundled',
 
@@ -48,12 +84,10 @@ export const bundledSource: QuranDataSource = {
   },
 
   async getSurah(request: SurahRequest): Promise<Surah | null> {
-    if (!holdsRequestedEditions(request)) return null;
-    return BUNDLED_SURAHS[request.surahNumber] ?? null;
+    return fromBundle(request);
   },
 
   getSurahSync(request: SurahRequest): Surah | null {
-    if (!holdsRequestedEditions(request)) return null;
-    return BUNDLED_SURAHS[request.surahNumber] ?? null;
+    return fromBundle(request);
   },
 };

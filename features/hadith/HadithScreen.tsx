@@ -107,7 +107,6 @@ function CollectionsView({
         }
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         renderItem={({ item }) => {
-          const total = item.books[item.books.length - 1]?.last ?? 0;
           return (
             <Tap
               onPress={() => onOpenCollection(item.id)}
@@ -119,7 +118,7 @@ function CollectionsView({
                   {nameOf(item)}
                 </Text>
                 <Text style={[styles.meta, { color: colors.textSecondary }]}>
-                  {t('hadith.collectionMeta', { books: item.books.length, hadiths: total })}
+                  {t('hadith.collectionMeta', { books: item.books.length })}
                 </Text>
               </View>
               <Text style={[styles.collectionArabic, { color: colors.textPrimary }]}>

@@ -15,6 +15,7 @@ export {
 
 export {
   DEFAULT_TRANSLATION_ID,
+  defaultTranslationFor,
   isTranslationId,
   translationOption,
   TRANSLATION_OPTIONS,

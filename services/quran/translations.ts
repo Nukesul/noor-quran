@@ -1,6 +1,7 @@
 import type { Edition, EditionPair } from '../../types/quran';
 import {
   ARABIC_QURANENC,
+  ARABIC_UTHMANI,
   DEFAULT_EDITIONS,
   ENGLISH_ROWWAD,
   KYRGYZ_HAKIMOV,
@@ -46,12 +47,26 @@ export const TRANSLATION_OPTIONS: readonly TranslationOption[] = [
   {
     id: KYRGYZ_HAKIMOV.id,
     edition: KYRGYZ_HAKIMOV,
-    editions: { arabic: ARABIC_QURANENC, translation: KYRGYZ_HAKIMOV },
+    // Tanzil's Arabic, Hakimov's translation. QuranEnc's own Arabic is marked
+    // permission-required, so only the translation is taken from QuranEnc.
+    // Both texts are bundled (data/quran), so this pair opens offline.
+    editions: { arabic: ARABIC_UTHMANI, translation: KYRGYZ_HAKIMOV },
   },
 ];
 
 /** Russian Kuliev — what the app has always shown. */
 export const DEFAULT_TRANSLATION_ID = RUSSIAN_KULIEV.id;
+
+/**
+ * The translation a reader sees before choosing one: the interface language's
+ * own, where the app has it. A Kyrgyz interface opens Hakimov, not Kuliev.
+ * An explicit choice in Settings always wins over this.
+ */
+export function defaultTranslationFor(language: string): string {
+  if (language === 'ky') return KYRGYZ_HAKIMOV.id;
+  if (language === 'en') return ENGLISH_ROWWAD.id;
+  return DEFAULT_TRANSLATION_ID;
+}
 
 export function isTranslationId(value: unknown): boolean {
   return typeof value === 'string' && TRANSLATION_OPTIONS.some((option) => option.id === value);

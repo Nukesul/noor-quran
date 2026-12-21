@@ -45,7 +45,7 @@ function run(id: TaskId, data: DayPlanData, actions: DayActions) {
 }
 
 function useDetail() {
-  const { t, language, surahName } = useTranslation();
+  const { t, language, surahName, versesLabel } = useTranslation();
   return (id: TaskId, data: DayPlanData): string => {
     const adhkar = data.adhkar[id];
     if (adhkar) return t('day.adhkarCount', { done: adhkar.done, total: adhkar.total });
@@ -53,7 +53,7 @@ function useDetail() {
       return data.newFrom
         ? t('day.newFrom', {
             surah: surahName(SURAH_INDEX[data.newFrom.surah - 1]),
-            n: data.newCount,
+            verses: versesLabel(data.newCount),
           })
         : t('day.allLearned');
     }
@@ -64,7 +64,7 @@ function useDetail() {
         : t('course.allDone');
     }
     const count = id === 'reviewRecent' ? data.due.recent : data.due.old;
-    return count > 0 ? t('day.ayahsDue', { n: count }) : t('day.nothingDue');
+    return count > 0 ? t('day.ayahsDue', { verses: versesLabel(count) }) : t('day.nothingDue');
   };
 }
 

@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { DEFAULT_TRANSLATION_ID, isTranslationId } from './translations';
+import { isTranslationId } from './translations';
 
 /**
  * Persisted Quran translation choice.
@@ -16,18 +16,19 @@ import { DEFAULT_TRANSLATION_ID, isTranslationId } from './translations';
 const STORAGE_KEY = 'noor-quran:translation';
 
 /**
- * Reads the saved translation id.
+ * Reads the translation the reader chose, or null if they never chose one —
+ * then the interface language decides (defaultTranslationFor).
  *
  * Never rejects. Storage being unavailable, empty, or holding an id the app no
- * longer offers all resolve to Russian Kuliev — a translation preference is
- * never a reason to stop the Quran from loading.
+ * longer offers all resolve to null — a translation preference is never a
+ * reason to stop the Quran from loading.
  */
-export async function loadTranslationId(): Promise<string> {
+export async function loadTranslationId(): Promise<string | null> {
   try {
     const raw = await AsyncStorage.getItem(STORAGE_KEY);
-    return isTranslationId(raw) ? (raw as string) : DEFAULT_TRANSLATION_ID;
+    return isTranslationId(raw) ? (raw as string) : null;
   } catch {
-    return DEFAULT_TRANSLATION_ID;
+    return null;
   }
 }
 

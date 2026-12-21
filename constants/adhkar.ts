@@ -26,6 +26,8 @@ export type DhikrSource =
 export interface Dhikr {
   id: string;
   titleRu: string;
+  /** Kyrgyz label: a plain name of the dhikr, never a retelling of its words. */
+  titleKy?: string;
   titleEn: string;
   /** How many times, from the hadith. */
   count: number;
@@ -50,6 +52,7 @@ const QULS_MORNING_EVENING: Dhikr[] = [
   {
     id: 'ikhlas',
     titleRu: 'Сура аль-Ихлас',
+    titleKy: 'Ыклас сүрөсү',
     titleEn: 'Surah Al-Ikhlas',
     count: 3,
     source: { kind: 'quran', surah: 112, from: 1, to: 4 },
@@ -58,6 +61,7 @@ const QULS_MORNING_EVENING: Dhikr[] = [
   {
     id: 'falaq',
     titleRu: 'Сура аль-Фаляк',
+    titleKy: 'Фалак сүрөсү',
     titleEn: 'Surah Al-Falaq',
     count: 3,
     source: { kind: 'quran', surah: 113, from: 1, to: 5 },
@@ -66,6 +70,7 @@ const QULS_MORNING_EVENING: Dhikr[] = [
   {
     id: 'nas',
     titleRu: 'Сура ан-Нас',
+    titleKy: 'Нас сүрөсү',
     titleEn: 'Surah An-Nas',
     count: 3,
     source: { kind: 'quran', surah: 114, from: 1, to: 6 },
@@ -131,6 +136,7 @@ const SLEEP: Dhikr[] = [
   {
     id: 'baqara-end',
     titleRu: 'Два последних аята суры аль-Бакара',
+    titleKy: 'Бакара сүрөсүнүн акыркы эки аяты',
     titleEn: 'The last two ayahs of Al-Baqarah',
     count: 1,
     source: { kind: 'quran', surah: 2, from: 285, to: 286 },
@@ -139,6 +145,7 @@ const SLEEP: Dhikr[] = [
   {
     id: 'quls-sleep',
     titleRu: 'Три последние суры, подув в ладони',
+    titleKy: 'Акыркы үч сүрө, алаканга үйлөп',
     titleEn: 'The last three surahs, into the palms',
     count: 3,
     source: { kind: 'hadith', collection: 'bukhari', book: 66, number: 5017 },
@@ -146,6 +153,7 @@ const SLEEP: Dhikr[] = [
   {
     id: 'bismika-amutu',
     titleRu: '«С именем Твоим я умираю и оживаю»',
+    titleKy: 'Уктаар алдындагы дуба',
     titleEn: '“In Your name I die and live”',
     count: 1,
     source: { kind: 'hadith', collection: 'bukhari', book: 80, number: 6312 },
@@ -158,6 +166,7 @@ const SLEEP: Dhikr[] = [
   {
     id: 'bismika-rabbi',
     titleRu: '«С именем Твоим, Господи, я лёг на бок…»',
+    titleKy: 'Капталга жатканда айтылуучу дуба',
     titleEn: '“In Your name, my Lord, I lie down…”',
     count: 1,
     source: { kind: 'hadith', collection: 'bukhari', book: 80, number: 6320 },
@@ -176,6 +185,7 @@ const WAKING: Dhikr[] = [
   {
     id: 'ahyana',
     titleRu: '«Хвала Аллаху, Который оживил нас…»',
+    titleKy: 'Ойгонгондо айтылуучу дуба',
     titleEn: '“Praise be to Allah who gave us life…”',
     count: 1,
     // The same hadith as before sleep: its second half is what is said on waking.
@@ -193,6 +203,7 @@ const PRAYER: Dhikr[] = [
   {
     id: 'istighfar-salam',
     titleRu: 'Истигфар и «Аллахумма Анта-с-Салям»',
+    titleKy: 'Истигфар жана «Аллахумма Анта-с-Салям»',
     titleEn: 'Istighfar and “Allahumma Anta s-Salam”',
     count: 1,
     countNoteRu: 'истигфар 3 раза, затем мольба',
@@ -209,6 +220,7 @@ const PRAYER: Dhikr[] = [
   {
     id: 'la-ilaha-after-salam',
     titleRu: '«Нет божества, кроме Аллаха…» после таслима',
+    titleKy: '«Ля иляха илля-Ллах…» саламдан кийин',
     titleEn: '“There is no god but Allah…” after the salam',
     count: 1,
     source: { kind: 'hadith', collection: 'muslim', book: 5, number: 1338 },

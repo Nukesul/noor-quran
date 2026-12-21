@@ -1,7 +1,13 @@
 import { SURAH_INDEX } from '../../../constants/surahIndex';
 import type { Surah, SurahSummary, Verse } from '../../../types/quran';
-import { ARABIC_QURANENC, QURANENC_TRANSLATIONS } from '../editions';
+import {
+  ARABIC_QURANENC,
+  ARABIC_UTHMANI,
+  DEFAULT_EDITIONS,
+  QURANENC_TRANSLATIONS,
+} from '../editions';
 import { QuranDataError, type QuranDataSource, type SurahRequest } from '../types';
+import { alQuranCloudSource } from './alQuranCloudSource';
 import { fetchJson } from './fetchJson';
 
 /**
@@ -65,7 +71,8 @@ const SERVED_TRANSLATION_IDS = new Set(QURANENC_TRANSLATIONS.map((edition) => ed
  */
 function servesRequestedEditions(request: SurahRequest): boolean {
   return (
-    request.editions.arabic.id === ARABIC_QURANENC.id &&
+    (request.editions.arabic.id === ARABIC_QURANENC.id ||
+      request.editions.arabic.id === ARABIC_UTHMANI.id) &&
     SERVED_TRANSLATION_IDS.has(request.editions.translation.id)
   );
 }
@@ -111,6 +118,17 @@ export const quranEncSource: QuranDataSource = {
       );
     }
 
+    // Tanzil's Arabic beside a QuranEnc translation: the Arabic comes from
+    // AlQuran.cloud, exactly as for the default pair, and only the translation
+    // and its footnotes from QuranEnc. Used when the bundled text is absent.
+    const tanzil =
+      editions.arabic.id === ARABIC_UTHMANI.id
+        ? await alQuranCloudSource.getSurah({ surahNumber, editions: DEFAULT_EDITIONS, signal })
+        : null;
+    if (editions.arabic.id === ARABIC_UTHMANI.id && !tanzil) {
+      throw new QuranDataError('not-found', SOURCE_ID, `No Tanzil text for surah ${surahNumber}`);
+    }
+
     const verses: Verse[] = ayahs.map((ayah, index) => {
       // `aya` is a numeric string, not a number.
       const numberInSurah = Number(ayah.aya);
@@ -129,7 +147,7 @@ export const quranEncSource: QuranDataSource = {
         id: `${surahNumber}:${numberInSurah}`,
         surahNumber,
         numberInSurah,
-        arabic: stripByteOrderMark(ayah.arabic_text),
+        arabic: tanzil ? tanzil.verses[index].arabic : stripByteOrderMark(ayah.arabic_text),
         translation: stripByteOrderMark(ayah.translation),
         // Absent rather than empty, so callers can test for presence. The `[n]`
         // markers stay inline in `translation` — removing them would be editing

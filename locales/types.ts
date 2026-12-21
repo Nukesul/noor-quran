@@ -509,6 +509,7 @@ export interface AppStrings {
   'adhkar.meaning': string;
   'adhkar.arabic': string;
   'adhkar.howToSay': string;
+  'adhkar.inRussian': string;
   'adhkar.stop': string;
   'adhkar.listenFailed': string;
   'adhkar.title': string;
