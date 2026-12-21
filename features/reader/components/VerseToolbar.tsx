@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
     rowGap: 3,
   },
   label: {
-    fontSize: 13,
-    lineHeight: 16,
+    fontSize: 15,
+    lineHeight: 20,
   },
 });

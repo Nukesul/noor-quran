@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: screenPadding,
     paddingTop: spacing.sm,
   },
-  switchItem: { alignItems: 'center', minHeight: 44, justifyContent: 'center' },
+  switchItem: { alignItems: 'center', minHeight: 48, justifyContent: 'center' },
   switchText: { fontSize: 17, lineHeight: 24 },
   switchActive: { fontWeight: '600' },
   underline: { width: 18, height: 2, borderRadius: 1, marginTop: 4 },

@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
   },
   translit: { fontSize: 17, lineHeight: 24, fontStyle: 'italic' },
   meaning: { fontSize: 15, lineHeight: 21 },
-  source: { fontSize: 13, marginTop: 2 },
+  source: { fontSize: 15, marginTop: 2 },
   ayah: { rowGap: 2 },
   ayahRow: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.sm },
   ayahText: { flex: 1 },

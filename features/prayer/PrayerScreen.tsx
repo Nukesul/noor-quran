@@ -137,6 +137,8 @@ export function PrayerScreen({
   const times = place && state ? dayTimes(place, now, state.settings) : null;
   const next = place && state ? nextPrayer(place, now, state.settings) : null;
   const forbidden = place && state ? forbiddenWindows(place, now, state.settings) : [];
+  // One line, the nearest window only: three bare time ranges read as a puzzle.
+  const nextForbidden = forbidden.find((span) => span.end.getTime() > now.getTime()) ?? null;
   const status = place && state ? momentStatus(place, now, state.settings) : null;
   const current = status?.kind === 'prayer' ? status.prayer : undefined;
   const sceneY = ringBottom + 24;
@@ -193,7 +195,7 @@ export function PrayerScreen({
                 until: (at) => countdown(now, at, t),
               }}
             />
-            {forbidden.length > 0 && (
+            {nextForbidden && (
               <Tap
                 onPress={() => setWhy((value) => !value)}
                 accessibilityRole="button"
@@ -205,10 +207,9 @@ export function PrayerScreen({
               >
                 <View style={[styles.dash, { backgroundColor: FORBIDDEN_RED }]} />
                 <Text style={[type.small, ON_SKY, styles.soft, tabular, styles.flex]}>
-                  {t('prayer.forbiddenLine', {
-                    list: forbidden
-                      .map((span) => `${clock(span.start)}–${clock(span.end)}`)
-                      .join(', '),
+                  {t('prayer.forbiddenNext', {
+                    span: `${clock(nextForbidden.start)}–${clock(nextForbidden.end)}`,
+                    name: t(`prayer.forbiddenName.${nextForbidden.kind}`),
                   })}
                 </Text>
                 <Feather
@@ -496,7 +497,7 @@ const styles = StyleSheet.create({
     minHeight: 56,
     paddingHorizontal: screenPadding - 10,
   },
-  back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  back: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   soft: { color: 'rgba(255,255,255,0.8)' },
   flex: { flex: 1 },
   strong: { fontWeight: '600' },
@@ -506,7 +507,7 @@ const styles = StyleSheet.create({
     columnGap: 10,
     marginHorizontal: screenPadding - 8,
     paddingHorizontal: 8,
-    minHeight: 44,
+    minHeight: 48,
   },
   dash: { width: 14, height: 4, borderRadius: 2 },
   page: { paddingHorizontal: screenPadding, rowGap: spacing.lg },
@@ -514,7 +515,7 @@ const styles = StyleSheet.create({
   timeRow: { flexDirection: 'row', alignItems: 'center', columnGap: 12, minHeight: 52 },
   dot: { width: 6, height: 6, borderRadius: 3 },
   time: { minWidth: 56, textAlign: 'right' },
-  bell: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  bell: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   calc: { rowGap: spacing.sm },
   field: {
     flexDirection: 'row',

@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   swatchText: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '600',
   },
   swatchDot: {

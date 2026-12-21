@@ -334,7 +334,7 @@ export function HifzScreen({
 
 const styles = StyleSheet.create({
   planLine: { fontFamily: SERIF_SEMI, fontSize: 17, marginTop: spacing.lg },
-  planNote: { fontSize: 13, lineHeight: 18, marginTop: 2 },
+  planNote: { fontSize: 15, lineHeight: 20, marginTop: 2 },
   planRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
   chipScroll: { flexGrow: 0, marginHorizontal: -screenPadding, marginBottom: spacing.lg },
   chips: { paddingHorizontal: screenPadding, columnGap: spacing.sm },
   chip: {
-    minHeight: 44,
+    minHeight: 48,
     borderRadius: 22,
     borderWidth: 1,
     paddingHorizontal: spacing.md,
@@ -404,7 +404,7 @@ const styles = StyleSheet.create({
   options: { flexDirection: 'row', columnGap: spacing.xs },
   option: {
     minWidth: 48,
-    minHeight: 44,
+    minHeight: 48,
     borderRadius: 22,
     borderWidth: 1,
     alignItems: 'center',
@@ -414,7 +414,7 @@ const styles = StyleSheet.create({
   fromNote: { marginBottom: spacing.md },
   error: { rowGap: spacing.md },
   link: {
-    minHeight: 44,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: spacing.sm,

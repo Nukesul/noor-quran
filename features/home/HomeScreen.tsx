@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   },
   brand: { fontFamily: SERIF_FONT, fontSize: 24, lineHeight: 30 },
   topIcons: { flexDirection: 'row', marginRight: -spacing.sm },
-  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  iconButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   heroGap: { height: spacing.lg },
   timesGap: { height: spacing.lg },
   page: { paddingHorizontal: screenPadding, rowGap: spacing.xl },

@@ -341,8 +341,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   barMeta: {
-    fontSize: 13,
-    lineHeight: 17,
+    fontSize: 15,
+    lineHeight: 20,
   },
   panel: {
     borderRadius: 24,
@@ -369,8 +369,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   status: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 15,
+    lineHeight: 20,
   },
   track: {
     height: 3,

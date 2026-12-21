@@ -78,6 +78,7 @@ export interface AppStrings {
   'prayer.short.maghrib': string;
   'prayer.short.isha': string;
   'prayer.next': string;
+  'prayer.nowShort': string;
   'prayer.noPrayerUntil': string;
   'prayer.inHours': string;
   'prayer.inWholeHours': string;
@@ -399,6 +400,10 @@ export interface AppStrings {
   'settings.themeSky': string;
   'settings.themeSkyHint': string;
   'prayer.forbiddenLine': string;
+  'prayer.forbiddenNext': string;
+  'prayer.forbiddenName.sunrise': string;
+  'prayer.forbiddenName.zenith': string;
+  'prayer.forbiddenName.sunset': string;
   'prayer.calc': string;
   'settings.themeSystem': string;
   'settings.themeSepia': string;

@@ -130,7 +130,7 @@ export const type = {
   /** Under a row or a block: one short line. */
   small: { fontSize: 15, lineHeight: 20 },
   /** Tab labels and the marks around the ring — nothing else is this small. */
-  caption: { fontSize: 13, lineHeight: 16, fontWeight: '600' },
+  caption: { fontSize: 14, lineHeight: 18, fontWeight: '600' },
 } satisfies Record<string, TextStyle>;
 
 /** Times in a column: every digit the same width, so the column never jumps. */

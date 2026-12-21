@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   },
   grabber: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, marginBottom: spacing.sm },
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
-  section: { fontSize: 13, letterSpacing: 0.3, marginTop: spacing.sm, marginBottom: spacing.xs },
+  section: { fontSize: 15, letterSpacing: 0.3, marginTop: spacing.sm, marginBottom: spacing.xs },
   sectionGap: { marginTop: spacing.lg },
   row: {
     flexDirection: 'row',
@@ -129,6 +129,6 @@ const styles = StyleSheet.create({
   },
   rowText: { flex: 1, rowGap: 2 },
   title: { fontSize: 16, lineHeight: 22 },
-  meta: { fontSize: 13, lineHeight: 18 },
+  meta: { fontSize: 15, lineHeight: 20 },
   arabic: { fontFamily: ARABIC_FONT, fontSize: 22, lineHeight: 44 },
 });

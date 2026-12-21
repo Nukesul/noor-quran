@@ -679,7 +679,7 @@ const styles = StyleSheet.create({
     rowGap: spacing.sm,
   },
   kicker: {
-    fontSize: 13,
+    fontSize: 15,
     textAlign: 'center',
     alignSelf: 'center',
     paddingHorizontal: 12,

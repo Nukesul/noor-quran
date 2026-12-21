@@ -91,13 +91,13 @@ const styles = StyleSheet.create({
   text: { fontSize: 15, lineHeight: 21 },
   row: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.md, marginTop: 4 },
   button: {
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: spacing.lg,
     borderRadius: 22,
     justifyContent: 'center',
   },
   buttonText: { fontSize: 15, fontWeight: '600' },
-  later: { minHeight: 44, justifyContent: 'center' },
+  later: { minHeight: 48, justifyContent: 'center' },
   laterText: { fontSize: 15 },
   pressed: { opacity: 0.7 },
 });

@@ -35,11 +35,11 @@ interface SkyPalette {
  */
 export const SKY: Record<SkyPhase, SkyPalette> = {
   night: { top: '#0A0D2B', mid: '#2A2466', far: '#2B2C6E', near: '#1A1945', mosque: '#15153A' },
-  dawn: { top: '#16173F', mid: '#A9737F', far: '#5E4E86', near: '#2C2860', mosque: '#221F4E' },
-  morning: { top: '#1F5AAE', mid: '#3A79C6', far: '#5D8FCC', near: '#87ACD8', mosque: '#4E7DB8' },
-  noon: { top: '#1C55A8', mid: '#3778C8', far: '#5B8ECE', near: '#86ABD9', mosque: '#4C7BB7' },
-  golden: { top: '#2E5FA8', mid: '#B9813F', far: '#B98F5C', near: '#D3B387', mosque: '#8E6A3E' },
-  sunset: { top: '#262463', mid: '#B9594A', far: '#8E5063', near: '#6A3C55', mosque: '#4F2D47' },
+  dawn: { top: '#16173F', mid: '#8C5F6C', far: '#5E4E86', near: '#2C2860', mosque: '#221F4E' },
+  morning: { top: '#1D509C', mid: '#2C62AA', far: '#4F7FBF', near: '#7398C8', mosque: '#4470A8' },
+  noon: { top: '#1A4C96', mid: '#2A5FA6', far: '#4D7EBD', near: '#7196C6', mosque: '#426EA6' },
+  golden: { top: '#2A5596', mid: '#8F6232', far: '#9C7650', near: '#B89A72', mosque: '#76583A' },
+  sunset: { top: '#262463', mid: '#9A4A3F', far: '#8E5063', near: '#6A3C55', mosque: '#4F2D47' },
   dusk: { top: '#141238', mid: '#4A3A80', far: '#3B3478', near: '#1E1B4C', mosque: '#17153D' },
 };
 
@@ -140,7 +140,6 @@ export function SkyBackdrop({
   const near = `M0 ${sceneY + 44} C${w * 0.25} ${sceneY + 26} ${w * 0.45} ${sceneY + 50} ${w * 0.65} ${sceneY + 36} S${w * 0.9} ${sceneY + 22} ${w} ${sceneY + 28} L${w} ${H} L0 ${H} Z`;
   const ms = Math.min(1.1, w / 380);
 
-  const glow = useBreath(7000);
   const twinkle = [useBreath(5200, 0), useBreath(6400, 900), useBreath(4600, 1700)];
 
   return (
@@ -167,7 +166,8 @@ export function SkyBackdrop({
                 {
                   opacity: twinkle[index].interpolate({
                     inputRange: [0, 1],
-                    outputRange: sky.phase === 'night' ? [0.45, 1] : [0.2, 0.5],
+                    // Barely moving: a quiet sky, not a blinking one.
+                    outputRange: sky.phase === 'night' ? [0.75, 0.95] : [0.3, 0.42],
                   }),
                 },
               ]}
@@ -195,33 +195,30 @@ export function SkyBackdrop({
             style={[
               styles.glow,
               {
-                left: bx - 90,
-                top: by - 90,
-                opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }),
-                transform: [
-                  { scale: glow.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1.08] }) },
-                ],
+                left: bx - 70,
+                top: by - 70,
               },
             ]}
           >
-            <Svg width={180} height={180}>
+            {/* A small, still halo: a big one washed out the words around it. */}
+            <Svg width={140} height={140}>
               <Defs>
                 <RadialGradient
                   id={id('glow')}
-                  cx={90}
-                  cy={90}
-                  r={90}
+                  cx={70}
+                  cy={70}
+                  r={70}
                   gradientUnits="userSpaceOnUse"
                 >
                   <Stop
                     offset="0"
                     stopColor={night ? '#FFE7A8' : '#FFF1B8'}
-                    stopOpacity={night ? 0.42 : 0.75}
+                    stopOpacity={night ? 0.32 : 0.3}
                   />
                   <Stop offset="1" stopColor={night ? '#FFE7A8' : '#FFF1B8'} stopOpacity={0} />
                 </RadialGradient>
               </Defs>
-              <Circle cx={90} cy={90} r={90} fill={`url(#${id('glow')})`} />
+              <Circle cx={70} cy={70} r={70} fill={`url(#${id('glow')})`} />
             </Svg>
           </Animated.View>
         )}
@@ -256,7 +253,7 @@ export function SkyBackdrop({
                 </G>
               </G>
             ) : (
-              <Circle cx={bx} cy={by} r={20} fill="#FFF4C7" />
+              <Circle cx={bx} cy={by} r={17} fill="#FFF4C7" />
             )}
           </Svg>
         )}
@@ -314,5 +311,5 @@ function Depth({
 
 const styles = StyleSheet.create({
   backdrop: { position: 'absolute', left: 0, right: 0, top: 0, overflow: 'hidden' },
-  glow: { position: 'absolute', width: 180, height: 180 },
+  glow: { position: 'absolute', width: 140, height: 140 },
 });

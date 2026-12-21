@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
   confirmText: { fontSize: 15, lineHeight: 21 },
   buttons: { flexDirection: 'row', justifyContent: 'flex-end', columnGap: spacing.sm },
   button: {
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: spacing.md,
     borderRadius: 22,
     justifyContent: 'center',

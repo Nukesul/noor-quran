@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 },
   arabic: { fontFamily: ARABIC_FONT, fontSize: 34, lineHeight: 64 },
   count: { fontFamily: SERIF_SEMI, fontSize: 20, textAlign: 'center' },
-  countLabel: { fontSize: 13, textAlign: 'center' },
+  countLabel: { fontSize: 15, textAlign: 'center' },
   legend: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -141,5 +141,5 @@ const styles = StyleSheet.create({
   },
   legendItem: { flexDirection: 'row', alignItems: 'center', columnGap: 6 },
   swatch: { width: 10, height: 10, borderRadius: 5 },
-  legendText: { fontSize: 13 },
+  legendText: { fontSize: 15 },
 });

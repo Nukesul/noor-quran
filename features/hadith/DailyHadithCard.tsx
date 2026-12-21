@@ -86,9 +86,9 @@ export function DailyHadithCard({
 const styles = StyleSheet.create({
   card: { marginTop: spacing.md, marginBottom: spacing.lg },
   pressed: { opacity: pressedOpacity + 0.4 },
-  label: { fontSize: 13, letterSpacing: 0.3, marginBottom: spacing.sm },
+  label: { fontSize: 15, letterSpacing: 0.3, marginBottom: spacing.sm },
   hadith: { fontSize: 17, lineHeight: 26 },
-  source: { fontSize: 13, lineHeight: 18, flex: 1 },
+  source: { fontSize: 15, lineHeight: 20, flex: 1 },
   foot: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm },
   learn: { flexDirection: 'row', alignItems: 'center', columnGap: 5, minHeight: 32 },
   learnText: { fontSize: 15, fontWeight: '600' },

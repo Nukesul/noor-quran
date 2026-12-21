@@ -339,13 +339,13 @@ const styles = StyleSheet.create({
   },
   inlineGo: {
     alignSelf: 'flex-start',
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: spacing.md,
     borderRadius: 22,
     borderWidth: 1.5,
     justifyContent: 'center',
   },
   inlineGoText: { fontSize: 15, fontWeight: '600' },
-  footnote: { fontSize: 13, lineHeight: 19, marginTop: spacing.xl },
+  footnote: { fontSize: 15, lineHeight: 20, marginTop: spacing.xl },
   pressed: { opacity: 0.7 },
 });

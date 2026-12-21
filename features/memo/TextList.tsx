@@ -99,5 +99,5 @@ const styles = StyleSheet.create({
   rowMain: { flex: 1, paddingVertical: spacing.md, rowGap: 3 },
   title: { fontFamily: SERIF_SEMI, fontSize: 17, lineHeight: 22 },
   meta: { fontSize: 15, lineHeight: 20 },
-  edit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  edit: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
 });

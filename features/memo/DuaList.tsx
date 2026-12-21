@@ -91,7 +91,7 @@ export function DuaList({ progress, today, onOpen }: DuaListProps) {
 
 const styles = StyleSheet.create({
   intro: { fontSize: 15, lineHeight: 22, marginBottom: spacing.md },
-  section: { fontSize: 13, letterSpacing: 0.3, marginTop: spacing.md, marginBottom: spacing.xs },
+  section: { fontSize: 15, letterSpacing: 0.3, marginTop: spacing.md, marginBottom: spacing.xs },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

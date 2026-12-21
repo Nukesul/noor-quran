@@ -11,7 +11,7 @@ import type { StudyRequest } from '../../services/study/queue';
 
 import { Rise, Tap } from '../../components/motion';
 import { PrayerGlyph } from '../../components/PrayerGlyph';
-import { spacing, type, useColors, useTheme } from '../../theme';
+import { spacing, type, useColors } from '../../theme';
 import { lessonTitle } from '../course/labels';
 import { ADHKAR_OF, type DayPlanData } from './useDayPlan';
 
@@ -68,9 +68,6 @@ function useDetail() {
   };
 }
 
-/** The circle of now on a light page: the sky's gold, not the darker text gold. */
-const NOW_GOLD_LIGHT = '#F4C95D';
-
 const STATE_ICON: Record<PlanTask['state'], 'check' | 'circle' | 'minus' | 'clock'> = {
   done: 'check',
   empty: 'minus',
@@ -89,7 +86,6 @@ const STATE_ICON: Record<PlanTask['state'], 'check' | 'circle' | 'minus' | 'cloc
 export function NowBlock({ data, actions }: { data: DayPlanData; actions: DayActions }) {
   const { t } = useTranslation();
   const colors = useColors();
-  const { isDark } = useTheme();
   const detail = useDetail();
   const [chosen, setChosen] = useState<string | null>(null);
   const task = data.plan.now;
@@ -148,27 +144,36 @@ export function NowBlock({ data, actions }: { data: DayPlanData; actions: DayAct
               glow={now ? 'rgba(255,255,255,0.6)' : colors.accentSoft}
               radius={24}
               sink={0.9}
-              style={[
-                styles.bead,
-                now
-                  ? { backgroundColor: isDark ? colors.highlight : NOW_GOLD_LIGHT }
-                  : done
-                    ? { backgroundColor: colors.accentSoft }
-                    : null,
-                open && !now && { borderWidth: 2, borderColor: colors.textSecondary },
-              ]}
+              style={styles.beadCell}
             >
-              {done && !now ? (
-                <Feather name="check" size={22} color={colors.accent} />
-              ) : (
-                <View style={missed && styles.quiet}>
-                  <PrayerGlyph
-                    name={slot.prayer}
-                    size={22}
-                    color={now ? '#2A2108' : colors.textSecondary}
-                  />
-                </View>
-              )}
+              {/* Each circle says which prayer it is; "now" is a gold ring, not a filled
+                  yellow disc, so the row reads as calm marks rather than buttons in a game. */}
+              <View
+                style={[
+                  styles.bead,
+                  done && !now ? { backgroundColor: colors.accentSoft } : null,
+                  now && { borderWidth: 2, borderColor: colors.highlight },
+                  open && !now && { borderWidth: 2, borderColor: colors.textSecondary },
+                ]}
+              >
+                {done && !now ? (
+                  <Feather name="check" size={22} color={colors.accent} />
+                ) : (
+                  <View style={missed && styles.quiet}>
+                    <PrayerGlyph
+                      name={slot.prayer}
+                      size={22}
+                      color={now ? colors.textPrimary : colors.textSecondary}
+                    />
+                  </View>
+                )}
+              </View>
+              <Text
+                style={[type.caption, { color: now ? colors.textPrimary : colors.textSecondary }]}
+                numberOfLines={1}
+              >
+                {t(`prayer.${slot.prayer}`)}
+              </Text>
             </Tap>
           );
         })}
@@ -242,6 +247,7 @@ const styles = StyleSheet.create({
   },
   startText: { fontWeight: '600' },
   beads: { flexDirection: 'row', justifyContent: 'space-between' },
+  beadCell: { alignItems: 'center', rowGap: 4, flex: 1 },
   bead: {
     width: 48,
     height: 48,

@@ -709,7 +709,7 @@ const styles = StyleSheet.create({
   topicHeader: { borderRadius: 18, padding: spacing.md, marginBottom: spacing.sm, rowGap: 6 },
   topicHeaderRow: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.sm },
   topicTitle: { flex: 1, fontFamily: SERIF_SEMI, fontSize: 17 },
-  topicBooksLabel: { fontSize: 13, marginTop: 4 },
+  topicBooksLabel: { fontSize: 15, marginTop: 4 },
   topicBook: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.sm, minHeight: 36 },
   topicBookText: { fontSize: 15, flex: 1 },
 });

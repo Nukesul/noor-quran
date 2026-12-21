@@ -419,8 +419,8 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
   },
   chooseRow: { flexDirection: 'row', alignItems: 'center', columnGap: 4, marginTop: spacing.sm },
-  choose: { fontSize: 13 },
-  source: { fontSize: 12, marginTop: 4, textAlign: 'center' },
+  choose: { fontSize: 15 },
+  source: { fontSize: 15, marginTop: 4, textAlign: 'center' },
   counter: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   numberWrap: {
     position: 'absolute',
@@ -435,7 +435,7 @@ const styles = StyleSheet.create({
   under: { fontSize: 14, lineHeight: 20, minHeight: 20 },
   dots: { flexDirection: 'row', columnGap: 5, marginTop: spacing.lg, alignItems: 'center' },
   pageDot: { height: 5, borderRadius: 2.5 },
-  hint: { fontSize: 13, marginTop: spacing.md, minHeight: 18 },
+  hint: { fontSize: 15, marginTop: spacing.md, minHeight: 18 },
   toast: {
     position: 'absolute',
     left: spacing.lg,

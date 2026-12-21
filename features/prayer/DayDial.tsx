@@ -209,10 +209,10 @@ export function DayDial({
               <SvgText
                 x={at.x}
                 y={at.y + 15}
-                fontSize={13}
+                fontSize={14}
                 fontFamily="sans-serif"
                 fontWeight="600"
-                fill={tint}
+                fill={isNow ? WHITE : tint}
                 textAnchor="middle"
               >
                 {clock(times[name])}

@@ -755,7 +755,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   switchText: { fontSize: 15 },
-  caption: { fontSize: 13, lineHeight: 16, fontWeight: '600', marginTop: spacing.lg },
+  caption: { fontSize: 15, lineHeight: 20, fontWeight: '600', marginTop: spacing.lg },
   meaningFirst: { fontSize: 20, lineHeight: 30, marginTop: spacing.lg },
   translitFirst: { fontSize: 17, lineHeight: 26, fontStyle: 'italic', marginTop: 6 },
   arabicGap: { height: spacing.lg },
@@ -776,7 +776,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'flex-start', columnGap: spacing.md },
   cardTitle: { flex: 1, fontFamily: SERIF_SEMI, fontSize: 32, lineHeight: 38 },
   times: { fontSize: 15, fontWeight: '600', marginTop: 3 },
-  sourceLine: { fontSize: 13, lineHeight: 18, marginTop: 2 },
+  sourceLine: { fontSize: 15, lineHeight: 20, marginTop: 2 },
   loading: { marginVertical: spacing.xl },
   errorRow: { paddingVertical: spacing.md, rowGap: 4 },
   errorText: { fontSize: 15, lineHeight: 21 },
@@ -804,7 +804,7 @@ const styles = StyleSheet.create({
   toggle: { flexDirection: 'row', alignItems: 'center', columnGap: 6, minHeight: 36 },
   toggleQuiet: { fontSize: 15 },
   toggleText: { fontSize: 15, fontWeight: '600' },
-  grade: { fontSize: 13, lineHeight: 18, marginTop: spacing.sm },
+  grade: { fontSize: 15, lineHeight: 20, marginTop: spacing.sm },
   hadithArabic: {
     fontFamily: ARABIC_FONT,
     fontSize: 23,
@@ -814,7 +814,7 @@ const styles = StyleSheet.create({
   },
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.md, marginTop: spacing.sm },
   link: { flexDirection: 'row', alignItems: 'center', columnGap: 5, minHeight: 36 },
-  linkText: { fontSize: 13 },
+  linkText: { fontSize: 15 },
   learn: { fontWeight: '600' },
   counterRow: {
     flexDirection: 'row',
@@ -850,6 +850,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   doneText: { fontSize: 17, lineHeight: 25, textAlign: 'center' },
-  restart: { minHeight: 44, justifyContent: 'center' },
+  restart: { minHeight: 48, justifyContent: 'center' },
   restartText: { fontSize: 15 },
 });

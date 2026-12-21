@@ -26,7 +26,8 @@ export const ON_SKY = {
   textShadowOffset: { width: 0, height: 1 },
 } as const;
 
-const SOFT = 'rgba(255,255,255,0.8)';
+// 0.9, not lower: with the day colours this keeps quiet words at 4.5:1 or more.
+const SOFT = 'rgba(255,255,255,0.9)';
 const SKY_LIGHT = 'rgba(255,255,255,0.35)';
 
 /**
@@ -77,7 +78,7 @@ export function SkyHero({ onOpen }: { onOpen: () => void }) {
         <View style={styles.placeRow}>
           <Feather name="map-pin" size={15} color={SOFT} />
           <Text style={[type.small, ON_SKY, styles.soft]} numberOfLines={1}>
-            {place.name}
+            {place.name} · {t('prayer.next')}
           </Text>
         </View>
       </Rise>
@@ -97,7 +98,7 @@ export function SkyHero({ onOpen }: { onOpen: () => void }) {
         <Text style={[styles.heroLine, ON_SKY, styles.soft]}> · </Text>
         <RollText
           value={countdown(now, next.at, t)}
-          style={[styles.heroLine, ON_SKY, styles.soft]}
+          style={[styles.heroLine, ON_SKY, styles.soft, styles.shrink]}
           numberOfLines={1}
         />
         <Feather name="chevron-right" size={20} color={SOFT} style={styles.chevron} />
@@ -153,7 +154,9 @@ export function SkyTimes({
       {DAY_TIMES.map((name, index) => {
         const current = status.kind === 'prayer' && status.prayer === name;
         const quiet = name === 'sunrise';
-        const color = current ? SKY_GOLD : quiet ? SOFT : '#FFFFFF';
+        // "Now" is said in words and a gold dot; the text stays white, because
+        // gold text on the day sky is too faint to read (about 3:1).
+        const color = quiet ? SOFT : '#FFFFFF';
         return (
           <Rise key={name} index={3 + index} style={styles.timeRow}>
             <View style={[styles.dot, current && { backgroundColor: SKY_GOLD }]} />
@@ -163,6 +166,7 @@ export function SkyTimes({
               numberOfLines={1}
             >
               {t(`prayer.${name}`)}
+              {current ? ` · ${t('prayer.nowShort')}` : ''}
             </Text>
             <Text style={[type.body, ON_SKY, tabular, { color }, current && styles.strong]}>
               {clock(times[name])}
@@ -227,7 +231,8 @@ const styles = StyleSheet.create({
   hero: { paddingHorizontal: screenPadding, paddingVertical: spacing.sm, rowGap: 2 },
   placeRow: { flexDirection: 'row', alignItems: 'center', columnGap: 6, marginBottom: spacing.xs },
   soft: { color: SOFT },
-  lineRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
+  lineRow: { flexDirection: 'row', alignItems: 'center' },
+  shrink: { flexShrink: 1 },
   heroTime: { fontSize: 20, lineHeight: 26, fontWeight: '600' },
   heroLine: { fontSize: 20, lineHeight: 26 },
   chevron: { marginLeft: 4 },

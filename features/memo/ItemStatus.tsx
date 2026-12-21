@@ -52,5 +52,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', columnGap: 6 },
   rungs: { flexDirection: 'row', columnGap: 3 },
   rung: { width: 6, height: 6, borderRadius: 3 },
-  label: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
+  label: { fontSize: 15, lineHeight: 20, fontWeight: '400' },
 });

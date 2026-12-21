@@ -109,5 +109,5 @@ const styles = StyleSheet.create({
   name: { fontFamily: SERIF_SEMI, fontSize: 17, lineHeight: 23 },
   meta: { fontSize: 15, lineHeight: 21 },
   arabic: { fontFamily: ARABIC_FONT, fontSize: 22, lineHeight: 42 },
-  remove: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  remove: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
 });
