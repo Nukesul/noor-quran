@@ -1,12 +1,12 @@
 /**
  * Motion for the whole app, in one place: how a touch answers, how a screen
- * arrives, how a number changes. Built on React Native's own Animated (no extra
+ * arrives. Built on React Native's own Animated (no extra
  * package), on the native driver wherever the platform has one.
  *
  * The idea is light, not bounce: a touch lights the spot under the finger the
- * way the moon lights a cloud, screens rise out of the sky's depth, numbers
- * roll like a station board. Everything is short (under half a second) and all
- * of it turns off when the phone asks for less motion.
+ * way the moon lights a cloud, screens rise out of the sky's depth. Everything
+ * is short (under half a second) and all of it turns off when the phone asks
+ * for less motion.
  */
 import * as Haptics from 'expo-haptics';
 
@@ -26,7 +26,6 @@ import {
   type PressableProps,
   type PressableStateCallbackType,
   type StyleProp,
-  type TextStyle,
   type ViewStyle,
 } from 'react-native';
 
@@ -328,83 +327,6 @@ export function Rise({
 }
 
 /**
- * Text that changes by rolling: the old value lifts away, the new one comes up
- * from below — the countdown's minutes, a count of done tasks.
- */
-export function RollText({
-  value,
-  style,
-  numberOfLines,
-  maxFontSizeMultiplier,
-}: {
-  value: string;
-  style?: StyleProp<TextStyle>;
-  numberOfLines?: number;
-  maxFontSizeMultiplier?: number;
-}) {
-  const reduce = useReduceMotion();
-  const [shown, setShown] = useState({ now: value, before: null as string | null });
-  const progress = useRef(new Animated.Value(1)).current;
-
-  useEffect(() => {
-    if (value === shown.now) return;
-    if (reduce) {
-      setShown({ now: value, before: null });
-      return;
-    }
-    setShown({ now: value, before: shown.now });
-    progress.setValue(0);
-    Animated.timing(progress, {
-      toValue: 1,
-      duration: 420,
-      easing: EASE_OUT,
-      useNativeDriver: NATIVE,
-      isInteraction: false,
-    }).start(({ finished }) => {
-      if (finished) setShown((current) => ({ ...current, before: null }));
-    });
-  }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  return (
-    <View style={styles.roll}>
-      {shown.before !== null && (
-        <Animated.Text
-          numberOfLines={numberOfLines}
-          maxFontSizeMultiplier={maxFontSizeMultiplier}
-          style={[
-            style,
-            styles.rollOld,
-            {
-              opacity: progress.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0] }),
-              transform: [
-                { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, -10] }) },
-              ],
-            },
-          ]}
-        >
-          {shown.before}
-        </Animated.Text>
-      )}
-      <Animated.Text
-        numberOfLines={numberOfLines}
-        maxFontSizeMultiplier={maxFontSizeMultiplier}
-        style={[
-          style,
-          {
-            opacity: progress.interpolate({ inputRange: [0.2, 1], outputRange: [0, 1] }),
-            transform: [
-              { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) },
-            ],
-          },
-        ]}
-      >
-        {shown.now}
-      </Animated.Text>
-    </View>
-  );
-}
-
-/**
  * A whole screen arriving: it fades in, rising a little, in 200 ms. Going
  * back, the screen under comes forward the same way. `id` changes → it plays
  * again. `veil` (the page colour) is kept in the signature for callers but no
@@ -542,6 +464,4 @@ export function useBreath(duration: number, delay = 0): Animated.Value {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  roll: { overflow: 'hidden' },
-  rollOld: { position: 'absolute', left: 0, right: 0, top: 0 },
 });

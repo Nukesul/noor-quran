@@ -82,7 +82,7 @@ export function SlotTasks({
   const detail = useDetail();
   const tasks = slot.tasks.filter((item) => item.state !== 'empty');
   return (
-    <Rise distance={8} style={styles.tasks}>
+    <Rise distance={8}>
       {tasks.length === 0 && (
         <Text style={[type.small, styles.free, { color: colors.textSecondary }]}>
           {t('day.free')}
@@ -133,7 +133,6 @@ export function SlotTasks({
 }
 
 const styles = StyleSheet.create({
-  tasks: { paddingLeft: 26, paddingRight: 14, paddingBottom: spacing.sm },
   free: { paddingVertical: spacing.sm },
   task: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.sm, minHeight: 48 },
   taskTitle: { flex: 1 },

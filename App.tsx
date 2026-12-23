@@ -31,7 +31,7 @@ import { PrayerGuideScreen } from './features/prayerGuide/PrayerGuideScreen';
 import { CrashBoundary, noteScreen } from './components/CrashScreen';
 import { OnboardingScreen } from './features/onboarding/OnboardingScreen';
 import { useOnboardingVisible } from './features/onboarding/onboardingStore';
-import { PrayerScreen } from './features/prayer/PrayerScreen';
+import { PrayerSetupScreen } from './features/prayer/PrayerSetupScreen';
 import { LessonScreen } from './features/course/LessonScreen';
 import { SurahListScreen } from './features/surahList/SurahListScreen';
 import { BookmarksProvider } from './hooks/BookmarksProvider';
@@ -144,7 +144,7 @@ function AppContent() {
   useReminderTaps((target: ReminderTarget) => {
     if (target.screen === 'adhkar') openDhikr({ mode: 'adhkar', category: target.category });
     else if (target.screen === 'hifz') goTab('learn');
-    else if (target.screen === 'prayer') go({ name: 'prayer', back: HOME_TAB });
+    else if (target.screen === 'prayer') goTab('today');
     else openHadithAt(HOME_TAB, target.collection, target.book, target.number);
   });
 
@@ -220,7 +220,8 @@ function AppContent() {
       <HomeScreen
         onOpenSettings={() => go({ name: 'settings', back: tabScreen })}
         onOpenQibla={() => go({ name: 'qibla', back: tabScreen })}
-        onOpenPrayer={() => go({ name: 'prayer', back: tabScreen })}
+        onOpenSetup={() => go({ name: 'prayerSetup', back: tabScreen })}
+        onOpenGuide={() => go({ name: 'prayerGuide', back: tabScreen })}
         onOpenSearch={() => go({ name: 'search', back: tabScreen })}
         onOpenHadithAt={(collection, book, number) =>
           openHadithAt(tabScreen, collection, book, number)
@@ -365,10 +366,18 @@ function AppContent() {
 
     switch (screen.name) {
       case 'settings':
-        return <SettingsScreen onBack={back} />;
+        return (
+          <SettingsScreen
+            onBack={back}
+            onOpenPrayerSetup={() => go({ name: 'prayerSetup', back: screen })}
+          />
+        );
       case 'qibla':
         return (
-          <QiblaScreen onBack={back} onChoosePlace={() => go({ name: 'prayer', back: screen })} />
+          <QiblaScreen
+            onBack={back}
+            onChoosePlace={() => go({ name: 'prayerSetup', back: screen })}
+          />
         );
       case 'halal':
         return <HalalScreen onBack={back} />;
@@ -466,17 +475,8 @@ function AppContent() {
             onBack={back}
           />
         );
-      case 'prayer':
-        return (
-          <PrayerScreen
-            onBack={back}
-            onOpenGuide={() => go({ name: 'prayerGuide', back: screen })}
-            onOpenQibla={() => go({ name: 'qibla', back: screen })}
-            onOpenHadith={(collection, book, number) =>
-              openHadithAt(screen, collection, book, number)
-            }
-          />
-        );
+      case 'prayerSetup':
+        return <PrayerSetupScreen onBack={back} />;
       case 'prayerGuide':
         return (
           <PrayerGuideScreen

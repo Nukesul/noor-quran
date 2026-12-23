@@ -1,32 +1,35 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+// Gesture Handler's scroll view: it yields to a finger running along the graph.
+import { ScrollView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Rise, Tap } from '../../components/motion';
+import { Tap } from '../../components/motion';
 import { useScreenEdges } from '../../components/TabBar';
 import { useTranslation } from '../../locales';
 import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
 import { useNow, usePrayerState } from '../../services/prayer/prayerStore';
-import { dayMoment, dayTimes, type PrayerName } from '../../services/prayer/prayerTimes';
 import { screenPadding, spacing, type, useColors } from '../../theme';
 import { SlotTasks, type DayActions } from '../day/DayPlanView';
 import { useDayPlan } from '../day/useDayPlan';
-import { HadithButton, HadithSheet } from '../hadith/HadithOfDay';
-import { dayLabel } from '../prayer/format';
-import { CityNeeded, NowHero } from '../prayer/NowHero';
-import { PrayerRows } from '../prayer/PrayerRows';
+import { HadithSheet } from '../hadith/HadithOfDay';
+import { CityNeeded } from '../prayer/CityNeeded';
+import { TodayPrayer } from '../prayer/TodayPrayer';
 import { UpdateBanner } from './UpdateBanner';
 import { WelcomeCard } from './WelcomeCard';
 
 interface HomeScreenProps {
   onOpenSettings: () => void;
   onOpenQibla: () => void;
-  onOpenPrayer: () => void;
+  /** The city and how the times are counted. */
+  onOpenSetup: () => void;
+  /** How to pray. */
+  onOpenGuide: () => void;
   /** The one field on Home: search over the Quran and the hadiths. */
   onOpenSearch: () => void;
   /** Opens the hadith of the day in its book. */
-  onOpenHadithAt: (collection: 'bukhari', book: number, number: number) => void;
+  onOpenHadithAt: (collection: 'bukhari' | 'muslim', book: number, number: number) => void;
   /** Learns the hadith of the day by heart. */
   onStudyItem: (id: string) => void;
   progress: HifzProgressMap;
@@ -35,46 +38,52 @@ interface HomeScreenProps {
 }
 
 /**
- * Today: the prayer times, the one field, and almost nothing else. The prayer
- * of this moment large, the day under it. What there is to do after a prayer
- * opens with a tap on its row; the hadith of the day waits behind the sun;
- * "Is it halal?" is the seal in the middle of the tab bar.
+ * Today: the one field, then prayer — the day's graph, the times and the panel
+ * that opens from them. Everything about prayer lives here; only the city and
+ * the way of counting have a screen of their own, behind the city's name. "Is
+ * it halal?" is the seal in the middle of the tab bar.
  */
 export function HomeScreen({
   onOpenSettings,
   onOpenQibla,
-  onOpenPrayer,
+  onOpenSetup,
+  onOpenGuide,
   onOpenSearch,
   onOpenHadithAt,
   onStudyItem,
   progress,
   actions,
 }: HomeScreenProps) {
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   const colors = useColors();
   const edges = useScreenEdges();
   const now = useNow();
   const prayer = usePrayerState();
   const plan = useDayPlan(progress);
-  const [opened, setOpened] = useState<PrayerName | null>(null);
   const [hadith, setHadith] = useState(false);
 
   const place = prayer?.place ?? null;
-  const moment = place && prayer ? dayMoment(place, now, prayer.settings) : null;
-  const times = place && prayer ? dayTimes(place, now, prayer.settings) : null;
-  const date = dayLabel(now, language);
 
   return (
     <SafeAreaView edges={edges} style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.top}>
-          <Feather name="map-pin" size={15} color={colors.textSecondary} />
-          <Text
-            style={[type.small, styles.flex, { color: colors.textSecondary }]}
-            numberOfLines={2}
+          <Tap
+            onPress={onOpenSetup}
+            accessibilityRole="button"
+            accessibilityLabel={`${t('prayer.setup')}: ${place?.name ?? t('prayer.noCity')}`}
+            radius={14}
+            style={styles.city}
           >
-            {[place?.name, date].filter(Boolean).join(' · ')}
-          </Text>
+            <Feather name="map-pin" size={17} color={colors.accent} />
+            <Text
+              style={[styles.cityName, { color: colors.textPrimary }]}
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.3}
+            >
+              {place?.name ?? t('prayer.noCity')}
+            </Text>
+          </Tap>
           <Tap
             onPress={onOpenQibla}
             accessibilityRole="button"
@@ -116,38 +125,21 @@ export function HomeScreen({
           <UpdateBanner />
         </View>
 
-        {place && prayer && moment && times ? (
-          <Rise>
-            <NowHero
-              place={place}
-              settings={prayer.settings}
-              moment={moment}
-              now={now}
-              onOpen={onOpenPrayer}
-              onHadith={() => setHadith(true)}
-            />
-            <View style={styles.rows}>
-              <PrayerRows
-                times={times}
-                moment={moment}
-                now={now}
-                onPress={(name) => setOpened((value) => (value === name ? null : name))}
-                under={(name) => {
-                  const slot = plan.plan.slots.find((item) => item.prayer === name);
-                  return opened === name && slot ? (
-                    <SlotTasks slot={slot} data={plan} actions={actions} />
-                  ) : null;
-                }}
-              />
-            </View>
-          </Rise>
+        {place && prayer ? (
+          <TodayPrayer
+            place={place}
+            state={prayer}
+            now={now}
+            onHadith={() => setHadith(true)}
+            onOpenGuide={onOpenGuide}
+            onOpenForbiddenHadith={() => onOpenHadithAt('muslim', 6, 1929)}
+            tasks={(name) => {
+              const slot = plan.plan.slots.find((item) => item.prayer === name);
+              return slot ? <SlotTasks slot={slot} data={plan} actions={actions} /> : null;
+            }}
+          />
         ) : (
-          <>
-            <View style={styles.aside}>
-              <HadithButton onPress={() => setHadith(true)} />
-            </View>
-            <CityNeeded onOpen={onOpenPrayer} />
-          </>
+          <CityNeeded onOpen={onOpenSetup} />
         )}
 
         <View style={styles.welcome}>
@@ -169,6 +161,14 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xl },
   flex: { flex: 1 },
   strong: { fontWeight: '600' },
+  city: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: 6,
+    minHeight: 48,
+  },
+  cityName: { flexShrink: 1, fontSize: 16, lineHeight: 22, fontWeight: '500' },
   top: { flexDirection: 'row', alignItems: 'center', columnGap: 6, minHeight: 56 },
   qibla: {
     flexDirection: 'row',
@@ -195,7 +195,5 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   banner: { marginTop: spacing.md },
-  aside: { alignItems: 'flex-end' },
-  rows: { marginTop: spacing.lg },
   welcome: { marginTop: spacing.xl },
 });

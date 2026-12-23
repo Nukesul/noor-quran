@@ -46,8 +46,8 @@ export type Screen =
   | { name: 'study'; request: StudyRequest; key: number; back: Screen }
   /** The reading course: its map, and one lesson on top of it. */
   | { name: 'course'; back: Screen }
-  /** Today's prayer times, the city and how they are counted. */
-  | { name: 'prayer'; back: Screen }
+  /** The city and how the prayer times are counted. The times themselves are on Today. */
+  | { name: 'prayerSetup'; back: Screen }
   /** How to pray (Hanafi): sections, and praying along step by step. */
   | { name: 'prayerGuide'; back: Screen }
   | {

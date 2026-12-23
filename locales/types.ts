@@ -397,8 +397,6 @@ export interface AppStrings {
   'settings.themeDark': string;
   'settings.themeSky': string;
   'settings.themeSkyHint': string;
-  'prayer.forbiddenLine': string;
-  'prayer.forbiddenNext': string;
   'qibla.title': string;
   'qibla.bearing': string;
   'qibla.live': string;
@@ -552,11 +550,12 @@ export interface AppStrings {
   'home.adhkar': string;
   'home.adhkarMeta': string;
   'prayer.left': string;
-  'prayer.began': string;
+  'prayer.legend': string;
+  'prayer.notThen': string;
+  'prayer.setup': string;
   'prayer.ends': string;
   'prayer.how': string;
   'prayer.over': string;
-  'prayer.setAlarm': string;
   'prayer.tomorrow': string;
   'prayer.dayBefore': string;
   'prayer.dayAfter': string;

@@ -6,6 +6,8 @@ import { Tap } from '../../components/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
+import { NavRow } from '../../components/NavRow';
+import { usePrayerState } from '../../services/prayer/prayerStore';
 import { ReminderSection } from './ReminderSection';
 import { DayPlanSettings } from '../day/DayPlanSettings';
 import { BackupSection } from './BackupSection';
@@ -33,6 +35,8 @@ import {
 
 interface SettingsScreenProps {
   onBack: () => void;
+  /** The city and how the prayer times are counted. */
+  onOpenPrayerSetup: () => void;
 }
 
 /** A labelled group of rows. Plain heading and spacing — no card, no border. */
@@ -100,7 +104,8 @@ function ThemeSwatch({ mode }: { mode: ThemeMode }) {
   );
 }
 
-export function SettingsScreen({ onBack }: SettingsScreenProps) {
+export function SettingsScreen({ onBack, onOpenPrayerSetup }: SettingsScreenProps) {
+  const place = usePrayerState()?.place;
   const { t, language, setLanguage } = useTranslation();
   const { mode: themeMode, setMode: setThemeMode } = useTheme();
   const colors = useColors();
@@ -244,6 +249,15 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
               </Tap>
             );
           })}
+        </Section>
+
+        <Section title={t('prayer.title')}>
+          <NavRow
+            icon="map-pin"
+            title={t('prayer.setup')}
+            sub={place?.name ?? t('prayer.noCity')}
+            onPress={onOpenPrayerSetup}
+          />
         </Section>
 
         <Section title={t('reminders.title')}>
