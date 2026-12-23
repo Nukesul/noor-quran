@@ -1,88 +1,89 @@
 import Feather from '@expo/vector-icons/Feather';
-import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Rise, Tap } from '../../components/motion';
 import { useTranslation } from '../../locales';
-import { spacing, type, useTheme } from '../../theme';
+import { spacing, type, useColors, useTheme } from '../../theme';
 import { DailyHadithCard } from './DailyHadithCard';
 
-/**
- * The hadith of the day waits behind the sun — behind the moon at night — so
- * Home stays with the prayer times. The words beside it say what is there: a
- * bare sun would not tell anyone to press it.
- */
-export function HadithOfDay({
-  onOpen,
-  onStudy,
-}: {
+interface HadithLinks {
   onOpen: (collection: 'bukhari', book: number, number: number) => void;
   onStudy: (id: string) => void;
-}) {
+}
+
+/** The hadith of the day on a card over Home; a tap beside it puts it away. */
+export function HadithSheet({
+  shown,
+  onClose,
+  onOpen,
+  onStudy,
+}: HadithLinks & { shown: boolean; onClose: () => void }) {
+  const { t } = useTranslation();
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal
+      visible={shown}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+      statusBarTranslucent
+    >
+      <Pressable
+        style={styles.shade}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={t('hifz.close')}
+      />
+      <Rise
+        distance={-10}
+        style={[styles.card, { top: insets.top + 118, backgroundColor: colors.raised }]}
+      >
+        <View style={styles.head}>
+          <Text style={[type.small, { color: colors.textSecondary }]}>{t('home.hadithOfDay')}</Text>
+          <Tap
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel={t('hifz.close')}
+            style={styles.close}
+          >
+            <Feather name="x" size={24} color={colors.textPrimary} />
+          </Tap>
+        </View>
+        <DailyHadithCard
+          alone
+          onOpen={(collection, book, number) => {
+            onClose();
+            onOpen(collection, book, number);
+          }}
+          onStudy={(id) => {
+            onClose();
+            onStudy(id);
+          }}
+        />
+      </Rise>
+    </Modal>
+  );
+}
+
+/** The sun (at night the moon) with its words, on its own: for Home without a city, where there is no arch for it to walk. */
+export function HadithButton({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation();
   const { colors, isDark } = useTheme();
-  const insets = useSafeAreaInsets();
-  const [shown, setShown] = useState(false);
-  const close = () => setShown(false);
   return (
-    <>
-      <Tap
-        onPress={() => setShown(true)}
-        accessibilityRole="button"
-        accessibilityLabel={t('home.hadithOfDay')}
-        style={styles.button}
-      >
-        <Text style={[type.small, styles.word, { color: colors.textPrimary }]}>
-          {t('home.hadithOfDay')}
-        </Text>
-        <SunOrMoon moon={isDark} />
-      </Tap>
-      <Modal
-        visible={shown}
-        transparent
-        animationType="fade"
-        onRequestClose={close}
-        statusBarTranslucent
-      >
-        <Pressable
-          style={styles.shade}
-          onPress={close}
-          accessibilityRole="button"
-          accessibilityLabel={t('hifz.close')}
-        />
-        <Rise
-          distance={-10}
-          style={[styles.card, { top: insets.top + 118, backgroundColor: colors.raised }]}
-        >
-          <View style={styles.head}>
-            <Text style={[type.small, { color: colors.textSecondary }]}>
-              {t('home.hadithOfDay')}
-            </Text>
-            <Tap
-              onPress={close}
-              accessibilityRole="button"
-              accessibilityLabel={t('hifz.close')}
-              style={styles.close}
-            >
-              <Feather name="x" size={24} color={colors.textPrimary} />
-            </Tap>
-          </View>
-          <DailyHadithCard
-            alone
-            onOpen={(collection, book, number) => {
-              close();
-              onOpen(collection, book, number);
-            }}
-            onStudy={(id) => {
-              close();
-              onStudy(id);
-            }}
-          />
-        </Rise>
-      </Modal>
-    </>
+    <Tap
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={t('home.hadithOfDay')}
+      style={styles.button}
+    >
+      <Text style={[type.small, styles.word, { color: colors.textPrimary }]}>
+        {t('home.hadithOfDay')}
+      </Text>
+      <SunOrMoon moon={isDark} />
+    </Tap>
   );
 }
 

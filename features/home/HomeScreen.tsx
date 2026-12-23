@@ -12,7 +12,7 @@ import { dayMoment, dayTimes, type PrayerName } from '../../services/prayer/pray
 import { screenPadding, spacing, type, useColors } from '../../theme';
 import { SlotTasks, type DayActions } from '../day/DayPlanView';
 import { useDayPlan } from '../day/useDayPlan';
-import { HadithOfDay } from '../hadith/HadithOfDay';
+import { HadithButton, HadithSheet } from '../hadith/HadithOfDay';
 import { dayLabel } from '../prayer/format';
 import { CityNeeded, NowHero } from '../prayer/NowHero';
 import { PrayerRows } from '../prayer/PrayerRows';
@@ -57,12 +57,12 @@ export function HomeScreen({
   const prayer = usePrayerState();
   const plan = useDayPlan(progress);
   const [opened, setOpened] = useState<PrayerName | null>(null);
+  const [hadith, setHadith] = useState(false);
 
   const place = prayer?.place ?? null;
   const moment = place && prayer ? dayMoment(place, now, prayer.settings) : null;
   const times = place && prayer ? dayTimes(place, now, prayer.settings) : null;
   const date = dayLabel(now, language);
-  const hadith = <HadithOfDay onOpen={onOpenHadithAt} onStudy={onStudyItem} />;
 
   return (
     <SafeAreaView edges={edges} style={[styles.container, { backgroundColor: colors.background }]}>
@@ -123,8 +123,8 @@ export function HomeScreen({
               settings={prayer.settings}
               moment={moment}
               now={now}
-              side={hadith}
               onOpen={onOpenPrayer}
+              onHadith={() => setHadith(true)}
             />
             <View style={styles.rows}>
               <PrayerRows
@@ -143,7 +143,9 @@ export function HomeScreen({
           </Rise>
         ) : (
           <>
-            <View style={styles.aside}>{hadith}</View>
+            <View style={styles.aside}>
+              <HadithButton onPress={() => setHadith(true)} />
+            </View>
             <CityNeeded onOpen={onOpenPrayer} />
           </>
         )}
@@ -152,6 +154,12 @@ export function HomeScreen({
           <WelcomeCard onStartCourse={actions.openCourse} />
         </View>
       </ScrollView>
+      <HadithSheet
+        shown={hadith}
+        onClose={() => setHadith(false)}
+        onOpen={onOpenHadithAt}
+        onStudy={onStudyItem}
+      />
     </SafeAreaView>
   );
 }

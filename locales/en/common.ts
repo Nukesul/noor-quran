@@ -542,6 +542,8 @@ export const en: LanguagePack = {
     'home.adhkar': 'Adhkar',
     'home.adhkarMeta': '{category} · {done} of {total}',
     'prayer.left': '{time} left',
+    'prayer.began': 'Began',
+    'prayer.ends': 'Ends',
     'prayer.how': 'How to pray',
     'prayer.over': 'time is over',
     'prayer.setAlarm': 'Set an alarm',

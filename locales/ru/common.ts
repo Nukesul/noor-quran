@@ -548,6 +548,8 @@ export const ru: LanguagePack = {
     'home.adhkar': 'Азкары',
     'home.adhkarMeta': '{category} · {done} из {total}',
     'prayer.left': 'осталось {time}',
+    'prayer.began': 'Началось',
+    'prayer.ends': 'Закончится',
     'prayer.how': 'Как молиться',
     'prayer.over': 'время вышло',
     'prayer.setAlarm': 'Поставить будильник',

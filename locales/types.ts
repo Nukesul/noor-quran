@@ -552,6 +552,8 @@ export interface AppStrings {
   'home.adhkar': string;
   'home.adhkarMeta': string;
   'prayer.left': string;
+  'prayer.began': string;
+  'prayer.ends': string;
   'prayer.how': string;
   'prayer.over': string;
   'prayer.setAlarm': string;

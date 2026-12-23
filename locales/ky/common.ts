@@ -553,6 +553,8 @@ export const ky: LanguagePack = {
     'home.adhkar': 'Зикирлер',
     'home.adhkarMeta': '{category} · {total} ичинен {done}',
     'prayer.left': '{time} калды',
+    'prayer.began': 'Башталды',
+    'prayer.ends': 'Бүтөт',
     'prayer.how': 'Кантип окулат',
     'prayer.over': 'убактысы бүттү',
     'prayer.setAlarm': 'Ойготкуч коюу',

@@ -382,7 +382,7 @@ export function DayDial({
               style={[
                 styles.name,
                 // Long names start smaller, before the phone has to squeeze them.
-                shown.title.length > 7 && styles.long,
+                { fontSize: Math.min(40, R * (shown.title.length > 7 ? 0.29 : 0.35)) },
                 { color: red ? colors.danger : colors.textPrimary },
               ]}
               numberOfLines={1}
@@ -425,7 +425,6 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   label: { textAlign: 'center', fontWeight: '600' },
   name: { fontFamily: SERIF_FONT, fontSize: 40, lineHeight: 50 },
-  long: { fontSize: 33 },
   time: { fontSize: 20, lineHeight: 28, fontWeight: '600' },
   soft: { textAlign: 'center' },
 });
