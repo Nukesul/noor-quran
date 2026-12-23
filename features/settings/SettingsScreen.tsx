@@ -15,6 +15,7 @@ import { PhoneCheck } from './PhoneCheck';
 import { OfflineSection } from './OfflineSection';
 import { openOnboarding } from '../onboarding/onboardingStore';
 import { APP_VERSION } from '../../constants/appVersion';
+import { ownBuild } from '../../services/update/update';
 import { TRANSLATION_LABEL_KEY } from '../../constants/translationLabels';
 import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
 import { APP_LANGUAGES, LANGUAGE_LABELS, useTranslation, type TranslationKey } from '../../locales';
@@ -32,6 +33,9 @@ import {
   type Colors,
   type ThemeMode,
 } from '../../theme';
+
+/** Which build of the APK this is, to tell one download from another. */
+const BUILD = ownBuild(process.env.EXPO_PUBLIC_BUILD_NUMBER);
 
 interface SettingsScreenProps {
   onBack: () => void;
@@ -348,7 +352,9 @@ export function SettingsScreen({ onBack, onOpenPrayerSetup }: SettingsScreenProp
         </Section>
 
         <Section title={t('settings.version')}>
-          <Text style={[styles.body, { color: colors.textSecondary }]}>{APP_VERSION}</Text>
+          <Text style={[styles.body, { color: colors.textSecondary }]}>
+            {BUILD ? `${APP_VERSION} · ${BUILD}` : APP_VERSION}
+          </Text>
         </Section>
       </ScrollView>
     </SafeAreaView>

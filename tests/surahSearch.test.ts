@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { stemTerm } from '../services/search/normalize.ts';
 import { findSurahs, foldName, type SurahNames } from '../services/search/surahs.ts';
 
 const LIST: SurahNames[] = [
@@ -8,6 +9,7 @@ const LIST: SurahNames[] = [
   { number: 2, names: ['Аль-Бакара', 'Al-Baqarah', 'البقرة', 'Корова'] },
   { number: 18, names: ['Аль-Кахф', 'Al-Kahf', 'الكهف', 'Пещера'] },
   { number: 36, names: ['Ясин', 'Ya-Sin', 'يس', 'Йа Син'] },
+  { number: 67, names: ['Аль-Мульк', 'Al-Mulk', 'الملك', 'Власть'] },
   { number: 112, names: ['Аль-Ихлас', 'Al-Ikhlas', 'الإخلاص', 'Искренность'] },
   { number: 114, names: ['Ан-Нас', 'An-Nas', 'الناس', 'Люди'] },
 ];
@@ -26,6 +28,7 @@ test('finds by name in any alphabet, with or without the article', () => {
   assert.deepEqual(findSurahs('ясин', LIST), [36]);
   assert.deepEqual(findSurahs('الكهف', LIST), [18]);
   assert.deepEqual(findSurahs('корова', LIST), [2]);
+  assert.deepEqual(findSurahs('мулк', LIST), [67]);
 });
 
 test('finds by number, ignores noise', () => {
@@ -33,4 +36,9 @@ test('finds by number, ignores noise', () => {
   assert.deepEqual(findSurahs('0', LIST), []);
   assert.deepEqual(findSurahs('а', LIST), []);
   assert.deepEqual(findSurahs('терпение', LIST), []);
+});
+
+test('a topic word is a stem already and is not cut again', () => {
+  assert.deepEqual(stemTerm('родител'), { value: 'родител', mode: 'prefix' });
+  assert.deepEqual(stemTerm('=пост'), { value: 'пост', mode: 'exact' });
 });

@@ -24,13 +24,17 @@ export function foldName(text: string): string {
     .replace(/[آأإٱ]/g, 'ا')
     .replace(/ى/g, 'ي')
     .replace(/ة/g, 'ه');
-  return arabic
-    .toLowerCase()
-    .replace(/ё/g, 'е')
-    .trim()
-    .replace(ARTICLE, '')
-    .replace(/^ال/, '')
-    .replace(/[^\p{L}\p{N}]+/gu, '');
+  return (
+    arabic
+      .toLowerCase()
+      .replace(/ё/g, 'е')
+      .trim()
+      .replace(ARTICLE, '')
+      .replace(/^ال/, '')
+      // Left out as often as not: «мулк» is Аль-Мульк.
+      .replace(/[ьъ]/g, '')
+      .replace(/[^\p{L}\p{N}]+/gu, '')
+  );
 }
 
 /**

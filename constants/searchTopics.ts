@@ -32,6 +32,8 @@ export interface SearchTopic {
   wordsRu: string[];
   wordsEn: string[];
   books: { collection: HadithCollection['id']; book: number }[];
+  /** The hadith the topic is known by: it goes first in an answer. */
+  known?: { collection: HadithCollection['id']; number: number };
 }
 
 export const SEARCH_TOPICS: readonly SearchTopic[] = [
@@ -44,6 +46,7 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     wordsRu: ['намерени', 'искренн', 'лицемер'],
     wordsEn: ['intention', 'sincere', 'hypocrit'],
     books: [{ collection: 'bukhari', book: 1 }],
+    known: { collection: 'bukhari', number: 1 },
   },
   {
     id: 'prayer',
@@ -51,7 +54,7 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     titleKy: 'Намаз',
     titleEn: 'Prayer',
     icon: 'sun',
-    wordsRu: ['молитв', 'намаз', 'поклон'],
+    wordsRu: ['намаз', 'молитв', 'поклон'],
     wordsEn: ['prayer', 'pray', 'prostrat'],
     books: [
       { collection: 'bukhari', book: 8 },

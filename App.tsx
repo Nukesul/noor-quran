@@ -12,6 +12,7 @@ import { Scene } from './components/motion';
 import { SwipeBack } from './components/SwipeBack';
 import { TabBar, TabRootContext } from './components/TabBar';
 import type { HadithCollection } from './constants/hadithCollections';
+import { AskScreen } from './features/ask/AskScreen';
 import { BookmarksScreen } from './features/bookmarks/BookmarksScreen';
 import { DhikrScreen } from './features/dhikr/DhikrScreen';
 import { HadithScreen } from './features/hadith/HadithScreen';
@@ -222,7 +223,7 @@ function AppContent() {
         onOpenQibla={() => go({ name: 'qibla', back: tabScreen })}
         onOpenSetup={() => go({ name: 'prayerSetup', back: tabScreen })}
         onOpenGuide={() => go({ name: 'prayerGuide', back: tabScreen })}
-        onOpenSearch={() => go({ name: 'search', back: tabScreen })}
+        onOpenSearch={() => go({ name: 'ask', back: tabScreen })}
         onOpenHadithAt={(collection, book, number) =>
           openHadithAt(tabScreen, collection, book, number)
         }
@@ -405,6 +406,29 @@ function AppContent() {
             onBack={back}
           />
         );
+      case 'ask': {
+        const asked = (question: string): Screen => ({ name: 'ask', question, back: screen.back });
+        return (
+          <AskScreen
+            question={screen.question}
+            onBack={back}
+            onOpenAyah={(surahNumber, ayahNumber, question) =>
+              go({
+                name: 'reader',
+                surahNumber,
+                initialAyahNumber: ayahNumber,
+                back: asked(question),
+              })
+            }
+            onOpenHadith={(collection, book, number, question) =>
+              openHadithAt(asked(question), collection, book, number)
+            }
+            onOpenQibla={() => go({ name: 'qibla', back: screen })}
+            onOpenHalal={() => go({ name: 'halal', back: screen })}
+            onOpenSetup={() => go({ name: 'prayerSetup', back: screen })}
+          />
+        );
+      }
       case 'search':
         return (
           <SearchScreen

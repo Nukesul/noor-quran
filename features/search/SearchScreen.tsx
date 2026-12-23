@@ -11,11 +11,12 @@ import { HADITH_COLLECTIONS, type HadithCollection } from '../../constants/hadit
 import { topicTitle, SEARCH_TOPICS, type SearchTopic } from '../../constants/searchTopics';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
-import { surahName as nameIn, useTranslation } from '../../locales';
+import { useTranslation } from '../../locales';
 import type { CorpusLanguage, HadithEntry, QuranEntry } from '../../services/search/corpus';
-import { parseQuery, toTerm, type Term } from '../../services/search/normalize';
+import { parseQuery, stemTerm, type Term } from '../../services/search/normalize';
 import { splitNarration } from '../../services/text/presentation';
-import { findSurahs, type SurahNames } from '../../services/search/surahs';
+import { SURAH_NAMES } from '../../services/search/surahNames';
+import { findSurahs } from '../../services/search/surahs';
 import { highlight, searchHadith, searchQuran, type MatchMode } from '../../services/search/search';
 import {
   ARABIC_FONT,
@@ -61,12 +62,6 @@ const SIZES_MB: Record<string, number> = {
   'eng-abudawud': 4,
 };
 
-/** Every name a surah goes by, for finding it by name without any download. */
-const SURAH_NAMES: SurahNames[] = SURAH_INDEX.map((surah) => ({
-  number: surah.number,
-  names: [nameIn('ru', surah), surah.transliteration, surah.arabicName, surah.translatedName],
-}));
-
 type Row =
   | { kind: 'header'; key: string; title: string; total: number; icon: FeatherName }
   | { kind: 'surah'; key: string; number: number }
@@ -111,7 +106,7 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
     if (topic) {
       const words = language === 'en' ? topic.wordsEn : topic.wordsRu;
       return {
-        terms: words.map(toTerm).filter((term): term is Term => term !== null),
+        terms: words.map(stemTerm).filter((term): term is Term => term !== null),
         mode: 'any',
       };
     }

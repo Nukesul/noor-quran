@@ -52,6 +52,16 @@ export function toTerm(raw: string): Term | null {
   return { value: stem, mode: 'prefix' };
 }
 
+/**
+ * A topic's word, which is written as the stem already: cut once more,
+ * "родител" would become "роди" and find "родился".
+ */
+export function stemTerm(raw: string): Term | null {
+  const term = toTerm(raw);
+  if (!term || term.mode !== 'prefix') return term;
+  return { value: normalize(raw).trim(), mode: 'prefix' };
+}
+
 /** Terms from what was typed; single letters are ignored as noise. */
 export function parseQuery(query: string): Term[] {
   return query
