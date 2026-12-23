@@ -9,10 +9,9 @@ import { useTranslation, type AppLanguage } from '../../locales';
 import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
 import { useNow, usePrayerState } from '../../services/prayer/prayerStore';
 import { dayMoment, dayTimes, type PrayerName } from '../../services/prayer/prayerTimes';
-import { screenPadding, SERIF_FONT, spacing, type, useColors } from '../../theme';
+import { screenPadding, spacing, type, useColors } from '../../theme';
 import { SlotTasks, type DayActions } from '../day/DayPlanView';
 import { useDayPlan } from '../day/useDayPlan';
-import { ScanIcon } from '../halal/ScanIcon';
 import { HadithOfDay } from '../hadith/HadithOfDay';
 import { CityNeeded, NowHero } from '../prayer/NowHero';
 import { PrayerRows } from '../prayer/PrayerRows';
@@ -25,7 +24,6 @@ interface HomeScreenProps {
   onOpenPrayer: () => void;
   /** The one field on Home: search over the Quran and the hadiths. */
   onOpenSearch: () => void;
-  onOpenHalal: () => void;
   /** Opens the hadith of the day in its book. */
   onOpenHadithAt: (collection: 'bukhari', book: number, number: number) => void;
   /** Learns the hadith of the day by heart. */
@@ -58,17 +56,16 @@ function dayLabel(now: Date, language: AppLanguage): string {
 }
 
 /**
- * Today: the prayer times and almost nothing else. The prayer of this moment
- * large, the day under it, and one big button — "Is it halal?". What there is
- * to do after a prayer opens with a tap on its row; the hadith of the day
- * waits behind the sun.
+ * Today: the prayer times, the one field, and almost nothing else. The prayer
+ * of this moment large, the day under it. What there is to do after a prayer
+ * opens with a tap on its row; the hadith of the day waits behind the sun;
+ * "Is it halal?" is the seal in the middle of the tab bar.
  */
 export function HomeScreen({
   onOpenSettings,
   onOpenQibla,
   onOpenPrayer,
   onOpenSearch,
-  onOpenHalal,
   onOpenHadithAt,
   onStudyItem,
   progress,
@@ -172,25 +169,6 @@ export function HomeScreen({
           </>
         )}
 
-        <Tap
-          onPress={onOpenHalal}
-          accessibilityRole="button"
-          accessibilityLabel={`${t('halal.title')} ${t('halal.sub')}`}
-          sink={0.98}
-          radius={26}
-          style={[styles.halal, { backgroundColor: colors.accent }]}
-        >
-          <View style={styles.halalIcon}>
-            <View style={[styles.halalTint, { backgroundColor: colors.onAccent }]} />
-            <ScanIcon size={30} color={colors.onAccent} />
-          </View>
-          <View style={styles.flex}>
-            <Text style={[styles.halalTitle, { color: colors.onAccent }]}>{t('halal.title')}</Text>
-            <Text style={[type.small, { color: colors.onAccent }]}>{t('halal.sub')}</Text>
-          </View>
-          <Feather name="chevron-right" size={26} color={colors.onAccent} />
-        </Tap>
-
         <View style={styles.welcome}>
           <WelcomeCard onStartCourse={actions.openCourse} />
         </View>
@@ -231,19 +209,6 @@ const styles = StyleSheet.create({
   },
   banner: { marginTop: spacing.md },
   aside: { alignItems: 'flex-end' },
-  rows: { marginTop: spacing.md },
-  halal: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    columnGap: 16,
-    minHeight: 88,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    borderRadius: 26,
-    marginTop: spacing.lg,
-  },
-  halalIcon: { width: 54, height: 54, alignItems: 'center', justifyContent: 'center' },
-  halalTint: { ...StyleSheet.absoluteFill, borderRadius: 18, opacity: 0.15 },
-  halalTitle: { fontFamily: SERIF_FONT, fontSize: 24, lineHeight: 31 },
+  rows: { marginTop: spacing.lg },
   welcome: { marginTop: spacing.xl },
 });

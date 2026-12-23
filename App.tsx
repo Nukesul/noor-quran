@@ -222,7 +222,6 @@ function AppContent() {
         onOpenQibla={() => go({ name: 'qibla', back: tabScreen })}
         onOpenPrayer={() => go({ name: 'prayer', back: tabScreen })}
         onOpenSearch={() => go({ name: 'search', back: tabScreen })}
-        onOpenHalal={() => go({ name: 'halal', back: tabScreen })}
         onOpenHadithAt={(collection, book, number) =>
           openHadithAt(tabScreen, collection, book, number)
         }
@@ -334,7 +333,14 @@ function AppContent() {
                       </SwipeBack>
                     )}
 
-                    {onTab && <TabBar tab={tab} onChange={goTab} dots={{ learn: hifzDue }} />}
+                    {onTab && (
+                      <TabBar
+                        tab={tab}
+                        onChange={goTab}
+                        onHalal={() => go({ name: 'halal', back: tabScreen })}
+                        dots={{ learn: hifzDue }}
+                      />
+                    )}
 
                     {onboarding && (
                       <OnboardingScreen

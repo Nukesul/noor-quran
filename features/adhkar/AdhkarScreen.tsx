@@ -837,7 +837,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: spacing.sm,
-    paddingVertical: spacing.md,
+    paddingTop: spacing.md,
+    // Clear of the seal below: this button is tapped fast, a hundred times over.
+    paddingBottom: spacing.xxl,
   },
   counter: {
     flex: 1,

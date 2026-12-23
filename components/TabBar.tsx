@@ -1,5 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, Fragment, useContext, useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import Reanimated, {
   Easing,
@@ -11,6 +11,7 @@ import Reanimated, {
 import { useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import { HalalSeal, SEAL } from '../features/halal/HalalSeal';
 import { useTranslation, type TranslationKey } from '../locales';
 import { TABS, type Tab } from '../navigation/screens';
 import { spacing, type, useColors } from '../theme';
@@ -34,16 +35,19 @@ export function useScreenEdges(): Edge[] {
 }
 
 /**
- * Four sections, always one tap away. No line above it: the bar is the page's
- * own ground. The chosen icon lifts and settles as it lights up.
+ * Four sections, always one tap away, and between them one seal: "Is it
+ * halal?" — an action, not a fifth section, so it is never "chosen". No line
+ * above the bar: it is the page's own ground.
  */
 export function TabBar({
   tab,
   onChange,
+  onHalal,
   dots,
 }: {
   tab: Tab;
   onChange: (tab: Tab) => void;
+  onHalal: () => void;
   /** A small accent dot: something waits there (e.g. ayahs due for review). */
   dots?: Partial<Record<Tab, boolean>>;
 }) {
@@ -55,46 +59,63 @@ export function TabBar({
   return (
     <View
       accessibilityRole="tablist"
+      // The seal rises above the bar; beside it touches go to the page beneath.
+      pointerEvents="box-none"
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={[
-        styles.bar,
-        {
-          backgroundColor: colors.background,
-          paddingBottom: Math.max(insets.bottom, spacing.sm),
-        },
-      ]}
+      style={[styles.bar, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}
     >
-      {width > 0 && <Drop index={TABS.indexOf(tab)} width={width} color={colors.accentSoft} />}
+      <View style={[styles.ground, { backgroundColor: colors.background }]} />
+      {width > 0 && <Drop index={placeOf(tab)} width={width} color={colors.accentSoft} />}
       {TABS.map((item) => {
         const active = item === tab;
         const color = active ? colors.accent : colors.textSecondary;
         return (
-          <Pressable
-            key={item}
-            onPress={() => {
-              if (!active) tick('select');
-              onChange(item);
-            }}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
-            accessibilityLabel={t(LABEL[item])}
-            style={({ pressed }) => [styles.item, pressed && { opacity: 0.6 }]}
-          >
-            <Lift active={active}>
-              <TabIcon tab={item} color={color} />
-              {dots?.[item] && (
-                <View
-                  style={[
-                    styles.dot,
-                    { backgroundColor: colors.accent, borderColor: colors.background },
-                  ]}
-                />
-              )}
-            </Lift>
-            <Text style={[styles.label, { color }, active && styles.labelActive]}>
-              {t(LABEL[item])}
-            </Text>
-          </Pressable>
+          <Fragment key={item}>
+            {item === AFTER_SEAL && (
+              <Pressable
+                onPress={() => {
+                  tick('tap');
+                  onHalal();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`${t('halal.title')} ${t('halal.sub')}`}
+                style={({ pressed }) => [styles.item, pressed && styles.sealPressed]}
+              >
+                <HalalSeal />
+                <Text
+                  style={[styles.label, styles.sealLabel, { color: colors.highlight }]}
+                  numberOfLines={1}
+                >
+                  {t('halal.title')}
+                </Text>
+              </Pressable>
+            )}
+            <Pressable
+              onPress={() => {
+                if (!active) tick('select');
+                onChange(item);
+              }}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={t(LABEL[item])}
+              style={({ pressed }) => [styles.item, pressed && { opacity: 0.6 }]}
+            >
+              <Lift active={active}>
+                <TabIcon tab={item} color={color} />
+                {dots?.[item] && (
+                  <View
+                    style={[
+                      styles.dot,
+                      { backgroundColor: colors.accent, borderColor: colors.background },
+                    ]}
+                  />
+                )}
+              </Lift>
+              <Text style={[styles.label, { color }, active && styles.labelActive]}>
+                {t(LABEL[item])}
+              </Text>
+            </Pressable>
+          </Fragment>
         );
       })}
     </View>
@@ -103,6 +124,16 @@ export function TabBar({
 
 const DROP_W = 60;
 const DROP_H = 32;
+/** How far the seal stands above the bar. */
+const RISE = 21;
+/** The seal takes the middle place, before this tab. */
+const AFTER_SEAL: Tab = 'dhikr';
+const PLACES = TABS.length + 1;
+
+function placeOf(tab: Tab): number {
+  const index = TABS.indexOf(tab);
+  return index < TABS.indexOf(AFTER_SEAL) ? index : index + 1;
+}
 
 /**
  * The light behind the chosen icon flows to the next tab like a drop of
@@ -111,7 +142,7 @@ const DROP_H = 32;
  */
 function Drop({ index, width, color }: { index: number; width: number; color: string }) {
   const reduce = useReduceMotion();
-  const slot = width / TABS.length;
+  const slot = width / PLACES;
   const leftAt = (i: number) => i * slot + (slot - DROP_W) / 2;
   const left = useSharedValue(leftAt(index));
   const right = useSharedValue(leftAt(index) + DROP_W);
@@ -176,9 +207,12 @@ function Lift({ active, children }: { active: boolean; children: React.ReactNode
   }, [active, reduce, value]);
   return (
     <Animated.View
-      style={{
-        transform: [{ scale: value.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) }],
-      }}
+      style={[
+        styles.icon,
+        {
+          transform: [{ scale: value.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) }],
+        },
+      ]}
     >
       {children}
     </Animated.View>
@@ -236,19 +270,26 @@ function BeadsIcon({ color }: { color: string }) {
 }
 
 const styles = StyleSheet.create({
-  // Behind the icon: the bar's top padding (8) plus the icon's place in its cell.
-  drop: { position: 'absolute', top: 7, height: DROP_H, borderRadius: DROP_H / 2 },
-  bar: {
-    flexDirection: 'row',
-    paddingTop: 8,
+  // Behind the icon. Everything stands on the labels' line, so the icon's top is
+  // the seal's height less its own, whatever the size of the text.
+  drop: {
+    position: 'absolute',
+    top: SEAL + 1 - DROP_H - 2,
+    height: DROP_H,
+    borderRadius: DROP_H / 2,
   },
-  item: { flex: 1, alignItems: 'center', justifyContent: 'center', rowGap: 3, minHeight: 48 },
+  bar: { flexDirection: 'row', alignItems: 'flex-end', marginTop: -RISE },
+  ground: { position: 'absolute', left: 0, right: 0, top: RISE, bottom: 0 },
+  item: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', minHeight: 50 },
+  icon: { height: DROP_H, justifyContent: 'center', marginBottom: 2 },
+  sealPressed: { transform: [{ scale: 0.94 }] },
+  sealLabel: { fontWeight: '700', marginTop: 1 },
   label: { ...type.caption, fontWeight: '400' },
   labelActive: { fontWeight: '600' },
   dot: {
     position: 'absolute',
     right: -5,
-    top: -2,
+    top: 3,
     width: 9,
     height: 9,
     borderRadius: 4.5,
