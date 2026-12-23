@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Rise, Tap } from '../../components/motion';
 import { useScreenEdges } from '../../components/TabBar';
-import { useTranslation, type AppLanguage } from '../../locales';
+import { useTranslation } from '../../locales';
 import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
 import { useNow, usePrayerState } from '../../services/prayer/prayerStore';
 import { dayMoment, dayTimes, type PrayerName } from '../../services/prayer/prayerTimes';
@@ -13,6 +13,7 @@ import { screenPadding, spacing, type, useColors } from '../../theme';
 import { SlotTasks, type DayActions } from '../day/DayPlanView';
 import { useDayPlan } from '../day/useDayPlan';
 import { HadithOfDay } from '../hadith/HadithOfDay';
+import { dayLabel } from '../prayer/format';
 import { CityNeeded, NowHero } from '../prayer/NowHero';
 import { PrayerRows } from '../prayer/PrayerRows';
 import { UpdateBanner } from './UpdateBanner';
@@ -31,28 +32,6 @@ interface HomeScreenProps {
   progress: HifzProgressMap;
   /** Where each task of the day plan leads. */
   actions: DayActions;
-}
-
-/** Phones do not know Kyrgyz month names and fall back to English, so they are written here. */
-const KY_MONTHS = [
-  'январь',
-  'февраль',
-  'март',
-  'апрель',
-  'май',
-  'июнь',
-  'июль',
-  'август',
-  'сентябрь',
-  'октябрь',
-  'ноябрь',
-  'декабрь',
-];
-
-/** "23-декабрь" / "23 декабря" / "December 23". */
-function dayLabel(now: Date, language: AppLanguage): string {
-  if (language === 'ky') return `${now.getDate()}-${KY_MONTHS[now.getMonth()]}`;
-  return now.toLocaleDateString(language, { day: 'numeric', month: 'long' });
 }
 
 /**

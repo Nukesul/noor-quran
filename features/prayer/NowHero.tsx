@@ -7,17 +7,10 @@ import { useRescheduleReminders } from '../../hooks/useReminders';
 import { useTranslation } from '../../locales';
 import { locate } from '../../services/prayer/location';
 import { updatePrayerState } from '../../services/prayer/prayerStore';
-import {
-  forbiddenWindows,
-  type DayMoment,
-  type Place,
-  type PrayerSettings,
-} from '../../services/prayer/prayerTimes';
+import { type DayMoment, type Place, type PrayerSettings } from '../../services/prayer/prayerTimes';
 import { prayerColors, spacing, tabular, type, useColors, useTheme } from '../../theme';
+import { ForbiddenSoon } from './ForbiddenSoon';
 import { clock, countdown, duration } from './format';
-
-/** The times not to pray are named on Home only when one is here or close. */
-const WARN_MS = 60 * 60_000;
 
 /**
  * The top of Today. The big name is always the prayer of this moment, the
@@ -52,9 +45,6 @@ export function NowHero({
   const left = moment.isNow
     ? t('prayer.left', { time: duration(now, moment.to, t) })
     : countdown(now, moment.to, t);
-  const red = forbiddenWindows(place, now, settings).find(
-    (span) => span.end.getTime() > now.getTime() && span.start.getTime() - now.getTime() <= WARN_MS,
-  );
 
   return (
     <View>
@@ -105,19 +95,7 @@ export function NowHero({
           </Text>
         </View>
       </Tap>
-      {red && (
-        <View style={styles.red}>
-          <View style={[styles.redDot, { backgroundColor: colors.danger }]} />
-          <Text style={[type.small, tabular, styles.flex, { color: colors.textPrimary }]}>
-            {red.start.getTime() <= now.getTime()
-              ? `${t(`sky.forbidden.${red.kind}`)} · ${clock(red.start)}–${clock(red.end)}`
-              : t('prayer.forbiddenNext', {
-                  span: `${clock(red.start)}–${clock(red.end)}`,
-                  name: t(`prayer.forbiddenName.${red.kind}`),
-                })}
-          </Text>
-        </View>
-      )}
+      <ForbiddenSoon place={place} settings={settings} now={now} />
     </View>
   );
 }
@@ -204,9 +182,6 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   strong: { fontWeight: '600' },
-  flex: { flex: 1 },
-  red: { flexDirection: 'row', alignItems: 'center', columnGap: 8, marginTop: 10 },
-  redDot: { width: 8, height: 8, borderRadius: 4 },
   city: { rowGap: spacing.md, marginTop: spacing.lg },
   findRow: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.lg },
   find: {

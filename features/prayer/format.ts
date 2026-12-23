@@ -1,4 +1,4 @@
-import type { TranslationKey } from '../../locales';
+import type { AppLanguage, TranslationKey } from '../../locales';
 
 /** "05:15" on the phone's clock, 24-hour. */
 export function clock(date: Date): string {
@@ -31,4 +31,26 @@ export function duration(
   const rest = minutes % 60;
   if (hours > 0 && rest === 0) return t('dial.h', { h: hours });
   return hours > 0 ? t('dial.hm', { h: hours, m: rest }) : t('dial.m', { m: rest });
+}
+
+/** Phones do not know Kyrgyz month names and fall back to English, so they are written here. */
+const KY_MONTHS = [
+  'январь',
+  'февраль',
+  'март',
+  'апрель',
+  'май',
+  'июнь',
+  'июль',
+  'август',
+  'сентябрь',
+  'октябрь',
+  'ноябрь',
+  'декабрь',
+];
+
+/** "23-декабрь" / "23 декабря" / "December 23". */
+export function dayLabel(now: Date, language: AppLanguage): string {
+  if (language === 'ky') return `${now.getDate()}-${KY_MONTHS[now.getMonth()]}`;
+  return now.toLocaleDateString(language, { day: 'numeric', month: 'long' });
 }

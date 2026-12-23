@@ -335,10 +335,12 @@ export function RollText({
   value,
   style,
   numberOfLines,
+  maxFontSizeMultiplier,
 }: {
   value: string;
   style?: StyleProp<TextStyle>;
   numberOfLines?: number;
+  maxFontSizeMultiplier?: number;
 }) {
   const reduce = useReduceMotion();
   const [shown, setShown] = useState({ now: value, before: null as string | null });
@@ -368,6 +370,7 @@ export function RollText({
       {shown.before !== null && (
         <Animated.Text
           numberOfLines={numberOfLines}
+          maxFontSizeMultiplier={maxFontSizeMultiplier}
           style={[
             style,
             styles.rollOld,
@@ -384,6 +387,7 @@ export function RollText({
       )}
       <Animated.Text
         numberOfLines={numberOfLines}
+        maxFontSizeMultiplier={maxFontSizeMultiplier}
         style={[
           style,
           {

@@ -552,6 +552,12 @@ export interface AppStrings {
   'home.adhkar': string;
   'home.adhkarMeta': string;
   'prayer.left': string;
+  'prayer.how': string;
+  'prayer.over': string;
+  'prayer.setAlarm': string;
+  'prayer.tomorrow': string;
+  'prayer.dayBefore': string;
+  'prayer.dayAfter': string;
   'prayer.nextWord': string;
   'prayer.nextTag': string;
   'home.ask': string;

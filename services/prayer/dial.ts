@@ -33,23 +33,6 @@ export function dialWindows(hours: Hours): DialWindow[] {
   });
 }
 
-/**
- * Label positions (hours, in day order) moved apart where two would touch:
- * a close pair is pushed out evenly around its middle, the others stay.
- */
-export function spreadLabels(positions: number[], minGap: number): number[] {
-  const out = [...positions];
-  for (let i = 0; i < out.length - 1; i++) {
-    const gap = out[i + 1] - out[i];
-    if (gap < minGap) {
-      const middle = (out[i] + out[i + 1]) / 2;
-      out[i] = middle - minGap / 2;
-      out[i + 1] = middle + minGap / 2;
-    }
-  }
-  return out;
-}
-
 /** The hour of the day (0–24) at a point on the dial, noon at the top. */
 export function hourAtPoint(dx: number, dy: number): number {
   // Also runs on the UI thread, under the finger (Reanimated worklet).

@@ -14,7 +14,8 @@ import { clock } from './format';
 
 /**
  * The day's six times, one under another. Exactly one row is lifted off the
- * page: the prayer whose time it is, said in a word as well ("now"); the one
+ * page: the prayer whose time it is (or, on the prayer screen, the one that was
+ * tapped). The one of now is bold and says so in a word; the one
  * after it says "next". What has passed is quieter. The same rows on Today
  * and on the prayer screen, so the two can never disagree.
  */
@@ -22,13 +23,17 @@ export function PrayerRows({
   times,
   moment,
   now,
+  selected,
   onPress,
   extra,
   under,
 }: {
   times: Record<DayTime, Date>;
-  moment: DayMoment;
+  /** Null on another day: nothing there is "now" or "next". */
+  moment: DayMoment | null;
   now: Date;
+  /** The row lifted off the page; by default the prayer of now. */
+  selected?: PrayerName;
   onPress?: (name: PrayerName) => void;
   /** Small buttons at the end of a row (alarm, bell). */
   extra?: (name: DayTime) => ReactNode;
@@ -58,14 +63,22 @@ export function PrayerRows({
             </View>
           );
         }
-        const current = moment.isNow && moment.prayer === name;
+        const current = !!moment?.isNow && moment.prayer === name;
         // After Isha the next prayer is tomorrow's Fajr: today's row must not claim it.
-        const next = moment.next.name === name && moment.next.at.getTime() === at.getTime();
+        const next = moment?.next.name === name && moment.next.at.getTime() === at.getTime();
         const passed = !current && at.getTime() <= now.getTime();
+        const lifted = selected ? selected === name : current;
         const ink = passed ? colors.textSecondary : colors.textPrimary;
         const tag = current ? t('prayer.nowShort') : next ? t('prayer.nextTag') : null;
         return (
-          <View key={name}>
+          <View
+            key={name}
+            style={[
+              styles.sheet,
+              lifted && { backgroundColor: colors.raised },
+              lifted && !isDark && styles.lifted,
+            ]}
+          >
             <Tap
               onPress={onPress ? () => onPress(name) : undefined}
               disabled={!onPress}
@@ -74,11 +87,8 @@ export function PrayerRows({
               accessibilityLabel={`${t(`prayer.${name}`)}, ${clock(at)}${tag ? `, ${tag}` : ''}`}
               sink={0.99}
               radius={18}
-              style={[
-                styles.row,
-                current && [styles.current, { backgroundColor: colors.raised }],
-                current && !isDark && styles.lifted,
-              ]}
+              accessibilityState={selected ? { selected: lifted } : undefined}
+              style={[styles.row, current && styles.current]}
             >
               <View style={styles.mark}>
                 <View
@@ -129,6 +139,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 18,
   },
+  sheet: { borderRadius: 18 },
   sunrise: { minHeight: 42 },
   current: { minHeight: 64 },
   lifted: {
