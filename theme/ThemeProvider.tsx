@@ -3,7 +3,7 @@
  *
  * The scheme is resolved in this order:
  * 1. The user's manual choice from Settings (persisted in AsyncStorage).
- * 2. By default, the sky: dark after dusk, light from sunrise.
+ * 2. By default, the sun outside: day, evening, night.
  *
  * `colors` is passed through context, not imported statically, so that
  * switching the scheme re-renders every consumer with the new palette —
@@ -12,22 +12,29 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ReactNode } from 'react';
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useColorScheme } from 'react-native';
 
-import { isDarkSky, useSkyNow } from '../services/prayer/useSkyNow';
-import { darkColors, lightColors, nightColors, sepiaColors, type Colors } from './colors';
+import { lightOf, useSkyNow, type Light } from '../services/prayer/useSkyNow';
+import { lightColors, nightColors, sepiaColors, type Colors } from './colors';
 
 /**
- * `sky` (the default) follows the sky outside: dark from the dusk after
- * Maghrib until sunrise, light by day — so the app and its sky are always the
- * same picture.
+ * `sky` (the default) follows the sun: day until Asr, evening until Maghrib,
+ * then night until sunrise. The others keep one light always.
  */
-export type ThemeMode = 'sky' | 'light' | 'dark' | 'system' | 'sepia' | 'night';
+export type ThemeMode = 'sky' | 'light' | 'sepia' | 'night' | 'system';
 
 const STORAGE_KEY = '@noorquran/theme';
 
-const VALID_MODES: ThemeMode[] = ['sky', 'light', 'dark', 'system', 'sepia', 'night'];
+const VALID_MODES: ThemeMode[] = ['sky', 'light', 'sepia', 'night', 'system'];
 
 interface ThemeContextValue {
   /** The resolved palette — already switched to light or dark. */
@@ -38,20 +45,18 @@ interface ThemeContextValue {
   isDark: boolean;
   /** Change the user's preference. Persists to AsyncStorage. */
   setMode: (mode: ThemeMode) => void;
-  /** Cards are see-through glass over a picture (the sky), not paper. */
-  glass?: boolean;
+  /** While someone reads, the light does not change under their eyes. */
+  holdLight: (hold: boolean) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function resolveColors(mode: ThemeMode, systemScheme: string | null, skyDark: boolean): Colors {
+function resolveColors(mode: ThemeMode, systemScheme: string | null, light: Light): Colors {
   switch (mode) {
     case 'sky':
-      return skyDark ? darkColors : lightColors;
+      return light === 'night' ? nightColors : light === 'evening' ? sepiaColors : lightColors;
     case 'system':
-      return systemScheme === 'dark' ? darkColors : lightColors;
-    case 'dark':
-      return darkColors;
+      return systemScheme === 'dark' ? nightColors : lightColors;
     case 'sepia':
       return sepiaColors;
     case 'night':
@@ -65,14 +70,21 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const systemScheme = useColorScheme();
 
   const [mode, setModeState] = useState<ThemeMode>('sky');
-  const skyDark = isDarkSky(useSkyNow().sky);
+  const outside = lightOf(useSkyNow().sky);
+  const [held, setHeld] = useState<Light | null>(null);
+  const light = held ?? outside;
+  const latest = useRef(outside);
+  latest.current = outside;
+  const holdLight = useCallback((hold: boolean) => setHeld(hold ? latest.current : null), []);
   const [isLoaded, setIsLoaded] = useState(false);
 
   // Load the saved preference once on mount.
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
       .then((stored) => {
-        if (stored && VALID_MODES.includes(stored as ThemeMode)) {
+        // "Dark" and "night" were two themes; there is one night now.
+        if (stored === 'dark') setModeState('night');
+        else if (stored && VALID_MODES.includes(stored as ThemeMode)) {
           setModeState(stored as ThemeMode);
         }
       })
@@ -85,20 +97,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEY, next).catch(() => {});
   };
 
-  const colors = resolveColors(mode, systemScheme, skyDark);
+  const colors = resolveColors(mode, systemScheme, light);
   const isDark =
-    mode === 'dark' ||
     mode === 'night' ||
     (mode === 'system' && systemScheme === 'dark') ||
-    (mode === 'sky' && skyDark);
+    (mode === 'sky' && light === 'night');
 
   const value = useMemo<ThemeContextValue>(
-    () => ({ colors, mode, isDark, setMode }),
+    () => ({ colors, mode, isDark, setMode, holdLight }),
     // `setMode` is stable enough (closure over setState). `colors` changes when
     // mode or systemScheme changes, which is exactly when consumers should
     // re-render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [colors, mode, isDark],
+    [colors, mode, isDark, holdLight],
   );
 
   // Render children as soon as the saved preference is loaded (or the load
@@ -125,26 +136,4 @@ export function useTheme(): ThemeContextValue {
 /** Convenience: just the colors, for components that don't need mode/isDark. */
 export function useColors(): Colors {
   return useTheme().colors;
-}
-
-/**
- * A part of the screen with its own palette — the sky on Home and the prayer
- * screen, where cards are glass over the picture. Everything inside asks
- * useColors() as usual and gets these colours.
- */
-export function ColorsOverride({
-  colors,
-  isDark,
-  children,
-}: {
-  colors: Colors;
-  isDark: boolean;
-  children: ReactNode;
-}) {
-  const context = useTheme();
-  const value = useMemo<ThemeContextValue>(
-    () => ({ ...context, colors, isDark, glass: true }),
-    [context, colors, isDark],
-  );
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

@@ -97,6 +97,31 @@ export function currentPrayer(place: Place, now: Date, settings: PrayerSettings)
   return current;
 }
 
+export interface DayMoment {
+  /** The prayer the screen speaks of: the one whose time it is, else the one that comes next. */
+  prayer: PrayerName;
+  /** Is it this prayer's time right now? */
+  isNow: boolean;
+  /** The stretch we are in: this prayer's time, or the wait for the next one. */
+  from: Date;
+  to: Date;
+  /** The prayer after it (the same one when we are only waiting for it). */
+  next: { name: PrayerName; at: Date };
+}
+
+/** Now and what follows, said once for every screen, so the big name and the lit row never disagree. */
+export function dayMoment(place: Place, now: Date, settings: PrayerSettings): DayMoment {
+  const status = momentStatus(place, now, settings);
+  const next = nextPrayer(place, now, settings);
+  // The last of the day's times that has come (before Fajr: last night's Isha).
+  let from = dayTimes(place, addDays(now, -1), settings).isha;
+  const today = dayTimes(place, now, settings);
+  for (const name of DAY_TIMES) if (today[name].getTime() <= now.getTime()) from = today[name];
+  return status.kind === 'prayer'
+    ? { prayer: status.prayer, isNow: true, from, to: status.endsAt, next }
+    : { prayer: next.name, isNow: false, from, to: next.at, next };
+}
+
 export type AdhkarPeriod = 'morning' | 'evening' | 'sleep' | 'day';
 
 /** Which adhkar fit now: morning from Fajr to Dhuhr, evening from Asr to Isha, sleep from Isha to Fajr. */

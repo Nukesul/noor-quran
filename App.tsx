@@ -16,6 +16,7 @@ import { BookmarksScreen } from './features/bookmarks/BookmarksScreen';
 import { DhikrScreen } from './features/dhikr/DhikrScreen';
 import { HadithScreen } from './features/hadith/HadithScreen';
 import { HifzScreen } from './features/hifz/HifzScreen';
+import { HalalScreen } from './features/halal/HalalScreen';
 import { HomeScreen } from './features/home/HomeScreen';
 import { QiblaScreen } from './features/qibla/QiblaScreen';
 import { QuranTabTop } from './features/home/QuranTabTop';
@@ -49,7 +50,7 @@ import {
   type Screen,
   type Tab,
 } from './navigation/screens';
-import { dayNumber, isDue, streakDays } from './services/hifz/schedule';
+import { dayNumber, isDue } from './services/hifz/schedule';
 import { verseId } from './services/hifz/queue';
 import { useReminderTaps, type ReminderTarget } from './services/reminders/notifications';
 import type { StudyRequest } from './services/study/queue';
@@ -217,17 +218,16 @@ function AppContent() {
   const roots: Record<Tab, () => ReactNode> = {
     today: () => (
       <HomeScreen
-        position={position}
-        onContinueReading={continueReading}
         onOpenSettings={() => go({ name: 'settings', back: tabScreen })}
         onOpenQibla={() => go({ name: 'qibla', back: tabScreen })}
         onOpenPrayer={() => go({ name: 'prayer', back: tabScreen })}
+        onOpenSearch={() => go({ name: 'search', back: tabScreen })}
+        onOpenHalal={() => go({ name: 'halal', back: tabScreen })}
         onOpenHadithAt={(collection, book, number) =>
           openHadithAt(tabScreen, collection, book, number)
         }
         onStudyItem={(id) => study({ kind: 'item', id }, tabScreen)}
         progress={hifz.progress}
-        streak={streakDays(hifz.activeDays, dayNumber(new Date()))}
         actions={{
           openAdhkar: (category) => openDhikr({ mode: 'adhkar', category }),
           study: (request) => study(request, tabScreen),
@@ -279,10 +279,7 @@ function AppContent() {
 
   return (
     <>
-      {/* Home and the prayer screen are under the sky: white status icons there. */}
-      <StatusBar
-        style={isDark || (onTab && tab === 'today') || screen.name === 'prayer' ? 'light' : 'dark'}
-      />
+      <StatusBar style={isDark ? 'light' : 'dark'} />
 
       <LanguageProvider>
         <QuranTranslationProvider>
@@ -367,6 +364,8 @@ function AppContent() {
         return (
           <QiblaScreen onBack={back} onChoosePlace={() => go({ name: 'prayer', back: screen })} />
         );
+      case 'halal':
+        return <HalalScreen onBack={back} />;
       case 'bookmarks':
         return (
           <BookmarksScreen

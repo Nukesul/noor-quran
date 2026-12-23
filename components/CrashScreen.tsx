@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
   primary: {
     minHeight: 52,
     borderRadius: 26,
-    backgroundColor: '#5E7F57',
+    backgroundColor: '#7A4E12',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 8,

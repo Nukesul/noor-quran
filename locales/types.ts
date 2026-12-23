@@ -551,6 +551,18 @@ export interface AppStrings {
   'adhkar.note': string;
   'home.adhkar': string;
   'home.adhkarMeta': string;
+  'prayer.left': string;
+  'prayer.nextWord': string;
+  'prayer.nextTag': string;
+  'home.ask': string;
+  'halal.title': string;
+  'halal.sub': string;
+  'halal.soon': string;
+  'halal.lead': string;
+  'halal.rule1': string;
+  'halal.rule2': string;
+  'halal.rule3': string;
+  'halal.why': string;
   'home.hadithOfDay': string;
   'home.today': string;
   'reminders.title': string;

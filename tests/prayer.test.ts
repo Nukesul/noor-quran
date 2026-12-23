@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   DEFAULT_PRAYER_SETTINGS,
   adhkarPeriod,
+  dayMoment,
   dayTimes,
   nextPrayer,
   type Place,
@@ -113,4 +114,27 @@ test('the sun walks from sunrise (0) to sunset (1); at night the moon does', () 
   const night = skyPhase(times, new Date('2026-12-15T21:00:00+09:00'));
   assert.equal(night.body, 'moon');
   assert.ok(night.progress > 0 && night.progress < 1);
+});
+
+test('the big name and the next prayer agree at every minute of a day', () => {
+  // The phone is where the prayers are.
+  process.env.TZ = 'Asia/Tokyo';
+  const start = new Date(2026, 11, 21);
+  const times = dayTimes(MAEBASHI, start, DEFAULT_PRAYER_SETTINGS);
+  for (let minute = 0; minute < 1440; minute += 1) {
+    const now = new Date(start.getTime() + minute * 60_000);
+    const moment = dayMoment(MAEBASHI, now, DEFAULT_PRAYER_SETTINGS);
+    assert.ok(moment.from.getTime() <= now.getTime() && now.getTime() < moment.to.getTime());
+    assert.ok(moment.next.at.getTime() > now.getTime());
+    if (moment.isNow) assert.notEqual(moment.prayer, moment.next.name);
+    else assert.equal(moment.prayer, moment.next.name);
+  }
+  // Before Fajr it is still last night's Isha; between sunrise and noon no prayer's time runs.
+  assert.equal(
+    dayMoment(MAEBASHI, new Date(2026, 11, 21, 3), DEFAULT_PRAYER_SETTINGS).prayer,
+    'isha',
+  );
+  const morning = dayMoment(MAEBASHI, new Date(2026, 11, 21, 9), DEFAULT_PRAYER_SETTINGS);
+  assert.deepEqual([morning.isNow, morning.prayer], [false, 'dhuhr']);
+  assert.equal(morning.from.getTime(), times.sunrise.getTime());
 });

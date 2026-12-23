@@ -1,92 +1,21 @@
 /**
  * Noor Quran — color tokens.
  *
- * Green is an accent, never a surface. The Quran text is the only element
- * allowed to carry full contrast; everything else recedes.
+ * Three lights for the whole app, the same three as the reader's papers:
+ * day (warm paper), evening (sepia) and night. The page under words is always
+ * flat; every ink below is at least 4.5:1 on every fill it is used on.
  *
- * Both palettes share the same keys so consumers never branch on scheme —
+ * All palettes share the same keys so consumers never branch on scheme —
  * they ask for `colors.background` and get the right one.
  */
-
-/** Light palette — the sky's own light: blue-white page, deep navy ink, one green. */
-const lightColors = {
-  /** Page background — warm, soft, low glare. */
-  background: '#F3F6FA',
-  /** Fill of cards and quiet controls: one step off the page, never a contrast. */
-  surface: '#E6ECF4',
-  /** Text and icons on the accent. */
-  onAccent: '#FFFFFF',
-
-  /** Quran text and surah name. The only full-contrast ink in the app. */
-  textPrimary: '#162041',
-  /** Translation, labels, metadata. */
-  textSecondary: '#535C7A',
-
-  /** Hairline separators. Used sparingly. */
-  divider: '#DCE3EE',
-
-  /** Accent green — small marks only: verse numbers, icons, thin rules. */
-  accent: '#1E7A52',
-  /** Soft green — the verse-number badge fill. Never a full-width surface. */
-  accentSoft: '#DDEFE5',
-
-  /**
-   * Selected verse background.
-   * Deliberately a warmer neutral rather than the green accent: a large green
-   * block would pull attention away from the Quran text. This reads as the
-   * page slightly deepening under the verse, not as a UI selection chip.
-   */
-  verseSelected: '#E8EEF6',
-
-  /** The ayah being recited. A whisper of the accent, quieter than selection. */
-  recitingTint: '#EAF3EE',
-
-  /** Shadow colour for floating panels (ReadingControls). */
-  shadow: '#162041',
-  /** "Now": the prayer whose time it is, the task of this moment. Dark gold on a light page. */
-  highlight: '#9A5A00',
-  /** The times no prayer is made. */
-  danger: '#C2412F',
-} as const;
-
-/** Dark palette — the night sky: warm indigo, warm white ink, the moon's gold for "now". */
-const darkColors = {
-  /** Page background — deep warm charcoal, not pure black. */
-  background: '#12112F',
-  /** Fill of cards and quiet controls: one step off the page, never a contrast. */
-  surface: '#1D1C46',
-  /** Text and icons on the accent. */
-  onAccent: '#0B1A14',
-
-  /** Quran text — warm off-white, not pure white (pure white burns at night). */
-  textPrimary: '#F6F1E7',
-  /** Translation, labels, metadata — muted warm grey. */
-  textSecondary: '#BDB8D6',
-
-  /** Hairline separators — subtle, barely visible. */
-  divider: '#2A2858',
-
-  /** Accent green — deep enough to be calm (not mint), still ≥ 4.8:1 for text on every night fill. */
-  accent: '#45B886',
-  /** Soft green — the verse-number badge fill, darker for night reading. */
-  accentSoft: '#1E3A44',
-
-  /** Selected verse — a warm dark tone, the page deepening further. */
-  verseSelected: '#1D1C46',
-  recitingTint: '#182A3A',
-
-  /** Shadow colour — darker and more opaque for dark mode depth. */
-  shadow: '#000000',
-  /** "Now" at night: the moon's gold. */
-  highlight: '#F3C46A',
-  danger: '#FF8F80',
-} as const;
 
 export interface Colors {
   /** Page background. */
   background: string;
   /** Fill of cards and quiet controls. */
   surface: string;
+  /** The one thing lifted off the page: the prayer of now, the search field. */
+  raised: string;
   /** Text and icons on the accent. */
   onAccent: string;
   /** Quran text and surah name — the only full-contrast ink. */
@@ -95,9 +24,9 @@ export interface Colors {
   textSecondary: string;
   /** Hairline separators. */
   divider: string;
-  /** Accent green — small marks only. */
+  /** The accent: buttons, icons, links. */
   accent: string;
-  /** Soft green — verse-number badge fill. */
+  /** The accent, thinned: badges and chosen things. */
   accentSoft: string;
   /** Selected verse background. */
   verseSelected: string;
@@ -111,49 +40,71 @@ export interface Colors {
   danger: string;
 }
 
-/**
- * Sepia — warm paper for long reading by daylight or lamp. Lower contrast than
- * white, ink brown rather than black; the accent shifts towards olive so it
- * still reads as green on a yellowish page.
- */
+/** Day, from sunrise to Asr: warm paper, dark ink, bronze. */
+const lightColors: Colors = {
+  background: '#F6F1E8',
+  surface: '#EFE6D5',
+  raised: '#FFFDF8',
+  onAccent: '#FFFFFF',
+  textPrimary: '#24212C',
+  textSecondary: '#5A5E6B',
+  divider: '#E6DAC3',
+  accent: '#7A4E12',
+  accentSoft: '#EADFC8',
+  verseSelected: '#EFE6D5',
+  recitingTint: '#F1E9DA',
+  shadow: '#5A3F18',
+  highlight: '#80590F',
+  danger: '#B23A2C',
+};
+
+/** Evening, from Asr to Maghrib: the paper under a low sun. */
 const sepiaColors: Colors = {
-  background: '#F4ECD8',
-  /** Fill of cards and quiet controls: one step off the page, never a contrast. */
-  surface: '#EDE3CA',
-  /** Text and icons on the accent. */
-  onAccent: '#FAF5E8',
-  textPrimary: '#33291D',
-  textSecondary: '#7A6A55',
-  divider: '#E2D5B8',
-  accent: '#5E7A4C',
-  accentSoft: '#E5E3C6',
-  verseSelected: '#EBDFC3',
-  recitingTint: '#EEE7CF',
-  shadow: '#33291D',
-  highlight: '#8A5A14',
-  danger: '#B4442E',
+  background: '#F0E4CC',
+  surface: '#E6D7B8',
+  raised: '#FBF4E4',
+  onAccent: '#FFFFFF',
+  textPrimary: '#24212C',
+  textSecondary: '#574D3E',
+  divider: '#DCCBA8',
+  accent: '#7A4E12',
+  accentSoft: '#E0CFA8',
+  verseSelected: '#E6D7B8',
+  recitingTint: '#EADCBF',
+  shadow: '#5A3F18',
+  highlight: '#7A4E12',
+  danger: '#A93326',
 };
 
-/**
- * Night — for reading in the dark: the night sky's indigo taken almost to
- * black, warm dimmed ink so nothing glares, accent quieter still.
- */
+/** Night, from Maghrib to sunrise: near black but warm, gold for the accent. */
 const nightColors: Colors = {
-  background: '#0C0B24',
-  /** Fill of cards and quiet controls: one step off the page, never a contrast. */
-  surface: '#15143A',
-  /** Text and icons on the accent. */
-  onAccent: '#0C0B24',
-  textPrimary: '#E4DED2',
-  textSecondary: '#9A96B8',
-  divider: '#1E1D45',
-  accent: '#6FCF9F',
-  accentSoft: '#163029',
-  verseSelected: '#15143A',
-  recitingTint: '#122220',
+  background: '#1C1A16',
+  surface: '#26231E',
+  raised: '#26231E',
+  onAccent: '#1C1A16',
+  textPrimary: '#E8DECA',
+  textSecondary: '#B0A692',
+  divider: '#3A352C',
+  accent: '#D2AE6B',
+  accentSoft: '#3A3222',
+  verseSelected: '#2B2720',
+  recitingTint: '#2A2519',
   shadow: '#000000',
-  highlight: '#D9AE5A',
-  danger: '#E8857A',
+  highlight: '#D2AE6B',
+  danger: '#EE8A7C',
 };
 
-export { lightColors, darkColors, sepiaColors, nightColors };
+/** The colour of each prayer: for its dot, its bar and its arc. Never for a page or for words. */
+export function prayerColors(isDark: boolean) {
+  return {
+    fajr: '#C98AA6',
+    sunrise: '#E2B26B',
+    dhuhr: '#5C8FCB',
+    asr: '#D2A03C',
+    maghrib: '#D06F4A',
+    // Violet is lost on the dark page: a lighter one there.
+    isha: isDark ? '#8B80DC' : '#5A4FB0',
+  } as const;
+}
+
+export { lightColors, sepiaColors, nightColors };

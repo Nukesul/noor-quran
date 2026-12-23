@@ -18,7 +18,6 @@ import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
 import { APP_LANGUAGES, LANGUAGE_LABELS, useTranslation, type TranslationKey } from '../../locales';
 import type { Edition } from '../../types/quran';
 import {
-  darkColors,
   iconSize,
   lightColors,
   nightColors,
@@ -52,13 +51,12 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
  * its id, so adding another translation in the same language needs no change
  * here.
  */
-const THEME_MODES: readonly ThemeMode[] = ['sky', 'light', 'dark', 'system', 'sepia', 'night'];
+const THEME_MODES: readonly ThemeMode[] = ['sky', 'light', 'sepia', 'night', 'system'];
 
 const THEME_LABEL_KEY: Record<ThemeMode, TranslationKey> = {
   sky: 'settings.themeSky',
   system: 'settings.themeSystem',
   light: 'settings.themeLight',
-  dark: 'settings.themeDark',
   sepia: 'settings.themeSepia',
   night: 'settings.themeNight',
 };
@@ -75,14 +73,13 @@ const THEME_HINT_KEY: Partial<Record<ThemeMode, TranslationKey>> = {
 const THEME_PREVIEW: Record<Exclude<ThemeMode, 'system' | 'sky'>, Colors> = {
   light: lightColors,
   sepia: sepiaColors,
-  dark: darkColors,
   night: nightColors,
 };
 
 /** A small page in the theme's colours: background, ink and the accent mark. */
 function ThemeSwatch({ mode }: { mode: ThemeMode }) {
   const halves =
-    mode === 'system' || mode === 'sky' ? [lightColors, darkColors] : [THEME_PREVIEW[mode]];
+    mode === 'system' || mode === 'sky' ? [lightColors, nightColors] : [THEME_PREVIEW[mode]];
   return (
     <View style={styles.swatch}>
       {halves.map((palette, index) => (

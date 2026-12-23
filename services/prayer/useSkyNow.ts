@@ -24,7 +24,10 @@ export function useSkyNow(): { sky: Sky; now: Date } {
   return { sky: skyPhase(times, now), now };
 }
 
-/** Dark from the dusk after Maghrib until sunrise: when the sky outside is dark. */
-export function isDarkSky(sky: Sky): boolean {
-  return sky.phase === 'dusk' || sky.phase === 'night' || sky.phase === 'dawn';
+export type Light = 'day' | 'evening' | 'night';
+
+/** The app's three lights: day from sunrise, evening from Asr, night from Maghrib to sunrise. */
+export function lightOf(sky: Sky): Light {
+  if (sky.phase === 'golden' || sky.phase === 'sunset') return 'evening';
+  return sky.phase === 'morning' || sky.phase === 'noon' ? 'day' : 'night';
 }

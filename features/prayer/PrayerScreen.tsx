@@ -22,30 +22,24 @@ import { useTranslation } from '../../locales';
 import { citySearchSupported, findCity, locate } from '../../services/prayer/location';
 import { updatePrayerState, useNow, usePrayerState } from '../../services/prayer/prayerStore';
 import {
-  DAY_TIMES,
+  dayMoment,
   dayTimes,
   FORBIDDEN_MINUTES,
   forbiddenWindows,
   METHODS,
-  momentStatus,
-  nextPrayer,
-  type DayTime,
   type MethodId,
   type PrayerName,
 } from '../../services/prayer/prayerTimes';
 import { remindersSupported } from '../../services/reminders/notifications';
 import { screenPadding, spacing, tabular, type, useColors } from '../../theme';
-import { clock, countdown } from './format';
-import { FORBIDDEN_RED, ON_SKY } from './NextPrayerCard';
+import { clock, countdown, duration } from './format';
 import { DayDial } from './DayDial';
-import { SkyBackdrop } from '../sky/Sky';
-import { PrayerGlyph } from '../../components/PrayerGlyph';
+import { PrayerRows } from './PrayerRows';
 
 /**
- * The day's prayers under the sky: the ring of the day written straight on it
- * with the next prayer in its middle, one line for the times not to pray, then
- * on the page the six times with a bell each. How the times are counted waits
- * behind one row, out of the way. No cards, no lines.
+ * The day's prayers: the ring of the day with the prayer of now in its middle,
+ * one line for the times not to pray, then the six times with an alarm and a
+ * bell each. How the times are counted waits behind one row, out of the way.
  */
 export function PrayerScreen({
   onBack,
@@ -64,7 +58,6 @@ export function PrayerScreen({
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const colors = useColors();
-  const [ringBottom, setRingBottom] = useState(insets.top + 470);
   const [why, setWhy] = useState(false);
   const [calc, setCalc] = useState(false);
   const state = usePrayerState();
@@ -137,13 +130,10 @@ export function PrayerScreen({
 
   const place = state?.place ?? null;
   const times = place && state ? dayTimes(place, now, state.settings) : null;
-  const next = place && state ? nextPrayer(place, now, state.settings) : null;
+  const moment = place && state ? dayMoment(place, now, state.settings) : null;
   const forbidden = place && state ? forbiddenWindows(place, now, state.settings) : [];
   // One line, the nearest window only: three bare time ranges read as a puzzle.
   const nextForbidden = forbidden.find((span) => span.end.getTime() > now.getTime()) ?? null;
-  const status = place && state ? momentStatus(place, now, state.settings) : null;
-  const current = status?.kind === 'prayer' ? status.prayer : undefined;
-  const sceneY = ringBottom + 24;
 
   return (
     <SafeAreaView
@@ -154,81 +144,74 @@ export function PrayerScreen({
         contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
         showsVerticalScrollIndicator={false}
       >
-        <SkyBackdrop sceneY={sceneY} ground={colors.background} body={false} />
-
         <View style={styles.top}>
           <Tap
             onPress={onBack}
             accessibilityRole="button"
             accessibilityLabel={t('course.back')}
-            glow="rgba(255,255,255,0.45)"
-            sink={0.88}
             radius={22}
             style={styles.back}
           >
-            <Feather name="chevron-left" size={28} color="#FFFFFF" />
+            <Feather name="chevron-left" size={28} color={colors.textPrimary} />
           </Tap>
-          <Feather name="map-pin" size={15} color="rgba(255,255,255,0.8)" />
-          <Text style={[type.small, ON_SKY, styles.soft]} numberOfLines={1}>
+          <Feather name="map-pin" size={15} color={colors.textSecondary} />
+          <Text
+            style={[type.small, styles.flex, { color: colors.textSecondary }]}
+            numberOfLines={1}
+          >
             {place?.name ?? t('prayer.noCity')}
           </Text>
         </View>
 
-        {times && next && (
-          <View
-            onLayout={(event) => {
-              const { y, height } = event.nativeEvent.layout;
-              setRingBottom(y + height);
+        {times && moment && (
+          <DayDial
+            size={Math.min(width - 8, 420)}
+            times={times}
+            forbidden={forbidden}
+            now={now}
+            current={moment.isNow ? moment.prayer : undefined}
+            center={{
+              // The same prayer that is lit in the list and stands large on Today.
+              label: moment.isNow ? t('day.now') : t('prayer.next'),
+              title: t(`prayer.${moment.prayer}`),
+              time: moment.isNow
+                ? `${clock(moment.from)}–${clock(moment.to)}`
+                : clock(moment.next.at),
+              line: moment.isNow
+                ? t('prayer.left', { time: duration(now, moment.to, t) })
+                : countdown(now, moment.to, t),
             }}
-          >
-            <DayDial
-              size={Math.min(width - 8, 420)}
-              times={times}
-              forbidden={forbidden}
-              now={now}
-              current={current}
-              center={{
-                // Said on screen, not only to TalkBack: the gold row below is a different prayer.
-                label: t('prayer.next'),
-                title: t(`prayer.${next.name}`),
-                time: clock(next.at),
-                line: countdown(now, next.at, t),
-              }}
-              scrub={{
-                name: (part) => t(`prayer.${part}`),
-                until: (at) => countdown(now, at, t),
-              }}
-            />
-            {nextForbidden && (
-              <Tap
-                onPress={() => setWhy((value) => !value)}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: why }}
-                glow="rgba(255,255,255,0.35)"
-                sink={0.99}
-                radius={14}
-                style={styles.forbidLine}
-              >
-                <View style={[styles.dash, { backgroundColor: FORBIDDEN_RED }]} />
-                <Text style={[type.small, ON_SKY, styles.soft, tabular, styles.flex]}>
-                  {t('prayer.forbiddenNext', {
-                    span: `${clock(nextForbidden.start)}–${clock(nextForbidden.end)}`,
-                    name: t(`prayer.forbiddenName.${nextForbidden.kind}`),
-                  })}
-                </Text>
-                <Feather
-                  name={why ? 'chevron-up' : 'chevron-down'}
-                  size={18}
-                  color="rgba(255,255,255,0.8)"
-                />
-              </Tap>
-            )}
-          </View>
+            scrub={{
+              name: (part) => t(`prayer.${part}`),
+              until: (at) => countdown(now, at, t),
+            }}
+          />
         )}
 
-        <View style={{ height: 72 }} />
-
         <View style={styles.page}>
+          {nextForbidden && (
+            <Tap
+              onPress={() => setWhy((value) => !value)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: why }}
+              sink={0.99}
+              radius={14}
+              style={styles.forbidLine}
+            >
+              <View style={[styles.dash, { backgroundColor: colors.danger }]} />
+              <Text style={[type.small, tabular, styles.flex, { color: colors.textPrimary }]}>
+                {t('prayer.forbiddenNext', {
+                  span: `${clock(nextForbidden.start)}–${clock(nextForbidden.end)}`,
+                  name: t(`prayer.forbiddenName.${nextForbidden.kind}`),
+                })}
+              </Text>
+              <Feather
+                name={why ? 'chevron-up' : 'chevron-down'}
+                size={18}
+                color={colors.textSecondary}
+              />
+            </Tap>
+          )}
           {why && (
             <Rise distance={8} style={styles.why}>
               <Text style={[type.small, { color: colors.textSecondary }]}>
@@ -252,81 +235,58 @@ export function PrayerScreen({
             </Rise>
           )}
 
-          {times && (
+          {times && moment && (
             <View>
-              {DAY_TIMES.map((name: DayTime, index) => {
-                const isPrayer = name !== 'sunrise';
-                const isNow = name === current;
-                const tint = isNow
-                  ? colors.highlight
-                  : isPrayer
-                    ? colors.textPrimary
-                    : colors.textSecondary;
-                const on = isPrayer && !!state?.notify[name as PrayerName];
-                return (
-                  <Rise key={name} index={index} style={styles.timeRow}>
-                    <View style={[styles.dot, isNow && { backgroundColor: colors.highlight }]} />
-                    <PrayerGlyph name={name} size={24} color={tint} />
-                    <Text
-                      style={[type.body, styles.flex, { color: tint }, isNow && styles.strong]}
-                      numberOfLines={2}
-                    >
-                      {t(`prayer.${name}`)}
-                      {/* In words too, not only in colour: as on Today. */}
-                      {isNow ? ` · ${t('prayer.nowShort')}` : ''}
-                    </Text>
-                    <Text
-                      style={[
-                        type.body,
-                        tabular,
-                        styles.time,
-                        { color: tint },
-                        isNow && styles.strong,
-                      ]}
-                      maxFontSizeMultiplier={1.4}
-                    >
-                      {clock(times[name])}
-                    </Text>
-                    {Platform.OS === 'android' &&
-                      (isPrayer ? (
+              <PrayerRows
+                times={times}
+                moment={moment}
+                now={now}
+                extra={(name) => {
+                  const isPrayer = name !== 'sunrise';
+                  const on = isPrayer && !!state?.notify[name as PrayerName];
+                  return (
+                    <View style={styles.buttons}>
+                      {Platform.OS === 'android' &&
+                        (isPrayer ? (
+                          <Tap
+                            onPress={() => void setAlarm(name as PrayerName, times[name])}
+                            accessibilityRole="button"
+                            accessibilityLabel={`${t('prayer.alarm')}: ${t(`prayer.${name}`)}`}
+                            glow={colors.accentSoft}
+                            sink={0.85}
+                            radius={22}
+                            style={styles.bell}
+                          >
+                            <Feather name="clock" size={20} color={colors.textSecondary} />
+                          </Tap>
+                        ) : (
+                          <View style={styles.bell} />
+                        ))}
+                      {remindersSupported && isPrayer ? (
                         <Tap
-                          onPress={() => void setAlarm(name as PrayerName, times[name])}
-                          accessibilityRole="button"
-                          accessibilityLabel={`${t('prayer.alarm')}: ${t(`prayer.${name}`)}`}
+                          onPress={() => void toggleBell(name as PrayerName)}
+                          haptic={false}
+                          accessibilityRole="switch"
+                          accessibilityState={{ checked: on }}
+                          accessibilityLabel={t('prayer.bellA11y', { name: t(`prayer.${name}`) })}
                           glow={colors.accentSoft}
                           sink={0.85}
                           radius={22}
                           style={styles.bell}
                         >
-                          <Feather name="clock" size={20} color={colors.textSecondary} />
+                          <Feather
+                            name={on ? 'bell' : 'bell-off'}
+                            size={20}
+                            color={on ? colors.accent : colors.textSecondary}
+                          />
                         </Tap>
                       ) : (
                         <View style={styles.bell} />
-                      ))}
-                    {remindersSupported && isPrayer ? (
-                      <Tap
-                        onPress={() => void toggleBell(name as PrayerName)}
-                        haptic={false}
-                        accessibilityRole="switch"
-                        accessibilityState={{ checked: on }}
-                        accessibilityLabel={t('prayer.bellA11y', { name: t(`prayer.${name}`) })}
-                        glow={colors.accentSoft}
-                        sink={0.85}
-                        radius={22}
-                        style={styles.bell}
-                      >
-                        <Feather
-                          name={on ? 'bell' : 'bell-off'}
-                          size={20}
-                          color={on ? colors.accent : colors.textSecondary}
-                        />
-                      </Tap>
-                    ) : (
-                      <View style={styles.bell} />
-                    )}
-                  </Rise>
-                );
-              })}
+                      )}
+                    </View>
+                  );
+                }}
+              />
               {/* What the two small buttons on each row do, said once in words. */}
               {Platform.OS === 'android' && (
                 <View style={styles.legend}>
@@ -527,23 +487,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: screenPadding - 10,
   },
   back: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  soft: { color: 'rgba(255,255,255,0.8)' },
   flex: { flex: 1 },
   strong: { fontWeight: '600' },
   forbidLine: {
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: 10,
-    marginHorizontal: screenPadding - 8,
-    paddingHorizontal: 8,
     minHeight: 48,
   },
   dash: { width: 14, height: 4, borderRadius: 2 },
   page: { paddingHorizontal: screenPadding, rowGap: spacing.lg },
   why: { rowGap: spacing.sm },
-  timeRow: { flexDirection: 'row', alignItems: 'center', columnGap: 12, minHeight: 52 },
-  dot: { width: 6, height: 6, borderRadius: 3 },
-  time: { minWidth: 56, textAlign: 'right' },
+  buttons: { flexDirection: 'row', marginRight: -12 },
   bell: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   legend: {
     flexDirection: 'row',

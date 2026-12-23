@@ -29,6 +29,8 @@ export type Screen =
   | { name: 'settings'; back: Screen }
   | { name: 'bookmarks'; back: Screen }
   | { name: 'qibla'; back: Screen }
+  /** "Is it halal?": the section's place, until the checking itself is ready. */
+  | { name: 'halal'; back: Screen }
   | {
       name: 'hadith';
       collectionId?: HadithCollection['id'];

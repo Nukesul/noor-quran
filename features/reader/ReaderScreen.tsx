@@ -33,6 +33,7 @@ import {
   type,
   typography,
   useColors,
+  useTheme,
 } from '../../theme';
 import type { Verse } from '../../types/quran';
 import { AudioPanel } from './components/AudioPanel';
@@ -75,6 +76,11 @@ export function ReaderScreen({
 }: ReaderScreenProps) {
   const { t, surahName } = useTranslation();
   const colors = useColors();
+  const { holdLight } = useTheme();
+  useEffect(() => {
+    holdLight(true);
+    return () => holdLight(false);
+  }, [holdLight]);
 
   const { width: windowWidth } = useWindowDimensions();
 

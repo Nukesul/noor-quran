@@ -5,20 +5,13 @@ import Reanimated, { runOnJS, useAnimatedProps, useSharedValue } from 'react-nat
 import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
 
 import { noteTakeover, RollText, tick, useReduceMotion } from '../../components/motion';
-import { GlyphShapes } from '../../components/PrayerGlyph';
+import { useTranslation } from '../../locales';
 import { fingerTaken } from '../../components/SwipeBack';
 import { dialWindows, hourAtPoint, partOfDay, spreadLabels } from '../../services/prayer/dial';
 import type { DayTime, PrayerName, Span } from '../../services/prayer/prayerTimes';
 import { DAY_TIMES } from '../../services/prayer/prayerTimes';
-import { tabular, type } from '../../theme';
+import { prayerColors, tabular, type, useTheme } from '../../theme';
 import { clock } from './format';
-import { FORBIDDEN_RED, ON_SKY, SKY_GOLD } from './NextPrayerCard';
-
-/** The ring's two halves, drawn on the sky. */
-const DAY_ARC = 'rgba(255,246,225,0.55)';
-const NIGHT_ARC = 'rgba(175,185,255,0.32)';
-const WHITE = '#FFFFFF';
-const SOFT = 'rgba(255,255,255,0.78)';
 
 /** Width of the ring. */
 const RING = 10;
@@ -33,15 +26,11 @@ function hoursOf(date: Date): number {
 }
 
 /**
- * The day as one ring on the sky, noon at the top and midnight at the bottom:
- * a warm arc while the sun is up, a cool one at night. Each time is a small
- * picture over its clock time outside the ring; the prayer whose time it is
- * now is the moon's gold; red marks the three times not to pray. One white
- * point is "now" — the only one on the screen. In the middle, the next
- * prayer. No numbers and no legend: the ring says it by itself.
- *
- * Opening the screen, the ring draws itself from midnight round, and the gold
- * of the present prayer follows.
+ * The day as one ring, noon at the top and midnight at the bottom. Each
+ * prayer's time is an arc in its own colour, the one of now thick and full;
+ * its name and clock time stand outside; red marks the three times not to
+ * pray; the sun (or the moon) is "now". In the middle, the prayer of now and
+ * how much of its time is left.
  */
 export function DayDial({
   size,
@@ -69,6 +58,9 @@ export function DayDial({
     until: (at: Date) => string;
   };
 }) {
+  const { t } = useTranslation();
+  const { colors, isDark } = useTheme();
+  const tint = prayerColors(isDark);
   const reduce = useReduceMotion();
   const draw = useRef(new Animated.Value(reduce ? 1 : 0)).current;
   useEffect(() => {
@@ -89,8 +81,8 @@ export function DayDial({
   }, [draw, reduce]);
 
   const c = size / 2;
-  // Outside the ring, each time is a small picture over its clock time.
-  const R = size / 2 - 58;
+  // Outside the ring stand the names: the longest of them needs this much room.
+  const R = size / 2 - 92;
   const LABEL = R + RING / 2 + 30;
   const circumference = 2 * Math.PI * R;
 
@@ -112,12 +104,13 @@ export function DayDial({
     number
   >;
   const nowH = hoursOf(now);
-  const window = current ? dialWindows(hours).find((w) => w.prayer === current) : undefined;
+  const windows = dialWindows(hours);
   const labelHours = spreadLabels(
     DAY_TIMES.map((name) => hours[name]),
     1.25,
   );
   const here = point(nowH, R);
+  const orb = isDark ? '#F1E3BD' : '#F3BE3C';
   const lowest = Math.max(c + R + RING / 2 + 8, ...labelHours.map((h) => point(h, LABEL).y + 24));
   const height = Math.min(size, Math.ceil(lowest));
 
@@ -131,12 +124,6 @@ export function DayDial({
     }),
   });
 
-  // The day arc starts at sunrise and the night arc at maghrib: both drawn from
-  // their starts, the night first (from midnight it is the first to be seen).
-  const dayLen = arcLength(hours.sunrise, hours.maghrib);
-  const nightLen = arcLength(hours.maghrib, hours.sunrise);
-  const goneLen = window ? arcLength(window.from, nowH) : 0;
-  const fullLen = window ? arcLength(window.from, window.to) : 0;
   const appear = draw.interpolate({
     inputRange: [0.55, 1],
     outputRange: [0, 1],
@@ -147,48 +134,28 @@ export function DayDial({
   const ring = useMemo(
     () => (
       <Svg width={size} height={height}>
-        <AnimatedPath
-          d={arc(hours.maghrib, hours.sunrise, R)}
-          stroke={NIGHT_ARC}
-          strokeWidth={RING}
-          fill="none"
-          {...drawn(nightLen)}
-        />
-        <AnimatedPath
-          d={arc(hours.sunrise, hours.maghrib, R)}
-          stroke={DAY_ARC}
-          strokeWidth={RING}
-          fill="none"
-          {...drawn(dayLen, 0.2)}
-        />
-
-        {/* The prayer of now: its whole time faint, the part gone in full gold. */}
-        {window && (
-          <>
+        <Circle cx={c} cy={c} r={R} stroke={colors.divider} strokeWidth={3} fill="none" />
+        {/* Each prayer's own time in its own colour, the same as its dot in the list. */}
+        {windows.map((w) => {
+          const lit = w.prayer === current;
+          return (
             <AnimatedPath
-              d={arc(window.from, window.to, R)}
-              stroke={SKY_GOLD}
-              strokeOpacity={0.35}
-              strokeWidth={RING}
+              key={w.prayer}
+              d={arc(w.from + 0.07, w.to - 0.07, R)}
+              stroke={tint[w.prayer]}
+              strokeOpacity={lit ? 1 : 0.42}
+              strokeWidth={lit ? RING + 4 : RING - 3}
               fill="none"
-              {...drawn(fullLen, 0.45)}
+              {...drawn(arcLength(w.from, w.to), lit ? 0.3 : 0)}
             />
-            <AnimatedPath
-              d={arc(window.from, nowH, R)}
-              stroke={SKY_GOLD}
-              strokeWidth={RING}
-              strokeLinecap="round"
-              fill="none"
-              {...drawn(goneLen, 0.5)}
-            />
-          </>
-        )}
+          );
+        })}
 
         {forbidden.map((span, index) => (
           <AnimatedPath
             key={index}
-            d={arc(hoursOf(span.start), hoursOf(span.end), R + RING / 2 + 6)}
-            stroke={FORBIDDEN_RED}
+            d={arc(hoursOf(span.start), hoursOf(span.end), R + RING / 2 + 9)}
+            stroke={colors.danger}
             strokeWidth={4}
             strokeLinecap="round"
             fill="none"
@@ -196,25 +163,36 @@ export function DayDial({
           />
         ))}
 
-        {/* Where each time begins, its picture and clock time beside it. */}
+        {/* Each time by its name, never by a picture alone. */}
         {DAY_TIMES.map((name, index) => {
-          const dot = point(hours[name], R);
           const at = point(labelHours[index], LABEL);
-          const isNow = name === current;
-          const prayer = name !== 'sunrise';
-          const tint = isNow ? SKY_GOLD : prayer ? WHITE : SOFT;
+          const strong = name === current;
+          const ink = strong ? colors.textPrimary : colors.textSecondary;
+          // Beside the ring the words run away from it; over and under it they are centred.
+          const side = Math.cos(angle(labelHours[index]));
+          const anchor = side > 0.35 ? 'start' : side < -0.35 ? 'end' : 'middle';
+          const x = anchor === 'middle' ? at.x : at.x - Math.sign(side) * 14;
           return (
             <G key={name}>
-              <Circle cx={dot.x} cy={dot.y} r={3.5} fill={WHITE} opacity={prayer ? 1 : 0.7} />
-              <GlyphShapes name={name} color={tint} x={at.x - 10} y={at.y - 22} scale={20 / 24} />
               <SvgText
-                x={at.x}
-                y={at.y + 15}
+                x={x}
+                y={at.y - 3}
                 fontSize={14}
                 fontFamily="sans-serif"
-                fontWeight="600"
-                fill={isNow ? WHITE : tint}
-                textAnchor="middle"
+                fontWeight={strong ? '700' : '400'}
+                fill={ink}
+                textAnchor={anchor}
+              >
+                {t(`prayer.${name}`)}
+              </SvgText>
+              <SvgText
+                x={x}
+                y={at.y + 14}
+                fontSize={14}
+                fontFamily="sans-serif"
+                fontWeight={strong ? '700' : '500'}
+                fill={ink}
+                textAnchor={anchor}
               >
                 {clock(times[name])}
               </SvgText>
@@ -222,23 +200,31 @@ export function DayDial({
           );
         })}
 
-        {/* Now: one white point on the ring, with a soft halo. */}
+        {/* Now: the sun on the ring, or at night the moon's pale disc, with a soft halo. */}
         <AnimatedCircle
           cx={here.x}
           cy={here.y}
           r={18}
-          fill={WHITE}
+          fill={orb}
           opacity={draw.interpolate({
             inputRange: [0.7, 1],
-            outputRange: [0, 0.18],
+            outputRange: [0, 0.3],
             extrapolate: 'clamp',
           })}
         />
-        <AnimatedCircle cx={here.x} cy={here.y} r={8} fill={WHITE} opacity={appear} />
+        <AnimatedCircle
+          cx={here.x}
+          cy={here.y}
+          r={11}
+          fill={orb}
+          stroke={colors.background}
+          strokeWidth={3}
+          opacity={appear}
+        />
       </Svg>
     ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [size, height, times, forbidden, now, current],
+    [size, height, times, forbidden, now, current, colors, t],
   );
 
   // Scrubbing: the knob follows the finger on the UI thread; the words in the
@@ -320,11 +306,11 @@ export function DayDial({
         <View style={{ width: size, height }}>
           {ring}
           <Svg width={size} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
-            <KnobCircle r={22} fill={WHITE} animatedProps={haloProps} />
+            <KnobCircle r={22} fill={colors.accent} animatedProps={haloProps} />
             <KnobCircle
               r={11}
-              fill={WHITE}
-              stroke={SKY_GOLD}
+              fill={colors.raised}
+              stroke={colors.accent}
               strokeWidth={3}
               animatedProps={knobProps}
             />
@@ -339,12 +325,15 @@ export function DayDial({
             pointerEvents="none"
           >
             {shown.label && (
-              <Text style={[type.small, ON_SKY, styles.soft]} numberOfLines={1}>
+              <Text
+                style={[type.small, styles.soft, { color: colors.textSecondary }]}
+                numberOfLines={1}
+              >
                 {shown.label}
               </Text>
             )}
             <Text
-              style={[type.title, ON_SKY, red && { color: FORBIDDEN_RED }]}
+              style={[type.title, { color: red ? colors.danger : colors.textPrimary }]}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.6}
@@ -352,18 +341,24 @@ export function DayDial({
             >
               {shown.title}
             </Text>
-            <Text style={[styles.time, ON_SKY, tabular]} maxFontSizeMultiplier={1.3}>
+            <Text
+              style={[styles.time, tabular, { color: colors.textPrimary }]}
+              maxFontSizeMultiplier={1.3}
+            >
               {shown.time}
             </Text>
             {scrubMinute !== null ? (
               // Under a moving finger the words just change; rolling would blur them.
-              <Text style={[type.small, ON_SKY, styles.soft]} numberOfLines={1}>
+              <Text
+                style={[type.small, styles.soft, { color: colors.textSecondary }]}
+                numberOfLines={1}
+              >
                 {shown.line}
               </Text>
             ) : (
               <RollText
                 value={shown.line}
-                style={[type.small, ON_SKY, styles.soft]}
+                style={[type.small, styles.soft, { color: colors.textSecondary }]}
                 numberOfLines={1}
               />
             )}
@@ -377,5 +372,5 @@ export function DayDial({
 const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   time: { fontSize: 20, lineHeight: 26, fontWeight: '600' },
-  soft: { color: SOFT, textAlign: 'center' },
+  soft: { textAlign: 'center' },
 });

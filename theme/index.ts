@@ -1,13 +1,7 @@
-export { lightColors, darkColors, sepiaColors, nightColors } from './colors';
+export { lightColors, nightColors, prayerColors, sepiaColors } from './colors';
 export type { Colors } from './colors';
 
-export {
-  ColorsOverride,
-  ThemeProvider,
-  useTheme,
-  useColors,
-  type ThemeMode,
-} from './ThemeProvider';
+export { ThemeProvider, useTheme, useColors, type ThemeMode } from './ThemeProvider';
 
 export { iconSize, pressedOpacity, touchTarget } from './controls';
 export type { IconSize } from './controls';
