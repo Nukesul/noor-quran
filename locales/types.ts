@@ -550,6 +550,7 @@ export interface AppStrings {
   'home.adhkar': string;
   'home.adhkarMeta': string;
   'prayer.left': string;
+  'prayer.begins': string;
   'prayer.legend': string;
   'prayer.notThen': string;
   'prayer.setup': string;
@@ -560,7 +561,6 @@ export interface AppStrings {
   'prayer.dayBefore': string;
   'prayer.dayAfter': string;
   'prayer.nextWord': string;
-  'prayer.nextTag': string;
   'home.ask': string;
   'halal.title': string;
   'halal.sub': string;

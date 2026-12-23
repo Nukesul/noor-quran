@@ -6,6 +6,7 @@ import { ScrollView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Tap } from '../../components/motion';
+import { NavRow } from '../../components/NavRow';
 import { useScreenEdges } from '../../components/TabBar';
 import { useTranslation } from '../../locales';
 import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
@@ -130,7 +131,6 @@ export function HomeScreen({
             place={place}
             state={prayer}
             now={now}
-            onHadith={() => setHadith(true)}
             onOpenGuide={onOpenGuide}
             onOpenForbiddenHadith={() => onOpenHadithAt('muslim', 6, 1929)}
             tasks={(name) => {
@@ -141,6 +141,10 @@ export function HomeScreen({
         ) : (
           <CityNeeded onOpen={onOpenSetup} />
         )}
+
+        <View style={styles.hadith}>
+          <NavRow icon="book" title={t('home.hadithOfDay')} onPress={() => setHadith(true)} />
+        </View>
 
         <View style={styles.welcome}>
           <WelcomeCard onStartCourse={actions.openCourse} />
@@ -195,5 +199,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   banner: { marginTop: spacing.md },
+  hadith: { marginTop: spacing.sm },
   welcome: { marginTop: spacing.xl },
 });

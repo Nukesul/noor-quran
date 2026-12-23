@@ -20,12 +20,11 @@ import { remindersSupported } from '../../services/reminders/notifications';
 import { screenPadding, SERIF_FONT, spacing, tabular, type, useColors } from '../../theme';
 import { DayGraph } from './DayGraph';
 import { ForbiddenSheet } from './ForbiddenSheet';
+import { PrayerRows } from './PrayerRows';
 import { clock, countdown, dayLabel, duration } from './format';
 
 /** How many days ahead the times can be looked up. */
 const AHEAD = 30;
-/** A time not to pray is named beside the prayer of now only when it is this close. */
-const SOON_MS = 60 * 60_000;
 /** Which prayer stands next to each of the three. */
 const FORBIDDEN_BY: Partial<Record<PrayerName, ForbiddenKind>> = {
   fajr: 'sunrise',
@@ -49,17 +48,16 @@ interface Said {
 }
 
 /**
- * Prayer on Today, all of it: the day's graph with the times under it, and the
- * panel that opens from the chosen time — by itself, the prayer of now. The
- * panel says how much is left and what comes next, and holds what belongs to
- * a prayer: its reminder, an alarm, how to pray. A second tap (or choosing
- * another prayer) opens what there is to do after it.
+ * Prayer on Today, all of it: the day's graph; the prayer of now and the next
+ * one, large; and the list of the times. The graph and the list are one: a
+ * tap on a prayer in either lights it in both and opens its row — how long
+ * until it, when it ends, an alarm, how to pray, and what there is to do after
+ * it. A finger along the graph reads any moment in the large words.
  */
 export function TodayPrayer({
   place,
   state,
   now,
-  onHadith,
   onOpenGuide,
   onOpenForbiddenHadith,
   tasks,
@@ -67,7 +65,6 @@ export function TodayPrayer({
   place: Place;
   state: PrayerState;
   now: Date;
-  onHadith: () => void;
   onOpenGuide: () => void;
   onOpenForbiddenHadith: () => void;
   /** What there is to do after a prayer; null when nothing. */
@@ -107,8 +104,8 @@ export function TodayPrayer({
 
   const moment = live ? dayMoment(place, now, settings) : null;
   const home: PrayerName = moment?.prayer ?? 'fajr';
-  const under = probe === null ? null : partAt(times, probe);
-  const lit: PrayerName = under ? (under === 'sunrise' ? 'dhuhr' : under) : (picked ?? home);
+  const part = probe === null ? null : partAt(times, probe);
+  const lit: PrayerName = part ? (part === 'sunrise' ? 'dhuhr' : part) : (picked ?? home);
   const current = moment?.isNow ? moment.prayer : undefined;
   const nextToday =
     moment && moment.next.at.getTime() === times[moment.next.name].getTime()
@@ -117,17 +114,13 @@ export function TodayPrayer({
 
   const choose = (name: PrayerName) => {
     setMessage(null);
-    if (name === lit) {
-      // Once more on the same prayer: its tasks open and close; another one gives way to now.
-      if (name === home) setOpen((value) => !value);
-      else {
-        setPicked(null);
-        setOpen(false);
-      }
-      return;
+    if (name === lit && open) {
+      setPicked(null);
+      setOpen(false);
+    } else {
+      setPicked(name === home ? null : name);
+      setOpen(true);
     }
-    setPicked(name === home ? null : name);
-    setOpen(name !== home);
   };
   const step = (by: number) => {
     setAhead((value) => Math.min(AHEAD, Math.max(0, value + by)));
@@ -136,100 +129,96 @@ export function TodayPrayer({
     setMessage(null);
   };
 
+  /** The large words: now and next, or the moment under the finger. */
   const said = (): Said => {
     if (probe !== null) {
       const at = new Date(probe);
       const red = forbidden.find(
         (span) => probe >= span.start.getTime() && probe < span.end.getTime(),
       );
-      const waits = probe > now.getTime();
       return {
-        label: red ? t(`sky.forbidden.${red.kind}`) : t(`prayer.${under === null ? lit : under}`),
+        label: red ? t(`sky.forbidden.${red.kind}`) : t(`prayer.${partAt(times, probe)}`),
         title: clock(at),
-        line: live && waits ? countdown(now, at, t) : dayLabel(day, language),
+        line: live && probe > now.getTime() ? countdown(now, at, t) : dayLabel(day, language),
       };
     }
-    const title = t(`prayer.${lit}`);
-    const ends = (at: Date) => ({
-      label: t('prayer.ends'),
-      name: undefined,
-      time: clock(at),
-    });
     if (!moment) {
+      // Another day: the chosen prayer and its time.
       const own = prayerWindows(place, day, settings)[lit];
       return {
         label: dayLabel(day, language),
-        title,
+        title: t(`prayer.${lit}`),
         line: clock(own.start),
-        right: ends(own.end),
+        right: { label: t('prayer.ends'), time: clock(own.end) },
       };
     }
-    if (current === lit) {
-      const left = t('prayer.left', { time: duration(now, moment.to, t) });
-      // Fajr ends with the sunrise, long before the next prayer.
-      const right =
-        moment.to.getTime() === moment.next.at.getTime()
-          ? {
-              label: t('prayer.nextWord'),
-              name: t(`prayer.${moment.next.name}`),
-              time: clock(moment.next.at),
-            }
-          : ends(moment.to);
-      return { label: t('day.now'), title, line: left, right };
-    }
-    if (lit === moment.next.name) {
-      // After Isha this is tomorrow's Fajr.
-      const own = prayerWindows(place, moment.next.at, settings)[lit];
+    const title = t(`prayer.${moment.prayer}`);
+    const nextAt = clock(moment.next.at);
+    if (!moment.isNow) {
       return {
         label: t('prayer.next'),
         title,
-        line: countdown(now, own.start, t),
-        right: ends(own.end),
+        line: countdown(now, moment.next.at, t),
+        right: { label: t('prayer.begins'), time: nextAt },
       };
     }
-    const own = prayerWindows(place, now, settings)[lit];
     return {
-      label: t('home.today'),
+      label: t('day.now'),
       title,
-      line: own.start.getTime() <= now.getTime() ? t('prayer.over') : countdown(now, own.start, t),
-      right: ends(own.end),
+      line: t('prayer.left', { time: duration(now, moment.to, t) }),
+      // Fajr ends with the sunrise, long before the next prayer.
+      right:
+        moment.to.getTime() === moment.next.at.getTime()
+          ? { label: t('prayer.nextWord'), name: t(`prayer.${moment.next.name}`), time: nextAt }
+          : { label: t('prayer.ends'), time: clock(moment.to) },
     };
   };
   const words = said();
 
-  // The red line of the panel: what is forbidden right now, or what stands beside this prayer.
+  /** What stands under an open row: when, and until when. */
+  const facts = (name: PrayerName) => {
+    if (moment?.isNow && moment.prayer === name) {
+      return {
+        when: t('prayer.left', { time: duration(now, moment.to, t) }),
+        ends: moment.to,
+      };
+    }
+    // After Isha the row of Fajr speaks of tomorrow's.
+    const base = moment && name === moment.next.name ? moment.next.at : day;
+    const own = prayerWindows(place, base, settings)[name];
+    const when = !live
+      ? `${clock(own.start)} – ${clock(own.end)}`
+      : own.start.getTime() <= now.getTime()
+        ? t('prayer.over')
+        : countdown(now, own.start, t);
+    return { when, ends: own.end };
+  };
+
+  // A time not to pray, right now: said under the large words, whatever is open.
   const active = live
     ? forbidden.find(
         (span) => span.start.getTime() <= now.getTime() && span.end.getTime() > now.getTime(),
       )
     : undefined;
-  const beside = forbidden.find((span) => span.kind === FORBIDDEN_BY[lit]);
-  const wait = beside ? beside.start.getTime() - now.getTime() : 0;
-  const red =
-    active && lit === home
-      ? active
-      : beside && (lit !== current || (wait > 0 && wait <= SOON_MS))
-        ? beside
-        : null;
 
-  const bell = async () => {
-    const on = !state.notify[lit];
+  const bell = async (name: PrayerName) => {
+    const on = !state.notify[name];
     if (on && !(await askNotificationPermission(t('reminders.title')))) {
       setMessage(t('prayer.notifyDenied'));
       return;
     }
     tick(on ? 'confirm' : 'select');
-    updatePrayerState((value) => ({ ...value, notify: { ...value.notify, [lit]: on } }));
+    updatePrayerState((value) => ({ ...value, notify: { ...value.notify, [name]: on } }));
     reschedule();
   };
   /** Opens the phone's Clock with the time filled in: its alarm rings even on silent. */
-  const alarm = async () => {
-    const at = times[lit];
+  const alarm = async (name: PrayerName) => {
+    const at = times[name];
     try {
       await Linking.sendIntent('android.intent.action.SET_ALARM', [
         { key: 'android.intent.extra.alarm.HOUR', value: at.getHours() },
         { key: 'android.intent.extra.alarm.MINUTES', value: at.getMinutes() },
-        { key: 'android.intent.extra.alarm.MESSAGE', value: t(`prayer.${lit}`) },
+        { key: 'android.intent.extra.alarm.MESSAGE', value: t(`prayer.${name}`) },
         { key: 'android.intent.extra.alarm.SKIP_UI', value: false },
       ]);
       setMessage(t('prayer.alarmHint'));
@@ -260,8 +249,56 @@ export function TodayPrayer({
     );
   };
 
-  const belled = !!state.notify[lit];
-  const after = open && live && probe === null ? tasks(lit) : null;
+  const under = (name: PrayerName) => {
+    if (!open || name !== lit || probe !== null) return null;
+    const { when, ends } = facts(name);
+    const red = forbidden.find((span) => span.kind === FORBIDDEN_BY[name]);
+    return (
+      <Rise distance={6} style={styles.under}>
+        <View style={styles.facts}>
+          <Text style={[styles.fact, styles.strong, tabular, { color: colors.textPrimary }]}>
+            {when}
+          </Text>
+          {live && (
+            <Text style={[styles.fact, tabular, { color: colors.textSecondary }]}>
+              {`${t('prayer.ends')} ${clock(ends)}`}
+            </Text>
+          )}
+        </View>
+        {red && (
+          <RedLine
+            text={t('prayer.notThen', {
+              span: `${clock(red.start)}–${clock(red.end)}`,
+              name: t(`prayer.forbiddenName.${red.kind}`),
+            })}
+            onPress={() => setWhy(true)}
+          />
+        )}
+        <View style={styles.actions}>
+          {Platform.OS === 'android' && live && (
+            <Action
+              icon="clock"
+              title={t('prayer.alarm')}
+              label={`${t('prayer.alarm')}: ${t(`prayer.${name}`)}`}
+              onPress={() => void alarm(name)}
+            />
+          )}
+          <Action
+            icon="compass"
+            title={t('prayer.how')}
+            label={t('guide.title')}
+            onPress={onOpenGuide}
+          />
+        </View>
+        {message && (
+          <Text style={[type.small, styles.message, { color: colors.textSecondary }]}>
+            {message}
+          </Text>
+        )}
+        {live && tasks(name)}
+      </Rise>
+    );
+  };
 
   return (
     <View style={[styles.wide, { width }]}>
@@ -302,19 +339,15 @@ export function TodayPrayer({
 
       <DayGraph
         graph={graph}
-        times={times}
         forbidden={forbidden}
         now={live ? now : null}
         current={current}
-        next={nextToday}
         lit={lit}
-        probing={probe !== null}
         onPick={choose}
         onProbe={setProbe}
-        onHadith={onHadith}
       />
 
-      <View style={[styles.panel, { backgroundColor: colors.raised }]}>
+      <View style={styles.hero}>
         <View style={styles.words}>
           <View style={styles.flex}>
             <Text style={[styles.label, { color: colors.highlight }]} numberOfLines={1}>
@@ -325,7 +358,7 @@ export function TodayPrayer({
                 styles.name,
                 tabular,
                 {
-                  fontSize: Math.min(46, width * (words.title.length > 7 ? 0.097 : 0.112)),
+                  fontSize: Math.min(48, width * (words.title.length > 7 ? 0.102 : 0.117)),
                   color: colors.textPrimary,
                 },
               ]}
@@ -357,60 +390,36 @@ export function TodayPrayer({
           )}
         </View>
 
-        {red && probe === null && (
-          <Tap
+        {active && probe === null && (
+          <RedLine
+            text={`${t(`sky.forbidden.${active.kind}`)} · ${clock(active.start)}–${clock(active.end)}`}
             onPress={() => setWhy(true)}
-            accessibilityRole="button"
-            sink={0.99}
-            radius={12}
-            style={styles.red}
-          >
-            <View style={[styles.dash, { backgroundColor: colors.danger }]} />
-            <Text style={[type.small, tabular, styles.flex, { color: colors.textPrimary }]}>
-              {red === active
-                ? `${t(`sky.forbidden.${red.kind}`)} · ${clock(red.start)}–${clock(red.end)}`
-                : t('prayer.notThen', {
-                    span: `${clock(red.start)}–${clock(red.end)}`,
-                    name: t(`prayer.forbiddenName.${red.kind}`),
-                  })}
-            </Text>
-          </Tap>
-        )}
-
-        <View style={styles.actions}>
-          {remindersSupported && (
-            <Action
-              icon={belled ? 'bell' : 'bell-off'}
-              title={t('prayer.notifyLegend')}
-              on={belled}
-              label={t('prayer.bellA11y', { name: t(`prayer.${lit}`) })}
-              onPress={() => void bell()}
-            />
-          )}
-          {Platform.OS === 'android' && live && (
-            <Action
-              icon="clock"
-              title={t('prayer.alarm')}
-              label={`${t('prayer.alarm')}: ${t(`prayer.${lit}`)}`}
-              onPress={() => void alarm()}
-            />
-          )}
-          <Action
-            icon="compass"
-            title={t('prayer.how')}
-            label={t('guide.title')}
-            onPress={onOpenGuide}
           />
-        </View>
-        {message && (
+        )}
+      </View>
+
+      <View style={styles.rows}>
+        <PrayerRows
+          times={times}
+          now={live ? now : null}
+          current={current}
+          gone={
+            moment
+              ? (now.getTime() - moment.from.getTime()) /
+                (moment.to.getTime() - moment.from.getTime())
+              : 0
+          }
+          next={nextToday}
+          lit={lit}
+          bells={remindersSupported ? state.notify : undefined}
+          onPress={choose}
+          onBell={(name) => void bell(name)}
+          under={under}
+        />
+        {message && !open && (
           <Text style={[type.small, styles.message, { color: colors.textSecondary }]}>
             {message}
           </Text>
-        )}
-        {after && (
-          <Rise key={lit} distance={6} style={styles.tasks}>
-            {after}
-          </Rise>
         )}
       </View>
 
@@ -424,38 +433,43 @@ export function TodayPrayer({
   );
 }
 
-/** One of the panel's three: a picture and its word, wide enough for any thumb. */
+/** A red dash and why: the same red as on the graph. Opens the three times and their hadith. */
+function RedLine({ text, onPress }: { text: string; onPress: () => void }) {
+  const colors = useColors();
+  return (
+    <Tap onPress={onPress} accessibilityRole="button" sink={0.99} radius={12} style={styles.red}>
+      <View style={[styles.dash, { backgroundColor: colors.danger }]} />
+      <Text style={[type.small, tabular, styles.flex, { color: colors.textPrimary }]}>{text}</Text>
+    </Tap>
+  );
+}
+
 function Action({
   icon,
   title,
   label,
-  on,
   onPress,
 }: {
-  icon: 'bell' | 'bell-off' | 'clock' | 'compass';
+  icon: 'clock' | 'compass';
   title: string;
   label: string;
-  /** A switch, and whether it is on; a plain button when absent. */
-  on?: boolean;
   onPress: () => void;
 }) {
   const colors = useColors();
   return (
     <Tap
       onPress={onPress}
-      haptic={on === undefined ? 'tap' : false}
-      accessibilityRole={on === undefined ? 'button' : 'switch'}
-      accessibilityState={on === undefined ? undefined : { checked: on }}
+      accessibilityRole="button"
       accessibilityLabel={label}
-      radius={18}
-      style={[styles.action, { backgroundColor: on ? colors.accent : colors.background }]}
+      radius={24}
+      style={[styles.action, { backgroundColor: colors.background }]}
     >
-      <Feather name={icon} size={21} color={on ? colors.onAccent : colors.accent} />
+      <Feather name={icon} size={19} color={colors.accent} />
       <Text
-        style={[styles.actionText, { color: on ? colors.onAccent : colors.textPrimary }]}
+        style={[styles.actionText, { color: colors.textPrimary }]}
         numberOfLines={1}
         adjustsFontSizeToFit
-        maxFontSizeMultiplier={1.1}
+        maxFontSizeMultiplier={1.15}
       >
         {title}
       </Text>
@@ -465,7 +479,7 @@ function Action({
 
 const styles = StyleSheet.create({
   wide: { marginHorizontal: -screenPadding, alignSelf: 'center' },
-  day: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, marginBottom: 10 },
+  day: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, marginBottom: 2 },
   step: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   off: { opacity: 0.3 },
   date: { lineHeight: 22, flexShrink: 1 },
@@ -480,7 +494,8 @@ const styles = StyleSheet.create({
   },
   legendText: { fontSize: 14, lineHeight: 20 },
   dash: { width: 16, height: 5, borderRadius: 3 },
-  panel: { marginHorizontal: 8, borderRadius: 24, paddingHorizontal: 16, paddingVertical: 14 },
+  hero: { paddingHorizontal: screenPadding, marginTop: 12 },
+  rows: { marginHorizontal: 8, marginTop: 12 },
   flex: { flex: 1 },
   words: { flexDirection: 'row', alignItems: 'flex-end', columnGap: 10 },
   label: { fontSize: 15, lineHeight: 22, fontWeight: '600' },
@@ -496,18 +511,27 @@ const styles = StyleSheet.create({
     minHeight: 44,
     marginTop: 4,
   },
-  actions: { flexDirection: 'row', columnGap: 8, marginTop: 12 },
+  under: { paddingHorizontal: 14, paddingBottom: 12 },
+  facts: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    columnGap: 10,
+    paddingLeft: 28,
+    paddingBottom: 8,
+  },
+  fact: { fontSize: 16, lineHeight: 22 },
+  actions: { flexDirection: 'row', columnGap: 8, marginTop: 2 },
   action: {
     flex: 1,
-    minHeight: 62,
-    borderRadius: 18,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    rowGap: 5,
-    paddingHorizontal: 4,
-    paddingVertical: 8,
+    columnGap: 8,
+    minHeight: 48,
+    borderRadius: 24,
+    paddingHorizontal: 10,
   },
-  actionText: { fontSize: 14, lineHeight: 18, fontWeight: '600' },
+  actionText: { fontSize: 15, lineHeight: 20, fontWeight: '600', flexShrink: 1 },
   message: { marginTop: spacing.sm },
-  tasks: { marginTop: spacing.sm },
 });

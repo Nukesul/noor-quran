@@ -2,10 +2,7 @@ import { Sheet } from '../../components/Sheet';
 import { useTranslation } from '../../locales';
 import { DailyHadithCard } from './DailyHadithCard';
 
-/**
- * The hadith of the day waits behind the sun of the day's graph — behind the
- * moon at night — so Home stays with the prayer times.
- */
+/** The hadith of the day, opened from its row at the foot of Today. */
 export function HadithSheet({
   shown,
   onClose,

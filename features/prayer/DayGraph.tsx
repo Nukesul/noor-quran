@@ -1,6 +1,5 @@
-import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useMemo, useRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Reanimated, {
   Easing,
@@ -34,13 +33,14 @@ import {
 import { prayerColors, tabular, useTheme } from '../../theme';
 import { clock } from './format';
 
-/** Under the line begin the clock times. */
-export const FOOT = 232;
-const COLUMN = 74;
-/** How far the lifted tab runs under the panel, so that no seam or corner shows. */
-const UNDER = 26;
-const WORD = 124;
-const SUN = 44;
+/** Under the line stand the names. */
+const FOOT = 194;
+const NAMES = 26;
+/** The sun's own row, up in the sky, clear of the line. */
+const SKY = 17;
+const SUN = 34;
+/** Where the line down from the sun begins. */
+const THREAD = 33;
 
 /** What follows each prayer on the line: the end of its time. */
 const ENDS: Record<PrayerName, DayTime | null> = {
@@ -64,42 +64,33 @@ const STARS = [
 ] as const;
 
 /**
- * The graph of the day and its clock times, one thing: the sun's way over the
- * horizon, each prayer a point on it, and from each point a line down to its
- * time. The chosen prayer's line is solid, its stretch of the way is lit, and
- * its time stands on a tab that opens into the panel below. The sun is now.
- * A finger along the graph reads any moment of the day.
+ * The graph of the day: the sun's way over the horizon, each prayer a point on
+ * it with its name under it, its time a stretch in its own colour. The sun
+ * itself stays up in the sky with the clock beside it; a thin line comes down
+ * from it to the exact place of now, so nothing covers the graph. The chosen
+ * prayer is lit here and in the list below. A finger along the graph reads any
+ * moment of the day.
  */
 export function DayGraph({
   graph,
-  times,
   forbidden,
   now,
   current,
-  next,
   lit,
-  probing,
   onPick,
   onProbe,
-  onHadith,
 }: {
   graph: Graph;
-  times: Record<DayTime, Date>;
   forbidden: (Span & { kind: ForbiddenKind })[];
   /** Null on another day: there is no sun on it. */
   now: Date | null;
   /** The prayer whose time it is. */
   current?: PrayerName;
-  /** The next one, when it is still today. */
-  next?: PrayerName;
-  /** The prayer the panel speaks of. */
+  /** The chosen prayer: the same one is lit in the list. */
   lit: PrayerName;
-  /** A finger is on the graph. */
-  probing: boolean;
   onPick: (prayer: PrayerName) => void;
   /** The instant under the finger; null when it leaves. */
   onProbe: (instant: number | null) => void;
-  onHadith: () => void;
 }) {
   const { t } = useTranslation();
   const { colors, isDark } = useTheme();
@@ -107,7 +98,7 @@ export function DayGraph({
   const tint = prayerColors(isDark);
   const { width } = graph;
   const place = (name: DayTime) => PLACE[name] * width;
-  const sunX = now ? Math.min(Math.max(xOf(graph, now.getTime()), 18), width - 18) : null;
+  const sunX = now ? Math.min(Math.max(xOf(graph, now.getTime()), 16), width - 16) : null;
   const orb = isDark ? '#F1E3BD' : '#F3B72E';
 
   /** The stretches of a prayer's time; the night runs off one edge and in at the other. */
@@ -214,31 +205,14 @@ export function DayGraph({
     met.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sunX, reduce]);
-  const walk = useAnimatedStyle(() => ({
+  const sun = useAnimatedStyle(() => ({ transform: [{ translateX: at.value }] }));
+  const here = useAnimatedStyle(() => ({
     transform: [{ translateX: at.value }, { translateY: yOf(width, at.value) }],
   }));
-  const word = useAnimatedStyle(() => ({
-    transform: [{ translateX: Math.min(Math.max(at.value - WORD / 2, 6), width - 6 - WORD) }],
+  const thread = useAnimatedStyle(() => ({
+    height: Math.max(0, yOf(width, at.value) - 6 - THREAD),
+    transform: [{ translateX: at.value }],
   }));
-  const thread = useAnimatedStyle(() => {
-    const y = yOf(width, at.value);
-    return {
-      height: Math.max(0, y - 20 - 26),
-      opacity: y > 56 ? 0.4 : 0,
-      transform: [{ translateX: at.value }],
-    };
-  });
-
-  // The tab under the chosen prayer slides to it.
-  const tabW = lit === 'fajr' ? 68 : 62;
-  const tabX = Math.min(Math.max(place(lit) - tabW / 2, 8), width - 8 - tabW);
-  const slide = useSharedValue(tabX);
-  useEffect(() => {
-    slide.value = reduce
-      ? tabX
-      : withTiming(tabX, { duration: 220, easing: Easing.out(Easing.cubic) });
-  }, [reduce, slide, tabX]);
-  const tab = useAnimatedStyle(() => ({ transform: [{ translateX: slide.value }] }));
 
   // A finger along the graph. Up and down still scrolls the page.
   const finger = useSharedValue(-1);
@@ -290,13 +264,13 @@ export function DayGraph({
   }));
 
   const nameSize = Math.min(14, width * 0.035);
-  const timeSize = Math.min(19, width * 0.0465);
+  // The clock stands beside the sun, on the side where there is room.
+  const clockRight = (sunX ?? 0) < width * 0.72;
 
   return (
-    <View style={{ width, height: FOOT + COLUMN }}>
-      <Reanimated.View style={[styles.tab, { width: tabW, backgroundColor: colors.raised }, tab]} />
+    <View style={{ width, height: FOOT + NAMES }}>
       <GestureDetector gesture={Gesture.Exclusive(pan, touch)}>
-        <View style={{ width, height: FOOT }} accessible={false}>
+        <View style={{ width, height: FOOT + NAMES }} accessible={false}>
           <Svg width={width} height={FOOT}>
             {ground}
             {spans(lit).map(([from, to]) => (
@@ -370,6 +344,20 @@ export function DayGraph({
               strokeWidth={2}
             />
           </Svg>
+          {PRAYERS.map((name) => (
+            <Text
+              key={name}
+              style={[
+                styles.name,
+                { left: place(name) - 45, fontSize: nameSize, color: colors.textPrimary },
+                name === lit && styles.strong,
+              ]}
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.06}
+            >
+              {t(`prayer.${name}`)}
+            </Text>
+          ))}
           <Reanimated.View
             pointerEvents="none"
             style={[styles.ruler, { backgroundColor: colors.accent }, ruler]}
@@ -378,152 +366,70 @@ export function DayGraph({
       </GestureDetector>
 
       {now && (
-        <>
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
           <Reanimated.View
-            pointerEvents="none"
-            style={[styles.thread, { backgroundColor: colors.highlight }, thread]}
+            style={[styles.thread, { backgroundColor: colors.textPrimary }, thread]}
           />
-          <Reanimated.View style={[styles.orb, walk]} pointerEvents={probing ? 'none' : 'auto'}>
-            <Pressable
-              onPress={onHadith}
-              accessibilityRole="button"
-              accessibilityLabel={t('home.hadithOfDay')}
+          <Reanimated.View
+            style={[
+              styles.here,
+              { backgroundColor: colors.background, borderColor: colors.textPrimary },
+              here,
+            ]}
+          />
+          <Reanimated.View style={[styles.sun, sun]}>
+            <SunOrMoon moon={isDark} color={orb} />
+            <Text
+              style={[
+                styles.clock,
+                tabular,
+                clockRight ? styles.clockRight : styles.clockLeft,
+                { color: colors.textPrimary },
+              ]}
+              maxFontSizeMultiplier={1.15}
             >
-              <SunOrMoon moon={isDark} color={orb} page={colors.background} />
-            </Pressable>
+              {clock(now)}
+            </Text>
           </Reanimated.View>
-          <Reanimated.View style={[styles.word, word]}>
-            <Pressable
-              onPress={onHadith}
-              hitSlop={{ top: 8, bottom: 6 }}
-              accessible={false}
-              importantForAccessibility="no"
-            >
-              <Text
-                style={[styles.wordText, { color: colors.textPrimary }]}
-                numberOfLines={1}
-                maxFontSizeMultiplier={1.15}
-              >
-                {t('home.hadithOfDay')}
-              </Text>
-            </Pressable>
-          </Reanimated.View>
-        </>
+        </View>
       )}
       <Reanimated.View
         pointerEvents="none"
         style={[styles.knob, { backgroundColor: colors.raised, borderColor: colors.accent }, knob]}
       />
-
-      <View
-        pointerEvents="none"
-        style={[styles.column, { left: place('sunrise') - 30, width: 60 }]}
-        accessible
-        accessibilityLabel={`${t('prayer.sunrise')}, ${clock(times.sunrise)}`}
-      >
-        <Feather name="sunrise" size={17} color={colors.textSecondary} style={styles.sunrise} />
-        <Text
-          style={[
-            styles.time,
-            tabular,
-            { fontSize: timeSize - 4, color: colors.textSecondary, fontWeight: '400' },
-          ]}
-          maxFontSizeMultiplier={1.06}
-        >
-          {clock(times.sunrise)}
-        </Text>
-      </View>
-      {PRAYERS.map((name) => {
-        const isNow = name === current;
-        const passed = !!now && !isNow && times[name].getTime() <= now.getTime();
-        const ink = passed ? colors.textSecondary : colors.textPrimary;
-        const tag = isNow ? t('prayer.nowShort') : name === next ? t('prayer.nextTag') : null;
-        // Fajr's name is the longest, and it has the room.
-        const w = (name === 'fajr' ? 0.19 : 0.158) * width + 4;
-        return (
-          <Pressable
-            key={name}
-            onPress={() => {
-              tick('select');
-              onPick(name);
-            }}
-            accessibilityRole="button"
-            accessibilityState={{ selected: name === lit }}
-            accessibilityLabel={`${t(`prayer.${name}`)}, ${clock(times[name])}${tag ? `, ${tag}` : ''}`}
-            style={({ pressed }) => [
-              styles.column,
-              { left: place(name) - w / 2, width: w, height: COLUMN },
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text
-              style={[styles.name, { fontSize: nameSize, color: ink }, isNow && styles.strong]}
-              numberOfLines={1}
-              maxFontSizeMultiplier={1.06}
-            >
-              {t(`prayer.${name}`)}
-            </Text>
-            <Text
-              style={[
-                styles.time,
-                tabular,
-                { fontSize: timeSize, color: ink },
-                passed && styles.quiet,
-              ]}
-              numberOfLines={1}
-              maxFontSizeMultiplier={1.06}
-            >
-              {clock(times[name])}
-            </Text>
-            {tag && (
-              <Text
-                style={[styles.tag, { color: colors.highlight }]}
-                numberOfLines={1}
-                maxFontSizeMultiplier={1.06}
-              >
-                {tag}
-              </Text>
-            )}
-          </Pressable>
-        );
-      })}
     </View>
   );
 }
 
-/** Small, with rays, so that it never hides how much of the way is left. */
-function SunOrMoon({ moon, color, page }: { moon: boolean; color: string; page: string }) {
+/** The sun with its rays; at night, the moon. */
+function SunOrMoon({ moon, color }: { moon: boolean; color: string }) {
   const c = SUN / 2;
   return (
     <Svg width={SUN} height={SUN}>
       {moon ? (
-        <>
-          <Circle cx={c} cy={c} r={14} fill={page} />
-          <Path
-            transform={`translate(${c - 12} ${c - 12})`}
-            d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"
-            fill={color}
-          />
-        </>
+        <Path
+          transform={`translate(${c - 13} ${c - 13}) scale(1.08)`}
+          d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"
+          fill={color}
+        />
       ) : (
         <>
-          <Circle cx={c} cy={c} r={18} fill={page} />
           {Array.from({ length: 8 }, (_, i) => {
             const a = (i * Math.PI) / 4;
             return (
               <Line
                 key={i}
-                x1={c + 12.5 * Math.cos(a)}
-                y1={c + 12.5 * Math.sin(a)}
-                x2={c + 16.5 * Math.cos(a)}
-                y2={c + 16.5 * Math.sin(a)}
+                x1={c + 11 * Math.cos(a)}
+                y1={c + 11 * Math.sin(a)}
+                x2={c + 15 * Math.cos(a)}
+                y2={c + 15 * Math.sin(a)}
                 stroke="#E0A21E"
                 strokeWidth={2.2}
                 strokeLinecap="round"
               />
             );
           })}
-          <Circle cx={c} cy={c} r={8.5} fill={color} />
+          <Circle cx={c} cy={c} r={7.5} fill={color} />
         </>
       )}
     </Svg>
@@ -531,15 +437,7 @@ function SunOrMoon({ moon, color, page }: { moon: boolean; color: string; page: 
 }
 
 const styles = StyleSheet.create({
-  tab: {
-    position: 'absolute',
-    left: 0,
-    top: FOOT,
-    height: COLUMN + UNDER,
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
-  },
-  ruler: { position: 'absolute', left: -0.75, top: 30, width: 1.5, height: FOOT - 30 },
+  ruler: { position: 'absolute', left: -0.75, top: 34, width: 1.5, height: FOOT - 34 },
   knob: {
     position: 'absolute',
     left: -10,
@@ -549,16 +447,27 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 3,
   },
-  thread: { position: 'absolute', left: -0.75, top: 26, width: 1.5, borderRadius: 1 },
-  orb: { position: 'absolute', left: -SUN / 2, top: -SUN / 2, width: SUN, height: SUN },
-  word: { position: 'absolute', left: 0, top: -4, width: WORD },
-  wordText: { fontSize: 15, lineHeight: 28, fontWeight: '600', textAlign: 'center' },
-  column: { position: 'absolute', top: FOOT, paddingTop: 8, alignItems: 'center' },
-  pressed: { opacity: 0.6 },
-  name: { lineHeight: 19 },
-  strong: { fontWeight: '600' },
-  time: { lineHeight: 25, fontWeight: '700' },
-  quiet: { fontWeight: '500' },
-  tag: { fontSize: 13, lineHeight: 17, fontWeight: '600' },
-  sunrise: { height: 19 },
+  thread: { position: 'absolute', left: -0.8, top: THREAD, width: 1.6, opacity: 0.75 },
+  here: {
+    position: 'absolute',
+    left: -6,
+    top: -6,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: 2.4,
+  },
+  sun: { position: 'absolute', left: -SUN / 2, top: SKY - SUN / 2, width: SUN, height: SUN },
+  clock: {
+    position: 'absolute',
+    top: 6,
+    width: 70,
+    fontSize: 15,
+    lineHeight: 22,
+    fontWeight: '700',
+  },
+  clockRight: { left: SUN + 5 },
+  clockLeft: { right: SUN + 5, textAlign: 'right' },
+  name: { position: 'absolute', top: FOOT, width: 90, lineHeight: 20, textAlign: 'center' },
+  strong: { fontWeight: '700' },
 });
