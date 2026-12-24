@@ -86,7 +86,7 @@ export function BackupSection() {
   return (
     <View style={styles.wrap}>
       <Text style={[styles.hint, { color: colors.textSecondary }]}>{t('backup.hint')}</Text>
-      <Text style={[styles.last, { color: last ? colors.textPrimary : '#B3412F' }]}>
+      <Text style={[styles.last, { color: last ? colors.textPrimary : colors.danger }]}>
         {last ? t('backup.last', { date: new Date(last).toLocaleDateString() }) : t('backup.never')}
       </Text>
 
@@ -127,7 +127,7 @@ export function BackupSection() {
       )}
 
       {note && (
-        <Text style={[styles.note, { color: note.tone === 'ok' ? colors.accent : '#B3412F' }]}>
+        <Text style={[styles.note, { color: note.tone === 'ok' ? colors.accent : colors.danger }]}>
           {note.text}
         </Text>
       )}

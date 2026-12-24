@@ -85,6 +85,8 @@ export function TabBar({
                 <Text
                   style={[styles.label, styles.sealLabel, { color: colors.highlight }]}
                   numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.7}
                 >
                   {t('halal.title')}
                 </Text>
@@ -111,7 +113,12 @@ export function TabBar({
                   />
                 )}
               </Lift>
-              <Text style={[styles.label, { color }, active && styles.labelActive]}>
+              <Text
+                style={[styles.label, { color }, active && styles.labelActive]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+              >
                 {t(LABEL[item])}
               </Text>
             </Pressable>

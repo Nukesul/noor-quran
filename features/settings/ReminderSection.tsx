@@ -1,8 +1,9 @@
 import Feather from '@expo/vector-icons/Feather';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Tap } from '../../components/motion';
 
+import { Toggle } from '../../components/Toggle';
 import { useReminders } from '../../hooks/useReminders';
 import { useTranslation, type TranslationKey } from '../../locales';
 import {
@@ -39,11 +40,9 @@ export function ReminderSection() {
           <View key={id} style={[styles.item, { borderColor: colors.divider }]}>
             <View style={styles.row}>
               <Text style={[styles.label, { color: colors.textPrimary }]}>{t(LABEL[id])}</Text>
-              <Switch
+              <Toggle
                 value={reminder.enabled}
                 onValueChange={(enabled) => setReminder(id, { enabled })}
-                trackColor={{ false: colors.divider, true: colors.accent }}
-                thumbColor={colors.background}
                 accessibilityLabel={t(LABEL[id])}
               />
             </View>

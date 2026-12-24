@@ -6,6 +6,7 @@ import { Rise, Tap, tick } from '../../components/motion';
 import { askNotificationPermission, useRescheduleReminders } from '../../hooks/useReminders';
 import { useTranslation } from '../../locales';
 import { graphOf, partAt } from '../../services/prayer/dayGraph';
+import { foreignClock } from '../../services/prayer/foreignClock';
 import { updatePrayerState, type PrayerState } from '../../services/prayer/prayerStore';
 import {
   dayMoment,
@@ -415,6 +416,11 @@ export function TodayPrayer({
           onBell={(name) => void bell(name)}
           under={under}
         />
+        {foreignClock(times.dhuhr) && (
+          <Text style={[type.small, styles.message, { color: colors.textSecondary }]}>
+            {t('prayer.foreignClock')}
+          </Text>
+        )}
         {message && !open && (
           <Text style={[type.small, styles.message, { color: colors.textSecondary }]}>
             {message}
@@ -531,5 +537,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   actionText: { fontSize: 15, lineHeight: 20, fontWeight: '600', flexShrink: 1 },
-  message: { marginTop: spacing.sm },
+  // The rows stand 8 from the edge: this puts words in line with the page.
+  message: { marginTop: spacing.sm, marginHorizontal: screenPadding - 8 },
 });

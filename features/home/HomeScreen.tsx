@@ -17,7 +17,7 @@ import { useDayPlan } from '../day/useDayPlan';
 import { HadithSheet } from '../hadith/HadithOfDay';
 import { CityNeeded } from '../prayer/CityNeeded';
 import { TodayPrayer } from '../prayer/TodayPrayer';
-import { UpdateBanner } from './UpdateBanner';
+import { UpdateCard } from '../update/UpdateCard';
 import { WelcomeCard } from './WelcomeCard';
 
 interface HomeScreenProps {
@@ -123,7 +123,7 @@ export function HomeScreen({
         </Tap>
 
         <View style={styles.banner}>
-          <UpdateBanner />
+          <UpdateCard quiet />
         </View>
 
         {place && prayer ? (

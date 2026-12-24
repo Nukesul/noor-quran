@@ -67,3 +67,32 @@ test('one item request adds the item once, after what is due', () => {
     'h:bukhari:80:6405',
   ]);
 });
+
+test('"review everything" is all that is due, of every kind, and nothing new', () => {
+  const progress = {
+    '1:1': { dueDay: 99, stage: 0 },
+    '2:255': { dueDay: 98, stage: 4 },
+    'text:abc': { dueDay: 100, stage: 2 },
+    '1:2': { dueDay: 101, stage: 0 },
+  };
+  const review = (scope: 'all' | 'recent' | 'old') =>
+    buildStudyQueue(progress, { kind: 'review', scope }, 100, ['abc']);
+  assert.deepEqual(review('all'), ['2:255', '1:1', 'text:abc']);
+  // Recent and old split the same list: nothing is lost between them.
+  assert.deepEqual([...review('recent'), ...review('old')].sort(), review('all').sort());
+});
+
+test('"learn new" starts where asked, skips what is learned and brings no reviews', () => {
+  const progress = { '1:1': p(90), '2:256': p(200) };
+  const fresh = (fromAyah: number | undefined, newCount: number) =>
+    buildStudyQueue(
+      progress,
+      { kind: 'new', surah: 2, versesCount: 286, newCount, fromAyah },
+      100,
+      [],
+    );
+  assert.deepEqual(fresh(255, 2), ['2:255', '2:257']);
+  assert.deepEqual(fresh(undefined, 2), ['2:1', '2:2']);
+  // The surah ends: fewer than asked, never an ayah that does not exist.
+  assert.deepEqual(fresh(285, 5), ['2:285', '2:286']);
+});

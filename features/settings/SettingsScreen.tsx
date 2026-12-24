@@ -10,12 +10,11 @@ import { NavRow } from '../../components/NavRow';
 import { usePrayerState } from '../../services/prayer/prayerStore';
 import { ReminderSection } from './ReminderSection';
 import { DayPlanSettings } from '../day/DayPlanSettings';
+import { UpdateSection } from '../update/UpdateSection';
 import { BackupSection } from './BackupSection';
 import { PhoneCheck } from './PhoneCheck';
 import { OfflineSection } from './OfflineSection';
 import { openOnboarding } from '../onboarding/onboardingStore';
-import { APP_VERSION } from '../../constants/appVersion';
-import { ownBuild } from '../../services/update/update';
 import { TRANSLATION_LABEL_KEY } from '../../constants/translationLabels';
 import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
 import { APP_LANGUAGES, LANGUAGE_LABELS, useTranslation, type TranslationKey } from '../../locales';
@@ -35,7 +34,6 @@ import {
 } from '../../theme';
 
 /** Which build of the APK this is, to tell one download from another. */
-const BUILD = ownBuild(process.env.EXPO_PUBLIC_BUILD_NUMBER);
 
 interface SettingsScreenProps {
   onBack: () => void;
@@ -86,20 +84,18 @@ const THEME_PREVIEW: Record<Exclude<ThemeMode, 'system' | 'sky'>, Colors> = {
 
 /** A small page in the theme's colours: background, ink and the accent mark. */
 function ThemeSwatch({ mode }: { mode: ThemeMode }) {
+  const colors = useColors();
   const halves =
     mode === 'system' || mode === 'sky' ? [lightColors, nightColors] : [THEME_PREVIEW[mode]];
   return (
-    <View style={styles.swatch}>
+    <View style={[styles.swatch, { borderColor: colors.textSecondary }]}>
       {halves.map((palette, index) => (
-        <View
-          key={index}
-          style={[
-            styles.swatchHalf,
-            { backgroundColor: palette.background, borderColor: palette.divider },
-          ]}
-        >
-          <Text style={[styles.swatchText, { color: palette.textPrimary }]}>
-            {index === 0 || halves.length === 1 ? 'Аа' : ''}
+        <View key={index} style={[styles.swatchHalf, { backgroundColor: palette.background }]}>
+          <Text
+            style={[styles.swatchText, { color: palette.textPrimary }]}
+            allowFontScaling={false}
+          >
+            {halves.length === 1 ? 'Аа' : 'А'}
           </Text>
           <View style={[styles.swatchDot, { backgroundColor: palette.accent }]} />
         </View>
@@ -349,12 +345,30 @@ export function SettingsScreen({ onBack, onOpenPrayerSetup }: SettingsScreenProp
               https://github.com/cpfair/quran-tajweed
             </Text>
           </View>
+          <View style={styles.itemSpaced}>
+            <Text style={[styles.itemLabel, { color: colors.textPrimary }]}>
+              {t('settings.sourceCities')}
+            </Text>
+            <Text style={[styles.body, { color: colors.textSecondary }]}>
+              GeoNames, CC BY 4.0 — via Open-Meteo
+            </Text>
+            <Text style={[styles.url, { color: colors.accent }]}>https://www.geonames.org</Text>
+          </View>
+          <View style={styles.itemSpaced}>
+            <Text style={[styles.itemLabel, { color: colors.textPrimary }]}>
+              {t('settings.sourceProducts')}
+            </Text>
+            <Text style={[styles.body, { color: colors.textSecondary }]}>
+              Open Food Facts, ODbL
+            </Text>
+            <Text style={[styles.url, { color: colors.accent }]}>
+              https://world.openfoodfacts.org
+            </Text>
+          </View>
         </Section>
 
         <Section title={t('settings.version')}>
-          <Text style={[styles.body, { color: colors.textSecondary }]}>
-            {BUILD ? `${APP_VERSION} · ${BUILD}` : APP_VERSION}
-          </Text>
+          <UpdateSection />
         </Section>
       </ScrollView>
     </SafeAreaView>
@@ -417,13 +431,13 @@ const styles = StyleSheet.create({
     width: 48,
     height: 36,
     borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
   swatchHalf: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
   },
   swatchText: {
     fontSize: 15,

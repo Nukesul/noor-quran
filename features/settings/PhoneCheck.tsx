@@ -135,7 +135,7 @@ function Row({
   const { t } = useTranslation();
   const colors = useColors();
   const tone =
-    result === 'ok' ? colors.accent : result === 'bad' ? '#B3412F' : colors.textSecondary;
+    result === 'ok' ? colors.accent : result === 'bad' ? colors.danger : colors.textSecondary;
   return (
     <View style={[styles.row, { borderColor: colors.divider }]}>
       <View style={styles.rowHead}>

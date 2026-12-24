@@ -39,18 +39,3 @@ export async function locate(): Promise<LocateResult> {
     return { error: 'unavailable' };
   }
 }
-
-/** Searching a city by name works on the phone only (the system geocoder). */
-export const citySearchSupported = Platform.OS !== 'web';
-
-export async function findCity(query: string): Promise<Place | null> {
-  if (!citySearchSupported || !query.trim()) return null;
-  try {
-    const [found] = await Location.geocodeAsync(query.trim());
-    if (!found) return null;
-    const name = await cityName(found.latitude, found.longitude);
-    return { latitude: found.latitude, longitude: found.longitude, name: name || query.trim() };
-  } catch {
-    return null;
-  }
-}

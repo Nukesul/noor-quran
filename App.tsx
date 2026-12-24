@@ -53,6 +53,7 @@ import {
 } from './navigation/screens';
 import { dayNumber, isDue } from './services/hifz/schedule';
 import { verseId } from './services/hifz/queue';
+import { useUpdateChecks } from './services/update/updateStore';
 import { useReminderTaps, type ReminderTarget } from './services/reminders/notifications';
 import type { StudyRequest } from './services/study/queue';
 import { ThemeProvider, useTheme } from './theme';
@@ -208,6 +209,8 @@ function AppContent() {
     const subscription = BackHandler.addEventListener('hardwareBackPress', goBack);
     return () => subscription.remove();
   }, [goBack]);
+
+  useUpdateChecks();
 
   useEffect(() => {
     void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);

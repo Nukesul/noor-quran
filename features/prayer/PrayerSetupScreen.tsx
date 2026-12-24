@@ -1,26 +1,20 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
 import { Tap } from '../../components/motion';
 import { NavRow } from '../../components/NavRow';
+import { Toggle } from '../../components/Toggle';
 import { askNotificationPermission, useRescheduleReminders } from '../../hooks/useReminders';
 import { useTranslation } from '../../locales';
-import { citySearchSupported, findCity, locate } from '../../services/prayer/location';
+import { locate } from '../../services/prayer/location';
 import { updatePrayerState, usePrayerState } from '../../services/prayer/prayerStore';
 import { METHODS, type MethodId } from '../../services/prayer/prayerTimes';
 import { remindersSupported } from '../../services/reminders/notifications';
 import { screenPadding, spacing, type, useColors } from '../../theme';
+import { CityField } from './CityField';
 
 /**
  * Set once and forgotten: the city, how the times are counted, and whether
@@ -34,7 +28,6 @@ export function PrayerSetupScreen({ onBack }: { onBack: () => void }) {
   const reschedule = useRescheduleReminders();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
 
   const relocate = async () => {
     setBusy(true);
@@ -45,18 +38,6 @@ export function PrayerSetupScreen({ onBack }: { onBack: () => void }) {
       updatePrayerState((value) => ({ ...value, place: result.place }));
       reschedule();
     } else setMessage(result.error === 'denied' ? t('prayer.denied') : t('prayer.unavailable'));
-  };
-
-  const search = async () => {
-    setBusy(true);
-    setMessage(null);
-    const place = await findCity(query);
-    setBusy(false);
-    if (place) {
-      updatePrayerState((value) => ({ ...value, place }));
-      setQuery('');
-      reschedule();
-    } else setMessage(t('prayer.notFound'));
   };
 
   const togglePinned = async () => {
@@ -113,29 +94,13 @@ export function PrayerSetupScreen({ onBack }: { onBack: () => void }) {
                 </>
               )}
             </Tap>
-            {citySearchSupported && (
-              <View style={[styles.field, { backgroundColor: colors.surface }]}>
-                <TextInput
-                  value={query}
-                  onChangeText={setQuery}
-                  onSubmitEditing={search}
-                  placeholder={t('prayer.cityPlaceholder')}
-                  placeholderTextColor={colors.textSecondary}
-                  returnKeyType="search"
-                  style={[type.body, styles.flex, styles.input, { color: colors.textPrimary }]}
-                />
-                <Tap
-                  onPress={search}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('prayer.find')}
-                  glow={colors.accentSoft}
-                  radius={18}
-                  hitSlop={8}
-                >
-                  <Feather name="search" size={20} color={colors.accent} />
-                </Tap>
-              </View>
-            )}
+            <CityField
+              onChoose={(place) => {
+                setMessage(null);
+                updatePrayerState((value) => ({ ...value, place }));
+                reschedule();
+              }}
+            />
 
             <Text style={[type.small, styles.strong, styles.gap, { color: colors.textSecondary }]}>
               {t('prayer.asrTitle')}
@@ -214,13 +179,7 @@ export function PrayerSetupScreen({ onBack }: { onBack: () => void }) {
                 icon="smartphone"
                 title={t('prayer.pinned')}
                 onPress={() => void togglePinned()}
-                right={
-                  <Switch
-                    value={!!state.pinned}
-                    onValueChange={() => void togglePinned()}
-                    trackColor={{ true: colors.accent, false: colors.surface }}
-                  />
-                }
+                right={<Toggle value={!!state.pinned} onValueChange={() => void togglePinned()} />}
               />
             )}
           </View>

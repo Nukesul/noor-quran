@@ -36,11 +36,20 @@ export function useOnboardingVisible(): boolean | null {
   return value;
 }
 
+/** Opened by hand from Settings, not on a first run. */
+let again = false;
+
+export function openedAgain(): boolean {
+  return again;
+}
+
 export function openOnboarding() {
+  again = true;
   set(true);
 }
 
 export function finishOnboarding() {
+  again = false;
   set(false);
   void AsyncStorage.setItem(DONE_KEY, new Date().toISOString()).catch(() => undefined);
 }

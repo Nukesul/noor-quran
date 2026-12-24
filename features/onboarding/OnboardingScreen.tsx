@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
-import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Tap } from '../../components/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,11 +14,12 @@ import {
   type TranslationKey,
 } from '../../locales';
 import type { Tab } from '../../navigation/screens';
+import { CityField } from '../prayer/CityField';
 import { locate } from '../../services/prayer/location';
 import { updatePrayerState, usePrayerState } from '../../services/prayer/prayerStore';
 import { remindersSupported } from '../../services/reminders/notifications';
 import { SERIF_FONT, SERIF_SEMI, screenPadding, spacing, useColors } from '../../theme';
-import { finishOnboarding, saveReadingAnswer } from './onboardingStore';
+import { finishOnboarding, openedAgain, saveReadingAnswer } from './onboardingStore';
 
 /** The four tabs, in the bar's order and with its icons: the tour is the map. */
 const SECTIONS: { tab: Tab; title: TranslationKey; text: TranslationKey }[] = [
@@ -48,6 +49,18 @@ export function OnboardingScreen({ onStartCourse }: { onStartCourse: () => void 
   const [beginner, setBeginner] = useState(false);
   const [finding, setFinding] = useState(false);
   const [placeNote, setPlaceNote] = useState('');
+
+  // Android's back goes a step back here, and not through the screens beneath.
+  // On the first step it closes what Settings opened; on a first run, the app.
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (step > 0) setStep(step - 1);
+      else if (openedAgain()) finishOnboarding();
+      else return false;
+      return true;
+    });
+    return () => subscription.remove();
+  }, [step]);
 
   const finish = () => {
     finishOnboarding();
@@ -108,7 +121,11 @@ export function OnboardingScreen({ onStartCourse }: { onStartCourse: () => void 
         </Tap>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         {step === 0 && (
           <>
             <Text style={[styles.title, { color: colors.textPrimary }]}>{t('intro.hello')}</Text>
@@ -242,6 +259,14 @@ export function OnboardingScreen({ onStartCourse }: { onStartCourse: () => void 
                 )}
               </Tap>
             )}
+            {!prayer?.place && (
+              <CityField
+                onChoose={(place) => {
+                  setPlaceNote('');
+                  updatePrayerState((state) => ({ ...state, place }));
+                }}
+              />
+            )}
             {remindersSupported &&
               prayer?.place &&
               (remindersOn ? (
@@ -269,7 +294,7 @@ export function OnboardingScreen({ onStartCourse }: { onStartCourse: () => void 
                 </Tap>
               ))}
             {placeNote !== '' && (
-              <Text style={[styles.lead, { color: '#B3412F' }]}>{placeNote}</Text>
+              <Text style={[styles.lead, { color: colors.danger }]}>{placeNote}</Text>
             )}
             <Text style={[styles.small, { color: colors.textSecondary }]}>
               {t('intro.placeLater')}

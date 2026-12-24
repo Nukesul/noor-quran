@@ -91,7 +91,7 @@ export function OfflineSection() {
         {complete ? t('offline.ready') : t('offline.count', { done: have, total: list.length })}
       </Text>
       {failed > 0 && !running && (
-        <Text style={[styles.hint, { color: '#B3412F' }]}>
+        <Text style={[styles.hint, { color: colors.danger }]}>
           {t('offline.failed', { n: failed })}
         </Text>
       )}
