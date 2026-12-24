@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   cityName: { flexShrink: 1, fontSize: 16, lineHeight: 22, fontWeight: '500' },
-  top: { flexDirection: 'row', alignItems: 'center', columnGap: 6, minHeight: 56 },
+  top: { flexDirection: 'row', alignItems: 'center', columnGap: 6, minHeight: 48 },
   qibla: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -193,12 +193,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: 12,
-    minHeight: 52,
+    minHeight: 48,
     paddingHorizontal: 18,
     borderRadius: 26,
     marginTop: 4,
   },
-  banner: { marginTop: spacing.md },
+  banner: { marginTop: 8 },
   hadith: { marginTop: spacing.sm },
   welcome: { marginTop: spacing.xl },
 });

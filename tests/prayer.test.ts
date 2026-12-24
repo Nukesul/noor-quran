@@ -10,6 +10,10 @@ import {
   type Place,
 } from '../services/prayer/prayerTimes.ts';
 
+// The phone is where the prayers are: "today" is read from its clock, and the
+// machine running the tests may be elsewhere (GitHub's are on UTC).
+process.env.TZ = 'Asia/Tokyo';
+
 const MAEBASHI: Place = { latitude: 36.3895, longitude: 139.0634, name: 'Маэбаси' };
 const tokyo = (date: Date) =>
   date.toLocaleTimeString('ru-RU', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' });
@@ -117,8 +121,6 @@ test('the sun walks from sunrise (0) to sunset (1); at night the moon does', () 
 });
 
 test('the big name and the next prayer agree at every minute of a day', () => {
-  // The phone is where the prayers are.
-  process.env.TZ = 'Asia/Tokyo';
   const start = new Date(2026, 11, 21);
   const times = dayTimes(MAEBASHI, start, DEFAULT_PRAYER_SETTINGS);
   for (let minute = 0; minute < 1440; minute += 1) {

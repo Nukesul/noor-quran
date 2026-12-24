@@ -48,8 +48,8 @@ interface Said {
 }
 
 /**
- * Prayer on Today, all of it: the day's graph; the prayer of now and the next
- * one, large; and the list of the times. The graph and the list are one: a
+ * Prayer on Today, all of it on one screen: the prayer of now and the next one,
+ * large; the day's graph; and the list of the times. The graph and the list are one: a
  * tap on a prayer in either lights it in both and opens its row — how long
  * until it, when it ends, an alarm, how to pray, and what there is to do after
  * it. A finger along the graph reads any moment in the large words.
@@ -302,6 +302,66 @@ export function TodayPrayer({
 
   return (
     <View style={[styles.wide, { width }]}>
+      <View style={styles.hero}>
+        <View style={styles.words}>
+          <View style={styles.flex}>
+            <Text
+              style={[styles.label, tabular, { color: colors.highlight }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+            >
+              {words.label}
+              <Text style={{ color: colors.textPrimary }}>{` · ${words.line}`}</Text>
+            </Text>
+            <Text
+              style={[
+                styles.name,
+                tabular,
+                {
+                  fontSize: Math.min(40, width * 0.1),
+                  color: colors.textPrimary,
+                },
+              ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
+              maxFontSizeMultiplier={1.1}
+            >
+              {words.title}
+            </Text>
+          </View>
+          {words.right && (
+            <View style={styles.right}>
+              <Text style={[type.small, { color: colors.textSecondary }]}>{words.right.label}</Text>
+              <Text
+                style={[styles.line, tabular, { color: colors.textPrimary }]}
+                maxFontSizeMultiplier={1.1}
+              >
+                {words.right.name && <Text style={styles.nextName}>{`${words.right.name}  `}</Text>}
+                {words.right.time}
+              </Text>
+            </View>
+          )}
+        </View>
+
+        {active && probe === null && (
+          <RedLine
+            text={`${t(`sky.forbidden.${active.kind}`)} · ${clock(active.start)}–${clock(active.end)}`}
+            onPress={() => setWhy(true)}
+          />
+        )}
+      </View>
+
+      <DayGraph
+        graph={graph}
+        forbidden={forbidden}
+        now={live ? now : null}
+        lit={lit}
+        onPick={choose}
+        onProbe={setProbe}
+      />
+
       <View style={styles.day}>
         {arrow(-1)}
         <Text
@@ -335,67 +395,6 @@ export function TodayPrayer({
             {t('prayer.legend')}
           </Text>
         </Tap>
-      </View>
-
-      <DayGraph
-        graph={graph}
-        forbidden={forbidden}
-        now={live ? now : null}
-        current={current}
-        lit={lit}
-        onPick={choose}
-        onProbe={setProbe}
-      />
-
-      <View style={styles.hero}>
-        <View style={styles.words}>
-          <View style={styles.flex}>
-            <Text style={[styles.label, { color: colors.highlight }]} numberOfLines={1}>
-              {words.label}
-            </Text>
-            <Text
-              style={[
-                styles.name,
-                tabular,
-                {
-                  fontSize: Math.min(48, width * (words.title.length > 7 ? 0.102 : 0.117)),
-                  color: colors.textPrimary,
-                },
-              ]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.6}
-              maxFontSizeMultiplier={1.1}
-            >
-              {words.title}
-            </Text>
-            <Text style={[styles.line, tabular, { color: colors.textPrimary }]}>{words.line}</Text>
-          </View>
-          {words.right && (
-            <View style={styles.right}>
-              <Text style={[type.small, { color: colors.textSecondary }]}>{words.right.label}</Text>
-              {words.right.name && (
-                <Text
-                  style={[styles.nextName, { color: colors.textPrimary }]}
-                  numberOfLines={1}
-                  maxFontSizeMultiplier={1.1}
-                >
-                  {words.right.name}
-                </Text>
-              )}
-              <Text style={[styles.line, styles.bold, tabular, { color: colors.textPrimary }]}>
-                {words.right.time}
-              </Text>
-            </View>
-          )}
-        </View>
-
-        {active && probe === null && (
-          <RedLine
-            text={`${t(`sky.forbidden.${active.kind}`)} · ${clock(active.start)}–${clock(active.end)}`}
-            onPress={() => setWhy(true)}
-          />
-        )}
       </View>
 
       <View style={styles.rows}>
@@ -479,8 +478,8 @@ function Action({
 
 const styles = StyleSheet.create({
   wide: { marginHorizontal: -screenPadding, alignSelf: 'center' },
-  day: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, marginBottom: 2 },
-  step: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  day: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
+  step: { width: 44, height: 38, alignItems: 'center', justifyContent: 'center' },
   off: { opacity: 0.3 },
   date: { lineHeight: 22, flexShrink: 1 },
   strong: { fontWeight: '600' },
@@ -488,22 +487,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: 7,
-    minHeight: 44,
+    minHeight: 38,
     marginLeft: 'auto',
     paddingHorizontal: screenPadding - 8,
   },
   legendText: { fontSize: 14, lineHeight: 20 },
   dash: { width: 16, height: 5, borderRadius: 3 },
-  hero: { paddingHorizontal: screenPadding, marginTop: 12 },
-  rows: { marginHorizontal: 8, marginTop: 12 },
+  hero: { paddingHorizontal: screenPadding, marginBottom: 6 },
+  rows: { marginHorizontal: 8 },
   flex: { flex: 1 },
   words: { flexDirection: 'row', alignItems: 'flex-end', columnGap: 10 },
-  label: { fontSize: 15, lineHeight: 22, fontWeight: '600' },
-  name: { fontFamily: SERIF_FONT, lineHeight: 56 },
-  line: { fontSize: 18, lineHeight: 26, fontWeight: '600' },
-  bold: { fontWeight: '700' },
-  right: { alignItems: 'flex-end' },
-  nextName: { fontFamily: SERIF_FONT, fontSize: 24, lineHeight: 34 },
+  label: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
+  name: { fontFamily: SERIF_FONT, lineHeight: 46 },
+  line: { fontSize: 20, lineHeight: 32, fontWeight: '700' },
+  right: { alignItems: 'flex-end', paddingBottom: 5 },
+  nextName: { fontWeight: '400' },
   red: {
     flexDirection: 'row',
     alignItems: 'center',

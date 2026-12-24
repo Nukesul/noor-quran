@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { ArabicText } from '../../../components/ArabicText';
 import {
   ARABIC_FONT,
   bookArabicSize,
@@ -92,7 +93,7 @@ function BookChunkComponent({
 
   return (
     <View style={styles.chunk}>
-      <Text style={[styles.arabicFlow, arabic, { color: colors.textPrimary }]}>
+      <ArabicText style={[styles.arabicFlow, arabic, { color: colors.textPrimary }]}>
         {verses.map((verse) => {
           const isSelected = verse.id === selectedVerseId;
 
@@ -118,7 +119,7 @@ function BookChunkComponent({
             </Text>
           );
         })}
-      </Text>
+      </ArabicText>
 
       {/*
         A short rule, not a full-width one. Printed books mark off the small

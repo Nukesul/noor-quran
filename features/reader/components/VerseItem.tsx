@@ -2,6 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { memo, useCallback } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { ArabicText } from '../../../components/ArabicText';
 import { Tap } from '../../../components/motion';
 
 import { useTranslation } from '../../../locales';
@@ -134,7 +135,9 @@ function VerseItemComponent({
             </View>
           </View>
 
-          <Text style={[styles.arabic, arabic, { color: colors.textPrimary }]}>{verse.arabic}</Text>
+          <ArabicText style={[styles.arabic, arabic, { color: colors.textPrimary }]}>
+            {verse.arabic}
+          </ArabicText>
 
           <AnnotatedText
             style={[

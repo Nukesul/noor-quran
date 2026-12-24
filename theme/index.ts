@@ -29,6 +29,7 @@ export type { Spacing } from './spacing';
 
 export {
   ARABIC_FONT,
+  arabicRoom,
   SERIF_FONT,
   SERIF_SEMI,
   centeredArabic,

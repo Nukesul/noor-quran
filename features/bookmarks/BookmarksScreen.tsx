@@ -1,6 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 
+import { ArabicText } from '../../components/ArabicText';
 import { Tap } from '../../components/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -69,9 +70,9 @@ export function BookmarksScreen({ onOpen, onBack }: BookmarksScreenProps) {
                     {t('home.positionMeta', { surah: item.surahNumber, ayah: item.ayahNumber })}
                   </Text>
                 </View>
-                <Text style={[styles.arabic, { color: colors.textPrimary }]}>
+                <ArabicText inline style={[styles.arabic, { color: colors.textPrimary }]}>
                   {surah.arabicName}
-                </Text>
+                </ArabicText>
               </Tap>
               <Tap
                 onPress={() => remove(item.surahNumber, item.ayahNumber)}

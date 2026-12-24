@@ -4,6 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Share, StyleSheet, Text, View } from 'react-native';
 
+import { ArabicText } from '../../components/ArabicText';
 import { Tap } from '../../components/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -150,9 +151,9 @@ function CollectionsView({
                   {t('hadith.collectionMeta', { books: item.books.length })}
                 </Text>
               </View>
-              <Text style={[styles.collectionArabic, { color: colors.textPrimary }]}>
+              <ArabicText inline style={[styles.collectionArabic, { color: colors.textPrimary }]}>
                 {item.nameAr}
-              </Text>
+              </ArabicText>
             </Tap>
           );
         }}
@@ -191,9 +192,9 @@ function CollectionView({
             <Text style={[styles.heading, { color: colors.textPrimary }]}>
               {nameOf(collection)}
             </Text>
-            <Text style={[styles.collectionArabic, { color: colors.textPrimary }]}>
+            <ArabicText inline style={[styles.collectionArabic, { color: colors.textPrimary }]}>
               {collection.nameAr}
-            </Text>
+            </ArabicText>
           </View>
         }
         ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -444,13 +445,13 @@ const HadithCard = memo(function HadithCard({
       {showArabic && (
         <>
           {!!arabicChain && (
-            <Text selectable style={[styles.arabicChain, { color: colors.textSecondary }]}>
+            <ArabicText selectable style={[styles.arabicChain, { color: colors.textSecondary }]}>
               {arabicChain}
-            </Text>
+            </ArabicText>
           )}
-          <Text selectable style={[styles.arabic, { color: colors.textPrimary }]}>
+          <ArabicText selectable style={[styles.arabic, { color: colors.textPrimary }]}>
             {arabicMatn || hadith.arabic}
-          </Text>
+          </ArabicText>
         </>
       )}
 

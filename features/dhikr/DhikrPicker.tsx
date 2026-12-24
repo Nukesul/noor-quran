@@ -1,5 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { ArabicText } from '../../components/ArabicText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SURAH_INDEX } from '../../constants/surahIndex';
@@ -101,7 +103,11 @@ function Row({
         </Text>
         {!!meta && <Text style={[styles.meta, { color: colors.textSecondary }]}>{meta}</Text>}
       </View>
-      {!!arabic && <Text style={[styles.arabic, { color: colors.textPrimary }]}>{arabic}</Text>}
+      {!!arabic && (
+        <ArabicText inline style={[styles.arabic, { color: colors.textPrimary }]}>
+          {arabic}
+        </ArabicText>
+      )}
       {active && <Feather name="check" size={18} color={colors.accent} />}
     </Pressable>
   );

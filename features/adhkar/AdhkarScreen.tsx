@@ -3,6 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { ArabicText } from '../../components/ArabicText';
 import { Tap } from '../../components/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -433,7 +434,7 @@ function DhikrCard({
   if (dhikr.words && language !== 'en') {
     // Just the words to say, cut from the hadith itself; the whole hadith is under "Источник".
     body = ordered(
-      <Text style={arabicStyle}>{dhikr.words.arabic}</Text>,
+      <ArabicText style={arabicStyle}>{dhikr.words.arabic}</ArabicText>,
       dhikr.words.translitRu,
       <>
         <Text style={meaningStyle}>{dhikr.words.meaningRu}</Text>
@@ -464,14 +465,16 @@ function DhikrCard({
           .join(' ')
       : null;
     body = ordered(
-      <Text style={[meaningFirst ? styles.ayahAfter : styles.ayah, { color: colors.textPrimary }]}>
+      <ArabicText
+        style={[meaningFirst ? styles.ayahAfter : styles.ayah, { color: colors.textPrimary }]}
+      >
         {ayahs.map((ayah) => (
           <Text key={ayah.number}>
             {ayah.arabic}
             <Text style={{ color: colors.accent }}> ﴿{ayah.number}﴾ </Text>
           </Text>
         ))}
-      </Text>,
+      </ArabicText>,
       translit,
       <AnnotatedText style={meaningStyle}>
         {ayahs
@@ -513,7 +516,9 @@ function DhikrCard({
           </Tap>
         )}
         {showArabic && (
-          <Text style={[styles.hadithArabic, { color: colors.textPrimary }]}>{matn}</Text>
+          <ArabicText style={[styles.hadithArabic, { color: colors.textPrimary }]}>
+            {matn}
+          </ArabicText>
         )}
       </>
     );
@@ -649,7 +654,15 @@ function Listen({ surah, from, to }: { surah: number; from: number; to: number }
   const playing = audio.playing !== null;
   return (
     <Tap
-      onPress={playing ? audio.stop : audio.playAll}
+      onPress={
+        playing
+          ? audio.stop
+          : () =>
+              audio.play(
+                ayahs.map((_, ayah) => ({ ayah })),
+                1,
+              )
+      }
       haptic="select"
       accessibilityRole="button"
       style={[styles.listen, { backgroundColor: playing ? colors.accent : colors.accentSoft }]}

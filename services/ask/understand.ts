@@ -3,8 +3,7 @@
  * network and no AI. It only decides where to look; every answer is then taken
  * from the app's own books, its prayer times, or an honest "not found".
  *
- * Pure and import-free (the topics and the surahs are given in), so tests can
- * load it directly.
+ * Pure and import-free: the topics, the subjects and the surahs are given in, so tests can load it directly.
  */
 import type { PrayerName } from '../prayer/prayerTimes';
 
@@ -17,6 +16,8 @@ export type Intent =
   /** "May I…?": a scholar's to answer. The words still find ayahs on the subject. */
   | { kind: 'ruling'; words: string; topicId?: string }
   | { kind: 'verse'; surah: number; ayah?: number }
+  /** Something from life, asked in one's own words: see subjects.ts. */
+  | { kind: 'subject'; id: string; hadithFirst: boolean }
   | { kind: 'topic'; topicId: string; hadithFirst: boolean }
   /** `topicId`: what to fall back on when no ayah has all the words. */
   | { kind: 'words'; words: string; topicId?: string; hadithFirst: boolean }
@@ -58,7 +59,9 @@ const EMPTY = new Set(
     'жөнүндө тууралуу боюнча деген дейт деп жана менен үчүн бар барбы жок эмне эмнени кайсы кандай ' +
     'кантип бул ошол мага мен табчы тап көрсөт айт куран куранда курандан китеп ' +
     'о об обо про и в во на с со к по для что как какой какие где найди найти покажи скажи есть ли ' +
-    'коран коране корана можно мне это этот эта ' +
+    'коран коране корана можно мне это этот эта я ты он она мы вы они у от из за не ни но а так ' +
+    'то же бы ли если когда почему зачем делать сделать быть стать перестать нужно надо хочу ' +
+    'помоги чувствую очень меня мной себя свой своей говорит говорится сказано написано ислам исламе ' +
     'about the a an of on in is are was what which who show find me tell quran and or to for'
   ).split(' '),
 );
@@ -87,6 +90,8 @@ export interface Books {
   /** A surah's number by any of its names. */
   surahByName: (name: string) => number | null;
   versesIn: (surah: number) => number;
+  /** The id of the subject from life these words are about: see subjects.ts. */
+  subjectOf: (words: readonly string[]) => string | undefined;
 }
 
 /** The topic a question names, by its own words in any of the three languages. */
@@ -103,7 +108,10 @@ function topicOf(words: string[], topics: Books['topics']): string | undefined {
   return undefined;
 }
 
-export function understand(question: string, { topics, surahByName, versesIn }: Books): Intent {
+export function understand(
+  question: string,
+  { topics, surahByName, versesIn, subjectOf }: Books,
+): Intent {
   const all = tokens(question);
   if (all.length === 0) return { kind: 'nothing' };
   const has = (test: RegExp) => all.some((word) => test.test(word));
@@ -151,6 +159,8 @@ export function understand(question: string, { topics, surahByName, versesIn }: 
     return { kind: 'ruling', words: subject.join(' '), ...(topicId && { topicId }) };
   }
   const hadithFirst = has(HADITH);
+  const own = subjectOf(subject);
+  if (own) return { kind: 'subject', id: own, hadithFirst };
   // A topic by its name; a longer phrase of one's own is searched as it stands.
   if (topicId && subject.length <= 2) return { kind: 'topic', topicId, hadithFirst };
 

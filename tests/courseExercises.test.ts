@@ -8,6 +8,7 @@ import {
   baseLetters,
   buildLesson as build,
   createRun,
+  worthRepeating,
   finishLesson,
   isScored,
   nextLesson as next,
@@ -116,4 +117,15 @@ test('a warm-up never offers letters still ahead in the course', () => {
         assert.ok(LETTERS.findIndex((l) => l.char === option) < 4, option);
     }
   }
+});
+
+test('a lesson full of mistakes is worth taking again, one slip is not', () => {
+  const run = (wrong: number, right: number) => ({
+    ...createRun([]),
+    wrong: Array<string>(wrong).fill('letter:a'),
+    right: Array<string>(right).fill('letter:b'),
+  });
+  assert.equal(worthRepeating(run(16, 5)), true);
+  assert.equal(worthRepeating(run(1, 14)), false);
+  assert.equal(worthRepeating(run(0, 0)), false);
 });

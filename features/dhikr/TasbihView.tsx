@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 
+import { ArabicText } from '../../components/ArabicText';
 import { HADITH_COLLECTIONS } from '../../constants/hadithCollections';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useTranslation } from '../../locales';
@@ -305,13 +306,13 @@ function EntryHeader({ entry }: { entry: DhikrEntry }) {
     const long = dhikr.arabic.length > 40;
     return (
       <View style={styles.headText}>
-        <Text
+        <ArabicText
           style={[styles.arabic, long && styles.arabicLong, { color: colors.textPrimary }]}
           adjustsFontSizeToFit
           numberOfLines={long ? 3 : 1}
         >
           {dhikr.arabic}
-        </Text>
+        </ArabicText>
         <Text style={[styles.translit, { color: colors.accent }]}>{dhikr.translitRu}</Text>
         <Text style={[styles.meaning, { color: colors.textSecondary }]}>{dhikr.meaningRu}</Text>
       </View>
@@ -343,14 +344,14 @@ function ProphetHeader({ entry }: { entry: Extract<DhikrEntry, { kind: 'prophet'
           contentContainerStyle={styles.ayahContent}
           nestedScrollEnabled
         >
-          <Text style={[styles.ayah, { color: colors.textPrimary }]}>
+          <ArabicText style={[styles.ayah, { color: colors.textPrimary }]}>
             {state.content.ayahs.map((ayah) => (
               <Text key={ayah.number}>
                 {ayah.arabic}
                 <Text style={{ color: colors.accent }}> ﴿{ayah.number}﴾ </Text>
               </Text>
             ))}
-          </Text>
+          </ArabicText>
           <Text style={[styles.meaning, { color: colors.textSecondary }]}>
             {state.content.ayahs.map((ayah) => ayah.translation).join(' ')}
           </Text>

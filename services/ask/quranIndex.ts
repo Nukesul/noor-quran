@@ -6,7 +6,9 @@
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { bundledSurahText } from '../../data/quran';
 import { SEARCH_TOPICS } from '../../constants/searchTopics';
-import { matches, normalize, stemTerm, type Term } from '../search/normalize';
+import { matches, normalize, stemTerm, toTerm, type Term } from '../search/normalize';
+import { mend, wordsOf } from '../search/typos';
+import { looser, nearest } from './nearest';
 import { TOPIC_WORDS_KY } from './understand';
 
 interface Entry {
@@ -18,6 +20,7 @@ interface Entry {
 }
 
 let index: Entry[] | null = null;
+let words: Map<string, number> | null = null;
 let building: Promise<Entry[]> | null = null;
 
 /**
@@ -60,6 +63,13 @@ function split(text: string): string {
     return '';
   });
   return `${normalize(outside)}|${normalize(inside.join(' '))}`;
+}
+
+/** The question with slips of the finger mended. `prepareQuran` must have finished. */
+export function mendQuestion(question: string): string {
+  if (!index) return question;
+  words ??= wordsOf(index.flatMap((entry) => [entry.ky, entry.ru]));
+  return mend(question, words, (word) => toTerm(word)?.value ?? word);
 }
 
 /**
@@ -106,6 +116,19 @@ export function findAyahs(terms: { ky: Term[]; ru: Term[]; ar?: Term[] }, all: b
   // The sort is stable: equal ones keep the order of the Quran.
   scored.sort((a, b) => b.score - a.score);
   return scored.map((item) => item.found);
+}
+
+/** The ayahs nearest to a question none of them answers whole. `prepareQuran` must have finished. */
+export function findNearest(terms: Term[]): Found[] {
+  const entries = index ?? [];
+  if (terms.length < 2) return [];
+  const loose = terms.map((term) => ({ ...term, value: looser(term.value) }));
+  const rows = entries.map((entry) => ({
+    surah: entry.surah,
+    has: loose.map((term) => [entry.ky, entry.ru, entry.ar].some((text) => matches(text, term))),
+    length: entry.ru.length,
+  }));
+  return nearest(rows).map((at) => ({ surah: entries[at].surah, ayah: entries[at].ayah }));
 }
 
 /**

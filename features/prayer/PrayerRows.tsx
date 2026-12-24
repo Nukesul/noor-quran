@@ -1,16 +1,16 @@
 import Feather from '@expo/vector-icons/Feather';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { Tap } from '../../components/motion';
 import { useTranslation } from '../../locales';
-import { DAY_TIMES, type DayTime, type PrayerName } from '../../services/prayer/prayerTimes';
+import { PRAYERS, type DayTime, type PrayerName } from '../../services/prayer/prayerTimes';
 import { prayerColors, tabular, type, useTheme } from '../../theme';
 import { clock } from './format';
 
 /**
- * The day's six times, one under another, in the colours of the graph above.
+ * The day's five times, one under another, the sunrise beside Fajr it ends, in the colours of the graph above.
  * One row is lifted off the page: the chosen prayer, by itself the one of now.
  * What has passed is quieter; the ring beside the prayer of now fills as its
  * time goes. A bell on each row; a tap opens what else belongs to the prayer.
@@ -46,24 +46,12 @@ export function PrayerRows({
   const { t } = useTranslation();
   const { colors, isDark } = useTheme();
   const tint = prayerColors(isDark);
+  // All the times are seen at once, on a small phone too.
+  const minHeight = useWindowDimensions().height < 800 ? 42 : 50;
   return (
     <View>
-      {DAY_TIMES.map((name) => {
+      {PRAYERS.map((name) => {
         const at = clock(times[name]);
-        if (name === 'sunrise') {
-          return (
-            <View key={name} style={[styles.row, styles.sunrise, !!bells && styles.beside]}>
-              <View style={styles.mark}>
-                <View style={[styles.small, { backgroundColor: tint.sunrise }]} />
-              </View>
-              <Text style={[type.small, styles.flex, { color: colors.textSecondary }]}>
-                {t('prayer.sunrise')}
-              </Text>
-              <Text style={[type.small, tabular, { color: colors.textSecondary }]}>{at}</Text>
-              {bells && <View style={styles.noBell} />}
-            </View>
-          );
-        }
         const isNow = name === current;
         const passed = !!now && !isNow && times[name].getTime() <= now.getTime();
         const ink = passed ? colors.textSecondary : colors.textPrimary;
@@ -88,7 +76,7 @@ export function PrayerRows({
                 accessibilityLabel={`${t(`prayer.${name}`)}, ${at}${tag ? `, ${tag}` : ''}`}
                 sink={0.99}
                 radius={20}
-                style={[styles.row, styles.flex, isNow && styles.now, !!bells && styles.beside]}
+                style={[styles.row, styles.flex, { minHeight }, !!bells && styles.beside]}
               >
                 <View style={styles.mark}>
                   {isNow ? (
@@ -108,7 +96,7 @@ export function PrayerRows({
                     style={[
                       styles.name,
                       !passed && styles.medium,
-                      isNow && styles.nameNow,
+                      isNow && styles.nowText,
                       { color: ink },
                     ]}
                   >
@@ -119,12 +107,17 @@ export function PrayerRows({
                       {tag}
                     </Text>
                   )}
+                  {name === 'fajr' && (
+                    <Text style={[type.small, tabular, { color: colors.textSecondary }]}>
+                      {`${t('prayer.sunrise').toLowerCase()} ${clock(times.sunrise)}`}
+                    </Text>
+                  )}
                 </View>
                 <Text
                   style={[
                     styles.time,
                     !passed && styles.strong,
-                    isNow && styles.timeNow,
+                    isNow && styles.nowText,
                     tabular,
                     { color: ink },
                   ]}
@@ -195,24 +188,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: 14,
-    minHeight: 50,
     paddingHorizontal: 14,
   },
   beside: { paddingRight: 0 },
-  sunrise: { minHeight: 34 },
-  now: { minHeight: 58 },
   mark: { width: 14, alignItems: 'center' },
   dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 3 },
-  small: { width: 6, height: 6, borderRadius: 3 },
   flex: { flex: 1 },
   words: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 10 },
   name: { fontSize: 18, lineHeight: 26 },
   medium: { fontWeight: '500' },
-  nameNow: { fontSize: 20, lineHeight: 28, fontWeight: '700' },
-  time: { fontSize: 19, lineHeight: 26 },
+  nowText: { fontWeight: '700' },
+  time: { fontSize: 18, lineHeight: 26 },
   strong: { fontWeight: '600' },
-  timeNow: { fontSize: 21, lineHeight: 28, fontWeight: '700' },
-  bell: { width: 48, height: 48, marginRight: 6, alignItems: 'center', justifyContent: 'center' },
-  // The gap of the row stands where the bell's own padding would.
-  noBell: { width: 40 },
+  bell: { width: 48, height: 42, marginRight: 6, alignItems: 'center', justifyContent: 'center' },
 });

@@ -86,6 +86,43 @@ const LETTER_MIDDLE: Record<string, number> = {
   ء: 0.15,
 };
 
+/**
+ * How far the marks of Amiri Quran really reach, in em — measured on every word
+ * of the bundled Quran text (20 028 of them), not taken from the font's header:
+ * under the baseline 0.95 (the small meem of عَظِيمٌۭ), over it 1.82 (ۗ). All but
+ * one word in a hundred stay within 0.74 underneath.
+ */
+const MARKS_BELOW = 0.95;
+const MARKS_BELOW_USUAL = 0.74;
+const MARKS_ABOVE = 1.82;
+/** Past the first and last letter of a line, at most (أَلِيمٌۢ): the box ends there too. */
+const MARKS_BESIDE = 0.24;
+
+/**
+ * The room a text needs beyond its own lines so that no mark is cut.
+ *
+ * A line of `lineHeight` takes half the difference from the font's natural line
+ * off the top and half off the bottom; Android draws nothing outside the first
+ * line's top and the last line's bottom, nor past its sides. `rare` is the part of `bottom` only the
+ * deepest marks use: it may overlap the gap before whatever comes next.
+ */
+export function arabicRoom(
+  fontSize: number,
+  lineHeight: number,
+): { top: number; bottom: number; side: number; rare: number } {
+  const trimmed = (AMIRI_LINE * fontSize - lineHeight) / 2;
+  const below = (AMIRI_LINE - AMIRI_ASCENT) * fontSize - trimmed;
+  const above = AMIRI_ASCENT * fontSize - trimmed;
+  const bottom = Math.max(0, Math.ceil(MARKS_BELOW * fontSize - below));
+  const usual = Math.max(0, Math.ceil(MARKS_BELOW_USUAL * fontSize - below));
+  return {
+    top: Math.max(0, Math.ceil(MARKS_ABOVE * fontSize - above)),
+    bottom,
+    side: Math.ceil(MARKS_BESIDE * fontSize),
+    rare: bottom - usual,
+  };
+}
+
 export function centeredArabic(
   fontSize: number,
   kind: 'letter' | 'word' = 'letter',

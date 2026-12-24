@@ -43,13 +43,19 @@ const MARK_CHARS: Record<MarkId, string> = {
 /** Every way alif is written in the text, read as alif. */
 const ALIF_FORMS = new Set(['ا', 'أ', 'إ', 'آ', 'ٱ']);
 
+/** Asked for thousands of times in a lesson, which took a phone seconds: worked out once. */
+const spelled = new Map<string, readonly string[]>();
+
 /** The letters of a word, without marks; alif forms become ا. */
-export function baseLetters(word: string): string[] {
+export function baseLetters(word: string): readonly string[] {
+  const known = spelled.get(word);
+  if (known) return known;
   const letters: string[] = [];
   for (const char of word) {
     if (/\p{M}/u.test(char) || !/\p{L}/u.test(char)) continue;
     letters.push(ALIF_FORMS.has(char) ? 'ا' : char);
   }
+  spelled.set(word, letters);
   return letters;
 }
 
@@ -65,22 +71,32 @@ function distinct(refs: WordRef[]): WordRef[] {
   return refs.filter((ref) => (seen.has(ref.word) ? false : (seen.add(ref.word), true)));
 }
 
+/** The different words of the course, gathered once. */
+const gathered = new WeakMap<CourseData, readonly WordRef[]>();
+
+function allWords(data: CourseData): readonly WordRef[] {
+  let words = gathered.get(data);
+  if (!words) {
+    words = distinct(eachWord(data));
+    gathered.set(data, words);
+  }
+  return words;
+}
+
 export function wordsWithLetter(
   data: CourseData,
   letter: string,
   options: { first?: boolean } = {},
 ): WordRef[] {
-  return distinct(
-    eachWord(data).filter((ref) => {
-      const letters = baseLetters(ref.word);
-      return options.first ? letters[0] === letter : letters.includes(letter);
-    }),
-  );
+  return allWords(data).filter((ref) => {
+    const letters = baseLetters(ref.word);
+    return options.first ? letters[0] === letter : letters.includes(letter);
+  });
 }
 
 export function wordsWithMark(data: CourseData, mark: MarkId): WordRef[] {
   const char = MARK_CHARS[mark];
-  return distinct(eachWord(data).filter((ref) => ref.word.includes(char)));
+  return allWords(data).filter((ref) => ref.word.includes(char));
 }
 
 /** Start and end (in the ayah text) of each word. */
@@ -197,10 +213,6 @@ function withAnswer<T>(
 ): { options: T[]; answer: number } {
   const options = shuffle([right, ...others], random);
   return { options, answer: options.indexOf(right) };
-}
-
-function allWords(data: CourseData): WordRef[] {
-  return distinct(eachWord(data));
 }
 
 /** Words that do not have the target, to stand next to one that does. */
@@ -504,6 +516,12 @@ export function answerExercise(run: Run, correct: boolean): Run {
     wrong: [...run.wrong, exercise.key],
     queue: seenTwice ? run.queue : [...run.queue, exercise],
   };
+}
+
+/** Too many slips to build on: a third of the answers or more. */
+export function worthRepeating(run: Run): boolean {
+  const answers = run.wrong.length + run.right.length;
+  return answers > 0 && run.wrong.length / answers >= 1 / 3;
 }
 
 export function runFinished(run: Run): boolean {

@@ -1,6 +1,7 @@
 import { memo } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { ArabicText } from '../../../components/ArabicText';
 import { useTranslation } from '../../../locales';
 import { screenPadding, spacing, typography, useColors } from '../../../theme';
 
@@ -24,7 +25,8 @@ function BismillahComponent() {
 
   return (
     <View style={styles.container}>
-      <Text
+      <ArabicText
+        inline
         style={[
           styles.text,
           { color: colors.textPrimary, fontSize, lineHeight: Math.round(fontSize * 1.95) },
@@ -34,7 +36,7 @@ function BismillahComponent() {
         accessibilityLabel={t('reader.bismillahA11y')}
       >
         ﷽
-      </Text>
+      </ArabicText>
     </View>
   );
 }

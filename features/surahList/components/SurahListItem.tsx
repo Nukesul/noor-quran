@@ -1,6 +1,7 @@
 import { memo, useCallback } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { ArabicText } from '../../../components/ArabicText';
 import { Tap } from '../../../components/motion';
 
 import { useTranslation } from '../../../locales';
@@ -53,9 +54,13 @@ function SurahListItemComponent({ surah, onSelect }: SurahListItemProps) {
         </Text>
       </View>
 
-      <Text style={[styles.arabicName, { color: colors.textPrimary }]} numberOfLines={1}>
+      <ArabicText
+        inline
+        style={[styles.arabicName, { color: colors.textPrimary }]}
+        numberOfLines={1}
+      >
         {surah.arabicName}
-      </Text>
+      </ArabicText>
     </Tap>
   );
 }

@@ -21,10 +21,10 @@ export const PLACE: Record<DayTime, number> = {
 };
 const ORDER: readonly DayTime[] = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
-export const TOP = 62;
-export const HORIZON = 160;
+export const TOP = 20;
+export const HORIZON = 86;
 /** How deep the night runs under the horizon. */
-const DEPTH = 28;
+const DEPTH = 16;
 
 export interface Graph {
   width: number;

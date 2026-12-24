@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+
+import { ArabicText } from '../../components/ArabicText';
 import Svg, { G, Path } from 'react-native-svg';
 
 import { useTranslation } from '../../locales';
@@ -97,7 +99,9 @@ export function SurahRing({
           })}
         </Svg>
         <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
-          <Text style={[styles.arabic, { color: colors.textPrimary }]}>{arabicName}</Text>
+          <ArabicText inline style={[styles.arabic, { color: colors.textPrimary }]}>
+            {arabicName}
+          </ArabicText>
           <Text style={[styles.count, { color: colors.textPrimary }]}>
             {counts.learned} / {total}
           </Text>

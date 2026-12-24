@@ -21,6 +21,7 @@ import Reanimated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { ArabicText } from '../../components/ArabicText';
 import { Tap, tick, useReduceMotion } from '../../components/motion';
 import { AnnotatedText } from '../../components/AnnotatedText';
 import { HADITH_COLLECTIONS, type HadithCollection } from '../../constants/hadithCollections';
@@ -513,7 +514,9 @@ function AyahCard({
           </Text>
           <Feather name="chevron-right" size={20} color={colors.highlight} />
         </View>
-        <Text style={[styles.arabic, { color: colors.textPrimary }]}>{verse.arabic}</Text>
+        <ArabicText style={[styles.arabic, { color: colors.textPrimary }]}>
+          {verse.arabic}
+        </ArabicText>
         {verse.translation !== '' && (
           <AnnotatedText style={[styles.translation, { color: colors.textPrimary }]}>
             {verse.translation}
@@ -683,7 +686,10 @@ function FoundReply({
                   : t('ask.foundWords', { words: answer.about, n: answer.ayahs.length })
               : answer.byTopic
                 ? t('ask.foundTopic', { topic: answer.about, n: answer.ayahs.length })
-                : t('ask.foundWords', { words: answer.about, n: answer.ayahs.length })}
+                : t(answer.near ? 'ask.foundNear' : 'ask.foundWords', {
+                    words: answer.about,
+                    n: answer.ayahs.length,
+                  })}
       </Say>
       {answer.hadithFirst ? [hadithPart, ayahPart] : [ayahPart, hadithPart]}
       {answer.ayahs.length + found.length > 0 && <Note index={5}>{t('ask.byWords')}</Note>}

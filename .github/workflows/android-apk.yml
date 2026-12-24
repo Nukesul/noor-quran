@@ -42,6 +42,12 @@ jobs:
       - name: Type check
         run: npx tsc --noEmit
 
+      # Before the long native build: a failing test (prayer times, qibla,
+      # schedule…) stops the job here, so a broken APK is never published.
+      # verify:dhikr is left out on purpose — it needs a third-party site.
+      - name: Tests
+        run: npm test
+
       # The android/ folder is generated, not committed (see .gitignore).
       - name: Generate native project
         run: npx expo prebuild --platform android --no-install

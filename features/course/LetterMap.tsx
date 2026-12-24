@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { ArabicText } from '../../components/ArabicText';
 import { Tap } from '../../components/motion';
 
 import { useTranslation } from '../../locales';
@@ -111,7 +112,9 @@ export function LetterMap({ progress }: { progress: Progress | null }) {
               accessibilityRole="button"
               style={({ pressed }) => pressed && styles.pressed}
             >
-              <Text style={[styles.word, { color: colors.textPrimary }]}>{example.word}</Text>
+              <ArabicText inline style={[styles.word, { color: colors.textPrimary }]}>
+                {example.word}
+              </ArabicText>
             </Tap>
           )}
         </View>

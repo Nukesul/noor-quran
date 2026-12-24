@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,7 +16,14 @@ import { useMemoTexts } from '../../hooks/MemoTextsProvider';
 import { useTranslation } from '../../locales';
 import { isArabicText, splitIntoParts } from '../../services/memo/parts';
 import type { MemoText, MemoTextDraft } from '../../services/memo/texts';
-import { ARABIC_FONT, screenPadding, spacing, typography, useColors } from '../../theme';
+import {
+  ARABIC_FONT,
+  arabicRoom,
+  screenPadding,
+  spacing,
+  typography,
+  useColors,
+} from '../../theme';
 import { ActionButton } from '../hifz/ActionButton';
 
 interface AddTextScreenProps {
@@ -35,6 +43,9 @@ export function AddTextScreen({ draft, editing, onDone, onBack }: AddTextScreenP
   const { t } = useTranslation();
   const colors = useColors();
   const { add, update, remove } = useMemoTexts();
+  const { fontScale } = useWindowDimensions();
+  // The input has a box of its own, so the room for the marks is plain padding.
+  const room = arabicRoom(ARABIC_INPUT.fontSize * fontScale, ARABIC_INPUT.lineHeight * fontScale);
 
   const initial = editing ?? draft;
   const [title, setTitle] = useState(initial?.title ?? '');
@@ -77,6 +88,7 @@ export function AddTextScreen({ draft, editing, onDone, onBack }: AddTextScreenP
           styles.input,
           options.multiline && styles.multiline,
           options.arabic && styles.arabicInput,
+          options.arabic && { paddingTop: room.top, paddingBottom: room.bottom },
           { color: colors.textPrimary, backgroundColor: colors.verseSelected },
         ]}
       />
@@ -153,6 +165,8 @@ export function AddTextScreen({ draft, editing, onDone, onBack }: AddTextScreenP
   );
 }
 
+const ARABIC_INPUT = { fontSize: 24, lineHeight: 46 };
+
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xxl },
@@ -167,7 +181,7 @@ const styles = StyleSheet.create({
     fontSize: 17,
   },
   multiline: { minHeight: 110, textAlignVertical: 'top' },
-  arabicInput: { fontFamily: ARABIC_FONT, fontSize: 24, lineHeight: 46, writingDirection: 'rtl' },
+  arabicInput: { fontFamily: ARABIC_FONT, ...ARABIC_INPUT, writingDirection: 'rtl' },
   preview: { borderRadius: 14, padding: spacing.md, marginBottom: spacing.md, rowGap: 4 },
   previewTitle: { fontSize: 15, fontWeight: '600', marginBottom: 2 },
   previewPart: { fontSize: 15, lineHeight: 22 },

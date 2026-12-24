@@ -3,6 +3,7 @@ import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { ArabicText } from '../../components/ArabicText';
 import { Tap } from '../../components/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -13,7 +14,8 @@ import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
 import { useTranslation } from '../../locales';
 import type { CorpusLanguage, HadithEntry, QuranEntry } from '../../services/search/corpus';
-import { parseQuery, stemTerm, type Term } from '../../services/search/normalize';
+import { parseQuery, stemTerm, type Term, toTerm } from '../../services/search/normalize';
+import { mend, wordsOf } from '../../services/search/typos';
 import { splitNarration } from '../../services/text/presentation';
 import { SURAH_NAMES } from '../../services/search/surahNames';
 import { findSurahs } from '../../services/search/surahs';
@@ -189,6 +191,15 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
     }
   }
 
+  // Nothing found: perhaps a slip of the finger. Offered, not done unasked.
+  const empty = results !== null && rows.length === 0 && !topic;
+  const mended = useMemo(() => {
+    if (!empty || !corpus.quran) return null;
+    const known = wordsOf(corpus.quran.map((entry) => entry.search));
+    const better = mend(query, known, (word) => toTerm(word)?.value ?? word);
+    return better === query ? null : better;
+  }, [empty, corpus.quran, query]);
+
   const renderSnippet = (text: string, rtl = false, max = 260) => {
     // Start a little before the first match, so long hadith show the hit.
     const pieces = highlight(text, terms);
@@ -202,8 +213,9 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
       visible.push(piece);
       length += piece.text.length;
     }
+    const Line = rtl ? ArabicText : Text;
     return (
-      <Text
+      <Line
         style={[
           rtl ? styles.arabicSnippet : styles.snippet,
           { color: rtl ? colors.textPrimary : colors.textSecondary },
@@ -226,7 +238,7 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
           ),
         )}
         {length > max ? ' …' : ''}
-      </Text>
+      </Line>
     );
   };
 
@@ -263,9 +275,9 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
               {versesLabel(summary.versesCount)}
             </Text>
           </View>
-          <Text style={[styles.surahArabic, { color: colors.textPrimary }]}>
+          <ArabicText inline style={[styles.surahArabic, { color: colors.textPrimary }]}>
             {summary.arabicName}
-          </Text>
+          </ArabicText>
         </Tap>
       );
     }
@@ -361,6 +373,18 @@ export function SearchScreen({ initial, onOpenAyah, onOpenHadith, onBack }: Sear
       )}
       {results && rows.length === 0 && !nothingStored && (
         <Text style={[styles.empty, { color: colors.textSecondary }]}>{t('search.nothing')}</Text>
+      )}
+      {results && rows.length === 0 && mended && (
+        <Tap
+          onPress={() => setInput(mended)}
+          accessibilityRole="button"
+          radius={20}
+          style={styles.mended}
+        >
+          <Text style={[styles.empty, { color: colors.accent }]}>
+            {t('search.didYouMean', { words: mended })}
+          </Text>
+        </Tap>
       )}
     </View>
   );
@@ -651,6 +675,7 @@ const styles = StyleSheet.create({
   surahArabic: { fontFamily: ARABIC_FONT, fontSize: 22, lineHeight: 40 },
   needTexts: { fontSize: 17, lineHeight: 24, marginTop: spacing.lg },
   more: { fontSize: 15, lineHeight: 21, paddingVertical: spacing.sm, textAlign: 'center' },
+  mended: { alignSelf: 'center', minHeight: 48, justifyContent: 'center' },
   empty: { fontSize: 17, lineHeight: 26, textAlign: 'center', marginTop: spacing.xl },
   result: {
     paddingVertical: spacing.md,

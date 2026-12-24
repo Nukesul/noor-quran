@@ -6,14 +6,17 @@ import { useTranslation } from '../../locales';
 import {
   ayahsOnSubject,
   findAyahs,
+  findNearest,
+  mendQuestion,
   prepareQuran,
   topicTerms,
   type Found,
 } from '../../services/ask/quranIndex';
-import { understand } from '../../services/ask/understand';
+import { subjectOf, SUBJECTS } from '../../services/ask/subjects';
+import { understand, type Books } from '../../services/ask/understand';
 import { usePrayerState } from '../../services/prayer/prayerStore';
 import { dayTimes, nextPrayer, type DayTime } from '../../services/prayer/prayerTimes';
-import { parseQuery, type Term } from '../../services/search/normalize';
+import { parseQuery, stemTerm, type Term } from '../../services/search/normalize';
 import { SURAH_NAMES } from '../../services/search/surahNames';
 import { findSurahs } from '../../services/search/surahs';
 
@@ -29,6 +32,8 @@ export type Answer =
       kind: 'found';
       /** The topic's name, or the words themselves. */
       about: string;
+      /** No ayah has every word: these only come closest. */
+      near?: boolean;
       byTopic: boolean;
       ayahs: Found[];
       /** For the hadiths, which are in one language and searched where they are stored. */
@@ -56,11 +61,22 @@ export function useAnswer(readsKyrgyz: boolean, first?: string) {
 
   const work = useCallback(
     async (text: string): Promise<Answer> => {
-      const intent = understand(text, {
+      const books = {
         topics: SEARCH_TOPICS,
+        subjectOf: (words: readonly string[]) => subjectOf(words)?.id,
         surahByName: surahByWholeName,
-        versesIn: (surah) => SURAH_INDEX[surah - 1]?.versesCount ?? 0,
-      });
+        versesIn: (surah: number) => SURAH_INDEX[surah - 1]?.versesCount ?? 0,
+      } satisfies Books;
+      let intent = understand(text, books);
+      if (intent.kind === 'words') {
+        // Plain words may hold a slip; mended, they may turn out to be a topic.
+        await prepareQuran();
+        const mended = mendQuestion(intent.words);
+        if (mended !== intent.words) {
+          const again = understand(mended, books);
+          if ('hadithFirst' in again) intent = { ...again, hadithFirst: intent.hadithFirst };
+        }
+      }
       const onTopic = (topicId: string, hadithFirst: boolean): Answer => {
         const topic = SEARCH_TOPICS.find((item) => item.id === topicId);
         const { ky, ru, en } = topicTerms(topicId);
@@ -110,6 +126,24 @@ export function useAnswer(readsKyrgyz: boolean, first?: string) {
             place: place.name,
           };
         }
+        case 'subject': {
+          const subject = SUBJECTS.find((item) => item.id === intent.id)!;
+          const stems = (words: readonly string[]) =>
+            words.map(stemTerm).filter((term): term is Term => term !== null);
+          return {
+            kind: 'found',
+            about:
+              language === 'en'
+                ? subject.titleEn
+                : language === 'ky'
+                  ? subject.titleKy
+                  : subject.titleRu,
+            byTopic: true,
+            ayahs: subject.ayahs.map(([surah, ayah]) => ({ surah, ayah })),
+            terms: { ru: stems(subject.hadithRu), en: stems(subject.hadithEn) },
+            hadithFirst: intent.hadithFirst,
+          };
+        }
         case 'topic':
           await prepareQuran();
           return onTopic(intent.topicId, intent.hadithFirst);
@@ -123,7 +157,8 @@ export function useAnswer(readsKyrgyz: boolean, first?: string) {
             kind: 'found',
             about: intent.words,
             byTopic: false,
-            ayahs,
+            ayahs: ayahs.length > 0 ? ayahs : findNearest(terms),
+            near: ayahs.length === 0,
             terms: { ru: terms, en: terms },
             hadithFirst: intent.hadithFirst,
           };

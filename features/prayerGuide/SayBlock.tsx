@@ -2,6 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { ArabicText } from '../../components/ArabicText';
 import { Tap } from '../../components/motion';
 
 import { HADITH_COLLECTIONS, type HadithCollection } from '../../constants/hadithCollections';
@@ -78,7 +79,9 @@ export function SayBlock({
     return (
       <View style={[styles.block, { borderColor: colors.divider }]}>
         {head}
-        <Text style={[styles.arabic, { color: colors.textPrimary }]}>{words.arabic}</Text>
+        <ArabicText style={[styles.arabic, { color: colors.textPrimary }]}>
+          {words.arabic}
+        </ArabicText>
         <Text style={[styles.translit, { color: colors.textPrimary }]}>{words.translitRu}</Text>
         <Text style={[styles.meaning, { color: colors.textSecondary }]}>{words.meaningRu}</Text>
         <Tap
@@ -129,9 +132,9 @@ export function SayBlock({
                   size={16}
                   color={playing ? colors.accent : colors.textSecondary}
                 />
-                <Text style={[styles.arabic, styles.ayahText, { color: colors.textPrimary }]}>
+                <ArabicText style={[styles.arabic, styles.ayahText, { color: colors.textPrimary }]}>
                   {ayah.words.join(' ')}
-                </Text>
+                </ArabicText>
               </View>
               {line && (
                 <Text style={[styles.translit, { color: colors.textSecondary }]}>

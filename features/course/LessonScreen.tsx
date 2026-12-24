@@ -3,6 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { ArabicText } from '../../components/ArabicText';
 import { Tap } from '../../components/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -18,6 +19,7 @@ import {
   nextLesson,
   rightAnswer,
   runFinished,
+  worthRepeating,
   wordsOfSpan,
   type CourseAyah,
   type Exercise,
@@ -108,6 +110,7 @@ export function LessonScreen({ lessonId, onNext, onClose }: LessonScreenProps) {
       ) : (
         <EndCard
           run={run}
+          onAgain={() => onNext(lesson.id)}
           onNext={() => {
             const next = progress ? nextLesson(progress, LESSONS) : null;
             if (next) onNext(next.id);
@@ -209,6 +212,7 @@ function Intro({
             text={ayah.text}
             ranges={ruleRanges(ayah, [target.id])}
             style={[styles.ayah, { color: colors.textPrimary }]}
+            inline={false}
             onPress={() => audio.play({ surah: ayah.surah, ayah: ayah.ayah })}
           />
         )}
@@ -295,7 +299,9 @@ function ReadThenHear({
               </Tap>
             );
           })}
-          <Text style={[styles.ayahWord, { color: colors.accent }]}>﴿{ayah.ayah}﴾</Text>
+          <ArabicText inline style={[styles.ayahWord, { color: colors.accent }]}>
+            ﴿{ayah.ayah}﴾
+          </ArabicText>
         </View>
         <Text style={[styles.hint, { color: colors.textSecondary }]}>{t('course.readHint')}</Text>
       </ScrollView>
@@ -553,7 +559,18 @@ function spanRangesInWord(ayah: CourseAyah, rule: string, index: number): ColorR
     }));
 }
 
-function EndCard({ run, onNext, onClose }: { run: Run; onNext: () => void; onClose: () => void }) {
+function EndCard({
+  run,
+  onAgain,
+  onNext,
+  onClose,
+}: {
+  run: Run;
+  onAgain: () => void;
+  onNext: () => void;
+  onClose: () => void;
+}) {
+  const again = worthRepeating(run);
   const { t, language } = useTranslation();
   const colors = useColors();
   const scored = run.queue.filter(isScored).length;
@@ -569,22 +586,33 @@ function EndCard({ run, onNext, onClose }: { run: Run; onNext: () => void; onClo
   return (
     <>
       <View style={styles.endBody}>
-        <Feather name="check-circle" size={44} color={colors.accent} />
-        <Text style={[styles.endTitle, { color: colors.textPrimary }]}>{t('course.done')}</Text>
+        <Feather name={again ? 'rotate-ccw' : 'check-circle'} size={44} color={colors.accent} />
+        <Text style={[styles.endTitle, { color: colors.textPrimary }]}>
+          {t(again ? 'course.shaky' : 'course.done')}
+        </Text>
         <Text style={[styles.endLine, { color: colors.textSecondary }]}>
           {run.wrong.length === 0
             ? t('course.noMistakes')
             : t('course.mistakes', { n: run.wrong.length, total: scored })}
         </Text>
-        {missed.length > 0 && (
+        {!again && missed.length > 0 && (
           <Text style={[styles.endLine, { color: colors.textSecondary }]}>
             {t('course.repeatNext', { list: missed.join(', ') })}
           </Text>
         )}
       </View>
       <Footer>
-        <BigButton label={t('course.toMap')} onPress={onClose} />
-        <BigButton label={t('course.nextLesson')} primary onPress={onNext} />
+        {again ? (
+          <>
+            <BigButton label={t('course.nextLesson')} onPress={onNext} />
+            <BigButton label={t('course.tryAgain')} primary onPress={onAgain} />
+          </>
+        ) : (
+          <>
+            <BigButton label={t('course.toMap')} onPress={onClose} />
+            <BigButton label={t('course.nextLesson')} primary onPress={onNext} />
+          </>
+        )}
       </Footer>
     </>
   );

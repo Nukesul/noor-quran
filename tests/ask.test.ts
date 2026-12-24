@@ -2,12 +2,15 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { SEARCH_TOPICS } from '../constants/searchTopics.ts';
+import { SURAH_INDEX } from '../constants/surahIndex.ts';
+import { subjectOf, SUBJECTS } from '../services/ask/subjects.ts';
 import { understand } from '../services/ask/understand.ts';
 
 const names: Record<string, number> = { фатиха: 1, бакара: 2, 'аль фатиха': 1, ясин: 36, аср: 103 };
 const ask = (question: string) =>
   understand(question, {
     topics: SEARCH_TOPICS,
+    subjectOf: (words) => subjectOf(words)?.id,
     surahByName: (name) => names[name] ?? null,
     versesIn: (surah) => ({ 1: 7, 2: 286, 36: 83, 103: 3 })[surah] ?? 10,
   });
@@ -50,4 +53,27 @@ test('what the app must not decide goes elsewhere', () => {
   assert.equal(ask('Бул печенье халалбы?').kind, 'halal');
   assert.equal(ask('Пайызга карыз алса болобу?').kind, 'ruling');
   assert.equal(ask('можно ли брать кредит').kind, 'ruling');
+});
+
+test("life asked about in one's own words finds its subject", () => {
+  const about = (question: string) => {
+    const intent = ask(question);
+    return intent.kind === 'subject' ? intent.id : intent.kind;
+  };
+  assert.equal(about('как перестать злиться?'), 'anger');
+  assert.equal(about('мне очень грустно и тяжело'), 'sorrow');
+  assert.equal(about('Что говорит Коран о разводе'), 'divorce');
+  assert.equal(about('хадисы о зависти'), 'envy');
+  assert.equal(about('I feel lonely'), 'alone');
+  assert.equal(about('ачууну кантип басса болот'), 'anger');
+  // A question for a scholar stays one.
+  assert.equal(about('можно ли брать в долг'), 'ruling');
+});
+
+test('every ayah a subject names exists', () => {
+  for (const { id, ayahs } of SUBJECTS) {
+    for (const [surah, ayah] of ayahs) {
+      assert.ok(ayah >= 1 && ayah <= SURAH_INDEX[surah - 1].versesCount, `${id}: ${surah}:${ayah}`);
+    }
+  }
 });

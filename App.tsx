@@ -70,7 +70,6 @@ import { ThemeProvider, useTheme } from './theme';
  * the Quran, where people usually start. Progress is stored per ayah, so more
  * surahs can be added here without touching storage.
  */
-const HIFZ_SURAHS: readonly number[] = [1, 114, 113, 112, 111, 110, 109, 108, 107, 106, 105];
 
 /** Opening a surah fresh always starts at its first ayah. */
 const FIRST_AYAH = 1;
@@ -265,7 +264,6 @@ function AppContent() {
     learn: () =>
       hifz.isReady ? (
         <HifzScreen
-          surahNumbers={HIFZ_SURAHS}
           progress={hifz.progress}
           onStudy={(request) => study(request, tabScreen)}
           onOpenReader={(surahNumber, ayahNumber) => readFrom(tabScreen, surahNumber, ayahNumber)}
@@ -468,11 +466,6 @@ function AppContent() {
         return hifz.isReady ? (
           <HifzScreen
             key={`${screen.surahNumber ?? ''}:${screen.fromAyah ?? ''}`}
-            surahNumbers={
-              screen.surahNumber && !HIFZ_SURAHS.includes(screen.surahNumber)
-                ? [screen.surahNumber, ...HIFZ_SURAHS]
-                : HIFZ_SURAHS
-            }
             initialSurahNumber={screen.surahNumber}
             fromAyah={screen.fromAyah}
             progress={hifz.progress}

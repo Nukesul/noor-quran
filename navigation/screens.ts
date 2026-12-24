@@ -29,7 +29,7 @@ export type Screen =
   | { name: 'settings'; back: Screen }
   | { name: 'bookmarks'; back: Screen }
   | { name: 'qibla'; back: Screen }
-  /** "Is it halal?": the section's place, until the checking itself is ready. */
+  /** "Is it halal?": a product's ingredients, read against a list. */
   | { name: 'halal'; back: Screen }
   | {
       name: 'hadith';

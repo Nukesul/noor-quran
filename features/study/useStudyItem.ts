@@ -39,12 +39,20 @@ export interface StudyItem {
   source: string;
   /** Recitation exists only for ayahs. */
   audio: { surah: number; ayahs: number[] } | null;
-  /** Real words to choose from in Recall: the whole surah, or the text itself. */
-  pool: string[];
+  /** How the ayah before ends: the cue it is recited from. Absent for the first ayah. */
+  before?: string;
 }
 
 export type StudyItemState =
   { status: 'loading' } | { status: 'ready'; item: StudyItem } | { status: 'error' };
+
+/** The last words of an ayah. */
+function endOf(arabic: string | undefined): string | undefined {
+  if (!arabic) return undefined;
+  const words = quranWords(arabic);
+  return `${words.length > CUE_WORDS ? '… ' : ''}${words.slice(-CUE_WORDS).join(' ')}`;
+}
+const CUE_WORDS = 4;
 
 /** A text that is not an ayah: words are what has letters (quote marks and the like are not). */
 function textSegment(arabic: string, translation: string): StudySegment {
@@ -102,7 +110,7 @@ export function useStudyItem(ref: StudyRef | null): { state: StudyItemState; ret
           segments,
           source: `${summary ? surahName(summary) : ''} · ${range}`,
           audio: { surah: ref.surah, ayahs: segments.map((segment) => segment.ayah ?? 0) },
-          pool: surah.verses.flatMap((verse) => quranWords(verse.arabic)),
+          before: endOf(surah.verses[ref.from - 2]?.arabic),
         };
       }
 
@@ -124,7 +132,6 @@ export function useStudyItem(ref: StudyRef | null): { state: StudyItemState; ret
           ],
           source: `${name ?? ref.collection}, № ${ref.number}`,
           audio: null,
-          pool: [],
         };
       }
 
@@ -135,7 +142,6 @@ export function useStudyItem(ref: StudyRef | null): { state: StudyItemState; ret
         segments: [textSegment(text.text, text.translation)],
         source: text.source || text.title,
         audio: null,
-        pool: [],
       };
     };
 

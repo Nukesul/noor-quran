@@ -1,3 +1,4 @@
+import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -30,17 +31,12 @@ import {
   type PrayerName,
   type Span,
 } from '../../services/prayer/prayerTimes';
-import { prayerColors, tabular, useTheme } from '../../theme';
-import { clock } from './format';
+import { prayerColors, useTheme } from '../../theme';
 
 /** Under the line stand the names. */
-const FOOT = 194;
-const NAMES = 26;
-/** The sun's own row, up in the sky, clear of the line. */
-const SKY = 17;
-const SUN = 34;
-/** Where the line down from the sun begins. */
-const THREAD = 33;
+const FOOT = 110;
+const NAMES = 22;
+const SUN = 30;
 
 /** What follows each prayer on the line: the end of its time. */
 const ENDS: Record<PrayerName, DayTime | null> = {
@@ -51,23 +47,10 @@ const ENDS: Record<PrayerName, DayTime | null> = {
   isha: null,
 };
 
-/** A few still stars: a share of the width, a height, a size. */
-const STARS = [
-  [0.07, 60, 1.2],
-  [0.16, 36, 1],
-  [0.22, 88, 1.3],
-  [0.64, 30, 1],
-  [0.73, 48, 1],
-  [0.82, 92, 1.3],
-  [0.89, 40, 1],
-  [0.96, 74, 1.2],
-] as const;
-
 /**
  * The graph of the day: the sun's way over the horizon, each prayer a point on
- * it with its name under it, its time a stretch in its own colour. The sun
- * itself stays up in the sky with the clock beside it; a thin line comes down
- * from it to the exact place of now, so nothing covers the graph. The chosen
+ * it with its name under it, its time a stretch in its own colour. The sun (at
+ * night the moon) stands on the line itself: where it is, is now. The chosen
  * prayer is lit here and in the list below. A finger along the graph reads any
  * moment of the day.
  */
@@ -75,7 +58,6 @@ export function DayGraph({
   graph,
   forbidden,
   now,
-  current,
   lit,
   onPick,
   onProbe,
@@ -84,8 +66,6 @@ export function DayGraph({
   forbidden: (Span & { kind: ForbiddenKind })[];
   /** Null on another day: there is no sun on it. */
   now: Date | null;
-  /** The prayer whose time it is. */
-  current?: PrayerName;
   /** The chosen prayer: the same one is lit in the list. */
   lit: PrayerName;
   onPick: (prayer: PrayerName) => void;
@@ -100,6 +80,7 @@ export function DayGraph({
   const place = (name: DayTime) => PLACE[name] * width;
   const sunX = now ? Math.min(Math.max(xOf(graph, now.getTime()), 16), width - 16) : null;
   const orb = isDark ? '#F1E3BD' : '#F3B72E';
+  const night = sunX !== null && (sunX < place('sunrise') || sunX > place('maghrib'));
 
   /** The stretches of a prayer's time; the night runs off one edge and in at the other. */
   const spans = (name: PrayerName): [number, number][] => {
@@ -127,10 +108,6 @@ export function DayGraph({
             <Stop offset="1" stopColor="#5A4FB0" stopOpacity={0} />
           </LinearGradient>
         </Defs>
-        {isDark &&
-          STARS.map(([x, y, r]) => (
-            <Circle key={x} cx={x * width} cy={y} r={r} fill={colors.textSecondary} opacity={0.5} />
-          ))}
         <Path d={`${lineOf(width, rise, set)}Z`} fill="url(#day)" />
         <Path d={`${lineOf(width, 0, rise)}L0 ${HORIZON}Z`} fill="url(#night)" />
         <Path d={`${lineOf(width, set, width)}L${width} ${HORIZON}Z`} fill="url(#night)" />
@@ -147,13 +124,13 @@ export function DayGraph({
           d={lineOf(width, rise, place('dhuhr'))}
           fill="none"
           stroke={colors.divider}
-          strokeWidth={4}
+          strokeWidth={3}
         />
         {PRAYERS.map((name) =>
           spans(name).map(([from, to]) => (
-            <G key={`${name}${from}`} fill="none" strokeWidth={5}>
+            <G key={`${name}${from}`} fill="none" strokeWidth={4}>
               <Path d={lineOf(width, from, to)} stroke={colors.background} />
-              <Path d={lineOf(width, from, to)} stroke={tint[name]} strokeOpacity={0.42} />
+              <Path d={lineOf(width, from, to)} stroke={tint[name]} strokeOpacity={0.5} />
             </G>
           )),
         )}
@@ -165,8 +142,8 @@ export function DayGraph({
             x2={place(name)}
             y2={FOOT}
             stroke={colors.textSecondary}
-            strokeOpacity={0.45}
-            strokeWidth={1.4}
+            strokeOpacity={0.3}
+            strokeWidth={1.2}
             strokeDasharray={[1, 5]}
             strokeLinecap="round"
           />
@@ -175,17 +152,6 @@ export function DayGraph({
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [width, colors, isDark]);
-
-  // The part of this prayer's time that has gone.
-  const gone: [number, number][] =
-    current && sunX !== null
-      ? sunX >= place(current)
-        ? [[place(current), sunX]]
-        : [
-            [place(current), width],
-            [0, sunX],
-          ]
-      : [];
 
   // The sun walks to its place once, when the graph appears; then it only creeps.
   const at = useSharedValue(sunX ?? 0);
@@ -205,13 +171,8 @@ export function DayGraph({
     met.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sunX, reduce]);
-  const sun = useAnimatedStyle(() => ({ transform: [{ translateX: at.value }] }));
-  const here = useAnimatedStyle(() => ({
+  const sun = useAnimatedStyle(() => ({
     transform: [{ translateX: at.value }, { translateY: yOf(width, at.value) }],
-  }));
-  const thread = useAnimatedStyle(() => ({
-    height: Math.max(0, yOf(width, at.value) - 6 - THREAD),
-    transform: [{ translateX: at.value }],
   }));
 
   // A finger along the graph. Up and down still scrolls the page.
@@ -264,9 +225,6 @@ export function DayGraph({
   }));
 
   const nameSize = Math.min(14, width * 0.035);
-  // The clock stands beside the sun, on the side where there is room.
-  const clockRight = (sunX ?? 0) < width * 0.72;
-
   return (
     <View style={{ width, height: FOOT + NAMES }}>
       <GestureDetector gesture={Gesture.Exclusive(pan, touch)}>
@@ -279,17 +237,8 @@ export function DayGraph({
                 d={lineOf(width, from, to)}
                 fill="none"
                 stroke={tint[lit]}
-                strokeOpacity={lit === current ? 0.45 : 0.9}
-                strokeWidth={8}
-              />
-            ))}
-            {gone.map(([from, to]) => (
-              <Path
-                key={from}
-                d={lineOf(width, from, to)}
-                fill="none"
-                stroke={tint[current as PrayerName]}
-                strokeWidth={8}
+                strokeWidth={7}
+                strokeLinecap="round"
               />
             ))}
             {forbidden.map((span) => {
@@ -304,35 +253,20 @@ export function DayGraph({
                   d={lineOf(width, from, to)}
                   fill="none"
                   stroke={colors.danger}
-                  strokeWidth={8}
+                  strokeWidth={4}
                   strokeLinecap="round"
                 />
               );
             })}
-            <Line
-              x1={place(lit)}
-              y1={yOf(width, place(lit))}
-              x2={place(lit)}
-              y2={FOOT}
-              stroke={tint[lit]}
-              strokeWidth={2.5}
-            />
-            <Circle
-              cx={place(lit)}
-              cy={yOf(width, place(lit))}
-              r={12}
-              fill={tint[lit]}
-              fillOpacity={0.3}
-            />
             {PRAYERS.map((name) => (
               <Circle
                 key={name}
                 cx={place(name)}
                 cy={yOf(width, place(name))}
-                r={7}
+                r={name === lit ? 7 : 5}
                 fill={tint[name]}
                 stroke={colors.background}
-                strokeWidth={2.5}
+                strokeWidth={2}
               />
             ))}
             <Circle
@@ -358,6 +292,12 @@ export function DayGraph({
               {t(`prayer.${name}`)}
             </Text>
           ))}
+          <Feather
+            name="sunrise"
+            size={15}
+            color={colors.textSecondary}
+            style={[styles.sunrise, { left: place('sunrise') - 7.5 }]}
+          />
           <Reanimated.View
             pointerEvents="none"
             style={[styles.ruler, { backgroundColor: colors.accent }, ruler]}
@@ -366,32 +306,12 @@ export function DayGraph({
       </GestureDetector>
 
       {now && (
-        <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <Reanimated.View
-            style={[styles.thread, { backgroundColor: colors.textPrimary }, thread]}
-          />
-          <Reanimated.View
-            style={[
-              styles.here,
-              { backgroundColor: colors.background, borderColor: colors.textPrimary },
-              here,
-            ]}
-          />
-          <Reanimated.View style={[styles.sun, sun]}>
-            <SunOrMoon moon={isDark} color={orb} />
-            <Text
-              style={[
-                styles.clock,
-                tabular,
-                clockRight ? styles.clockRight : styles.clockLeft,
-                { color: colors.textPrimary },
-              ]}
-              maxFontSizeMultiplier={1.15}
-            >
-              {clock(now)}
-            </Text>
-          </Reanimated.View>
-        </View>
+        <Reanimated.View
+          pointerEvents="none"
+          style={[styles.sun, { backgroundColor: colors.background }, sun]}
+        >
+          <SunOrMoon moon={night} color={orb} />
+        </Reanimated.View>
       )}
       <Reanimated.View
         pointerEvents="none"
@@ -408,7 +328,7 @@ function SunOrMoon({ moon, color }: { moon: boolean; color: string }) {
     <Svg width={SUN} height={SUN}>
       {moon ? (
         <Path
-          transform={`translate(${c - 13} ${c - 13}) scale(1.08)`}
+          transform={`translate(${c - 10.5} ${c - 10.5}) scale(0.88)`}
           d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"
           fill={color}
         />
@@ -419,17 +339,17 @@ function SunOrMoon({ moon, color }: { moon: boolean; color: string }) {
             return (
               <Line
                 key={i}
-                x1={c + 11 * Math.cos(a)}
-                y1={c + 11 * Math.sin(a)}
-                x2={c + 15 * Math.cos(a)}
-                y2={c + 15 * Math.sin(a)}
+                x1={c + 10 * Math.cos(a)}
+                y1={c + 10 * Math.sin(a)}
+                x2={c + 13.5 * Math.cos(a)}
+                y2={c + 13.5 * Math.sin(a)}
                 stroke="#E0A21E"
                 strokeWidth={2.2}
                 strokeLinecap="round"
               />
             );
           })}
-          <Circle cx={c} cy={c} r={7.5} fill={color} />
+          <Circle cx={c} cy={c} r={7} fill={color} />
         </>
       )}
     </Svg>
@@ -437,7 +357,7 @@ function SunOrMoon({ moon, color }: { moon: boolean; color: string }) {
 }
 
 const styles = StyleSheet.create({
-  ruler: { position: 'absolute', left: -0.75, top: 34, width: 1.5, height: FOOT - 34 },
+  ruler: { position: 'absolute', left: -0.75, top: 8, width: 1.5, height: FOOT - 8 },
   knob: {
     position: 'absolute',
     left: -10,
@@ -447,27 +367,15 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 3,
   },
-  thread: { position: 'absolute', left: -0.8, top: THREAD, width: 1.6, opacity: 0.75 },
-  here: {
+  sun: {
     position: 'absolute',
-    left: -6,
-    top: -6,
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    borderWidth: 2.4,
+    left: -SUN / 2,
+    top: -SUN / 2,
+    width: SUN,
+    height: SUN,
+    borderRadius: SUN / 2,
   },
-  sun: { position: 'absolute', left: -SUN / 2, top: SKY - SUN / 2, width: SUN, height: SUN },
-  clock: {
-    position: 'absolute',
-    top: 6,
-    width: 70,
-    fontSize: 15,
-    lineHeight: 22,
-    fontWeight: '700',
-  },
-  clockRight: { left: SUN + 5 },
-  clockLeft: { right: SUN + 5, textAlign: 'right' },
+  sunrise: { position: 'absolute', top: FOOT + 2 },
   name: { position: 'absolute', top: FOOT, width: 90, lineHeight: 20, textAlign: 'center' },
   strong: { fontWeight: '700' },
 });

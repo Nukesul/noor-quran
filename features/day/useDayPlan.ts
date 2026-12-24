@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { ADHKAR_CATEGORIES, type AdhkarCategoryId } from '../../constants/adhkar';
+import { HIFZ_SURAHS } from '../../constants/hifzSurahs';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { loadAdhkarDay, countKey, type AdhkarDay } from '../../services/adhkar/adhkarProgress';
 import { LESSONS } from '../../services/course/content';
@@ -21,9 +22,6 @@ import { dayNumber, isDue } from '../../services/hifz/schedule';
 import { useNow, usePrayerState } from '../../services/prayer/prayerStore';
 import { dayTimes } from '../../services/prayer/prayerTimes';
 import { useCourseProgress, useLastLessonDay } from '../course/courseStore';
-
-/** Same surahs the memorization tab offers, in its order. */
-export const PLAN_SURAHS: readonly number[] = [1, 114, 113, 112, 111, 110, 109, 108, 107, 106, 105];
 
 export const ADHKAR_OF: Partial<Record<TaskId, AdhkarCategoryId>> = {
   adhkarMorning: 'morning',
@@ -83,7 +81,7 @@ export function useDayPlan(progress: HifzProgressMap): DayPlanData {
     const lesson = course ? nextLesson(course, LESSONS) : null;
     statuses.course = lessonDay === today ? 'done' : lesson ? 'todo' : 'empty';
 
-    const surahs = PLAN_SURAHS.map((number) => ({
+    const surahs = HIFZ_SURAHS.map((number) => ({
       number,
       versesCount: SURAH_INDEX[number - 1].versesCount,
     }));
