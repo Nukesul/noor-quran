@@ -16,9 +16,65 @@ export interface Subject {
   /** Stems to look for in the hadiths. */
   hadithRu: readonly string[];
   hadithEn: readonly string[];
+  /** The hadith it is known by: it goes first. */
+  known?: { collection: 'bukhari'; number: number };
 }
 
+/** Found by `understand` in "who is…", "what is…", never by a word alone. */
+const NEVER = /(?!)/;
+
 export const SUBJECTS: readonly Subject[] = [
+  {
+    id: 'allah',
+    titleRu: 'Аллах',
+    titleKy: 'Аллах',
+    titleEn: 'Allah',
+    asked: NEVER,
+    ayahs: [
+      [112, 1],
+      [112, 2],
+      [112, 3],
+      [112, 4],
+      [2, 255],
+      [59, 22],
+      [59, 23],
+      [59, 24],
+    ],
+    hadithRu: ['девяносто девять имен'],
+    hadithEn: ['ninety-nine names'],
+  },
+  {
+    id: 'islam',
+    titleRu: 'Ислам',
+    titleKy: 'Ислам',
+    titleEn: 'Islam',
+    asked: NEVER,
+    ayahs: [
+      [3, 19],
+      [2, 177],
+      [5, 3],
+      [51, 56],
+    ],
+    hadithRu: ['ислам основан', 'ислам зиждется'],
+    hadithEn: ['islam is based', 'principles of islam'],
+    known: { collection: 'bukhari', number: 8 },
+  },
+  {
+    id: 'prophet',
+    titleRu: 'Пророк Мухаммад',
+    titleKy: 'Мухаммад пайгамбар',
+    titleEn: 'The Prophet Muhammad',
+    asked: NEVER,
+    ayahs: [
+      [33, 40],
+      [21, 107],
+      [33, 21],
+      [48, 29],
+      [68, 4],
+    ],
+    hadithRu: ['нрав'],
+    hadithEn: ['character'],
+  },
   {
     id: 'anger',
     titleRu: 'Гнев',
@@ -41,7 +97,7 @@ export const SUBJECTS: readonly Subject[] = [
     titleKy: 'Кайгы жана кыйынчылык',
     titleEn: 'Sorrow and hardship',
     asked:
-      /^(груст|печал|тоск|депресс|уныни|плохо$|тяжело|трудно|горе$|горя$|несчаст|плачу|кайгы|капа|муң|кыйын|sad|sorrow|grief|depress|hardship)/,
+      /^(груст|печал|тоск|депресс|уныни|плохо$|тяжело|трудно|горе$|горя$|несчаст|плачу|кайгы|чөгүп|капа|муң|кыйын|sad|sorrow|grief|depress|hardship)/,
     ayahs: [
       [94, 5],
       [94, 6],

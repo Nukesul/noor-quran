@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 
 import {
   DEFAULT_PRAYER_SETTINGS,
@@ -90,12 +91,29 @@ export function usePrayerState(): PrayerState | null {
   return state;
 }
 
-/** Re-renders every `ms` so countdowns move. */
-export function useNow(ms = 30_000): Date {
+/**
+ * The time, minute by minute: it changes together with the phone's own clock,
+ * and at once when the app comes back from the background.
+ */
+export function useNow(): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), ms);
-    return () => clearInterval(timer);
-  }, [ms]);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = () => {
+      clearTimeout(timer);
+      const at = new Date();
+      setNow(at);
+      // A little past the turn, so the minute has surely changed.
+      timer = setTimeout(tick, 60_050 - (at.getTime() % 60_000));
+    };
+    tick();
+    const back = AppState.addEventListener('change', (state) => {
+      if (state === 'active') tick();
+    });
+    return () => {
+      clearTimeout(timer);
+      back.remove();
+    };
+  }, []);
   return now;
 }

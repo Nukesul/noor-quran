@@ -65,9 +65,29 @@ test("life asked about in one's own words finds its subject", () => {
   assert.equal(about('Что говорит Коран о разводе'), 'divorce');
   assert.equal(about('хадисы о зависти'), 'envy');
   assert.equal(about('I feel lonely'), 'alone');
+  // The two ways to answer "and how are you?", in the three languages.
+  for (const text of ['Мне грустно', 'Кайгырып турам', 'I feel sad'])
+    assert.equal(about(text), 'sorrow', text);
+  for (const text of ['Мне тревожно', 'Тынчсызданып турам', 'I am worried'])
+    assert.equal(about(text), 'fear', text);
   assert.equal(about('ачууну кантип басса болот'), 'anger');
   // A question for a scholar stays one.
   assert.equal(about('можно ли брать в долг'), 'ruling');
+});
+
+test('who is Allah, what is Islam, how to pray', () => {
+  assert.deepEqual(ask('Кто такой Аллах?'), { kind: 'subject', id: 'allah', hadithFirst: false });
+  assert.deepEqual(ask('что такое ислам'), { kind: 'subject', id: 'islam', hadithFirst: false });
+  assert.deepEqual(ask('Ислам деген эмне?'), { kind: 'subject', id: 'islam', hadithFirst: false });
+  assert.deepEqual(ask('кто такой пророк Мухаммад'), {
+    kind: 'subject',
+    id: 'prophet',
+    hadithFirst: false,
+  });
+  assert.deepEqual(ask('как молиться?'), { kind: 'guide', rakats: false });
+  assert.deepEqual(ask('намазды кантип окуйм'), { kind: 'guide', rakats: false });
+  assert.deepEqual(ask('сколько ракатов в фаджре'), { kind: 'guide', rakats: true });
+  assert.equal(ask('как не бросать намаз').kind, 'topic');
 });
 
 test('every ayah a subject names exists', () => {

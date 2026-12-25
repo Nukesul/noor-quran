@@ -21,8 +21,9 @@ export const PLACE: Record<DayTime, number> = {
 };
 const ORDER: readonly DayTime[] = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
-export const TOP = 20;
-export const HORIZON = 86;
+/** Over the noon stands the hand's label: it never lies on the line. */
+export const TOP = 50;
+export const HORIZON = 116;
 /** How deep the night runs under the horizon. */
 const DEPTH = 16;
 

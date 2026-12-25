@@ -508,16 +508,17 @@ export const en: LanguagePack = {
     'home.ask': 'Ayah, hadith or question',
     'ask.title': 'What are you looking for?',
     'ask.lead':
-      'Ayahs and hadiths come from the app’s own books, with their numbers. AI is not connected yet: it answers by word, topic and prayer time.',
+      'Ask in your own words. Answers come from the Quran and hadiths inside the app, with their place shown. This is not an AI: it may not understand a complex question.',
     'ask.new': 'New question',
     'ask.send': 'Send',
     'ask.busy': 'Looking in the books…',
-    'ask.ex1': 'Ayahs about patience',
+    'ask.ex1': 'How do I stop being angry?',
     'ask.ex2': 'When is Maghrib?',
     'ask.ex3': 'Surah Al-Mulk',
     'ask.ex4': 'Is a loan with interest allowed?',
     'ask.foundTopic': 'Ayahs on “{topic}”. In all: {n}.',
-    'ask.foundNear': 'No ayah has all of these words. The closest by words: {n}.',
+    'ask.foundNear':
+      'I found no exact answer in the app’s books. I can show ayahs with similar words.',
     'ask.foundWords': 'Ayahs with “{words}”: {n}.',
     'ask.onlyHadith': '“{words}” was not found in the ayahs; see the hadiths.',
     'ask.hadithNeeded': 'The hadiths are not on the phone yet. Ayahs on this: {n}.',
@@ -544,7 +545,31 @@ export const en: LanguagePack = {
     'ask.ayah': '{surah}, ayah {n}',
     'ask.open': 'Read the surah',
     'ask.nothing':
-      'Not found. Try other words. AI will answer free questions later, once it is connected.',
+      'I did not understand the question. Try it shorter or in other words, like “how to be patient” or “when is Maghrib”.',
+    'ask.talk.salam': 'Wa alaikum assalam wa rahmatullahi wa barakatuh!',
+    'ask.talk.hello': 'Hello!',
+    'ask.talk.how':
+      'I am a program, and everything works, thank you. How are you? If you feel sad or worried, just write that.',
+    'ask.talk.thanks': 'You are welcome! Ask again whenever you need.',
+    'ask.talk.who':
+      'I am this app’s helper: a program, not a person and not an AI. I look for answers in the Quran and hadiths inside the app, and I know the prayer times. I give no religious rulings: take those to an imam.',
+    'ask.talk.can':
+      'I can tell prayer times, open a surah or an ayah, say briefly what the Quran says about patience, anger, debts or family, and show hadiths. Ask in your own words.',
+    'ask.talk.bye': 'See you! Assalamu alaikum.',
+    'ask.talk.praise': 'Alhamdulillah! What else would you like to know?',
+    'ask.talk.ok': 'Good. If you have another question, write it.',
+    'ask.talk.open': 'What would you like to ask?',
+    'ask.feel1': 'I feel sad',
+    'ask.feel2': 'I am worried',
+    'ask.guide':
+      'The app has a section that shows the prayer step by step: what to do and what to say.',
+    'ask.rakats':
+      'Obligatory (fard) rakats: Fajr 2, Dhuhr 4, Asr 4, Maghrib 3, Isha 4. The prayer section shows how, step by step.',
+    'ask.moreAyahs': 'More ayahs: {n}',
+    'ask.hadithOn': 'Hadiths about this: {n}',
+    'ask.showNear': 'Show similar ayahs',
+    'ask.inShort':
+      'This is the app’s short retelling, not a scholar’s commentary. For the exact meaning, read the ayahs themselves.',
     'halal.title': 'Is it halal?',
     'halal.sub': 'Check a product’s ingredients',
     'halal.placeholder': 'Ingredients, or the digits of the barcode',

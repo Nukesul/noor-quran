@@ -225,11 +225,13 @@ function AppContent() {
         onOpenQibla={() => go({ name: 'qibla', back: tabScreen })}
         onOpenSetup={() => go({ name: 'prayerSetup', back: tabScreen })}
         onOpenGuide={() => go({ name: 'prayerGuide', back: tabScreen })}
-        onOpenSearch={() => go({ name: 'ask', back: tabScreen })}
+        onOpenSearch={(from) => go({ name: 'ask', from, back: tabScreen })}
         onOpenHadithAt={(collection, book, number) =>
           openHadithAt(tabScreen, collection, book, number)
         }
         onStudyItem={(id) => study({ kind: 'item', id }, tabScreen)}
+        position={position}
+        onContinue={continueReading}
         progress={hifz.progress}
         actions={{
           openAdhkar: (category) => openDhikr({ mode: 'adhkar', category }),
@@ -412,6 +414,7 @@ function AppContent() {
         return (
           <AskScreen
             question={screen.question}
+            from={screen.from}
             onBack={back}
             onOpenAyah={(surahNumber, ayahNumber, question) =>
               go({
@@ -427,6 +430,7 @@ function AppContent() {
             onOpenQibla={() => go({ name: 'qibla', back: screen })}
             onOpenHalal={() => go({ name: 'halal', back: screen })}
             onOpenSetup={() => go({ name: 'prayerSetup', back: screen })}
+            onOpenGuide={() => go({ name: 'prayerGuide', back: screen })}
           />
         );
       }

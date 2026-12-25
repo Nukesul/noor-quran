@@ -28,8 +28,9 @@ import { HADITH_COLLECTIONS, type HadithCollection } from '../../constants/hadit
 import { SEARCH_TOPICS, topicTitle } from '../../constants/searchTopics';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
-import { useTranslation } from '../../locales';
+import { useTranslation, type TranslationKey } from '../../locales';
 import { prepareQuran, worth, type Found } from '../../services/ask/quranIndex';
+import type { Act } from '../../services/ask/talk';
 import { quranService } from '../../services/quran';
 import type { HadithEntry } from '../../services/search/corpus';
 import { SURAH_NAMES } from '../../services/search/surahNames';
@@ -53,8 +54,6 @@ import { useAnswer, type Answer } from './useAnswer';
 
 type FeatherName = React.ComponentProps<typeof Feather>['name'];
 
-/** Where the field stands on Today, under the top row: it comes down from there. */
-const HOME_TOP = 60;
 const FIRST = 3;
 const STEP = 5;
 /** Bukhari and Muslim first; the other collections need their grades beside them. */
@@ -72,21 +71,27 @@ const rise = (index: number) =>
  * runs round the field, and the answer arrives word by word. After that
  * nothing moves.
  *
- * Every answer is the app's own: ayahs from the bundled Quran, hadiths from
- * the stored books, times from the phone's own reckoning. There is no AI
- * behind it yet, and the screen says so.
+ * It is a talk: a greeting is greeted back, and a question is answered in
+ * words first, with one ayah under them; more ayahs and the hadiths wait
+ * behind a tap. Every answer is the app's own: ayahs from the bundled Quran,
+ * hadiths from the stored books, times from the phone's own reckoning. There
+ * is no AI behind it, and the screen says so.
  */
 export function AskScreen({
   question: first,
+  from,
   onBack,
   onOpenAyah,
   onOpenHadith,
   onOpenQibla,
   onOpenHalal,
   onOpenSetup,
+  onOpenGuide,
 }: {
   /** Asked before leaving for an ayah: shown again on the way back. */
   question?: string;
+  /** Where the field stood on Today: it comes down from there. */
+  from?: number;
   onBack: () => void;
   onOpenAyah: (surah: number, ayah: number, question: string) => void;
   onOpenHadith: (
@@ -98,6 +103,7 @@ export function AskScreen({
   onOpenQibla: () => void;
   onOpenHalal: () => void;
   onOpenSetup: () => void;
+  onOpenGuide: () => void;
 }) {
   const { t, language, surahName } = useTranslation();
   const colors = useColors();
@@ -105,7 +111,7 @@ export function AskScreen({
   const reduce = useReduceMotion();
   const screen = useWindowDimensions().height;
   const { selected } = useQuranTranslation();
-  const { question, answer, busy, ask, clear } = useAnswer(
+  const { question, answer, greeted, busy, ask, clear } = useAnswer(
     selected.editions.translation.language === 'ky',
     first,
   );
@@ -132,7 +138,9 @@ export function AskScreen({
 
   // The field comes down from its place on Today.
   const fall = useSharedValue(
-    first || reduce ? 0 : -(screen - FIELD - Math.max(insets.bottom, 12) - insets.top - HOME_TOP),
+    first || reduce || from === undefined
+      ? 0
+      : Math.min(0, from - (screen - FIELD - Math.max(insets.bottom, 12) - 8)),
   );
   useEffect(() => {
     if (first) return;
@@ -198,17 +206,7 @@ export function AskScreen({
     { icon: 'help-circle', title: t('ask.ex4') },
   ];
   const chip = (item: { icon: FeatherName; title: string }, index: number, onPress: () => void) => (
-    <Reanimated.View key={item.title} entering={rise(index)}>
-      <Tap
-        onPress={onPress}
-        accessibilityRole="button"
-        radius={26}
-        style={[styles.chip, { backgroundColor: colors.raised }]}
-      >
-        <Feather name={item.icon} size={19} color={colors.accent} />
-        <Text style={[type.body, styles.shrink, { color: colors.textPrimary }]}>{item.title}</Text>
-      </Tap>
-    </Reanimated.View>
+    <Chip key={item.title} {...item} index={index} onPress={onPress} />
   );
 
   const writing = keyboard !== null;
@@ -277,6 +275,7 @@ export function AskScreen({
               <Text style={[styles.asked, { color: colors.textPrimary }]}>{question}</Text>
             </Reanimated.View>
             {busy && <Thinking />}
+            {answer && greeted.length > 0 && <Say>{wordsBack(greeted, t)}</Say>}
             {answer && (
               <Reply
                 key={question}
@@ -288,6 +287,8 @@ export function AskScreen({
                 onOpenQibla={onOpenQibla}
                 onOpenHalal={onOpenHalal}
                 onOpenSetup={onOpenSetup}
+                onOpenGuide={onOpenGuide}
+                examples={examples}
                 onAsk={send}
               />
             )}
@@ -317,6 +318,34 @@ export function AskScreen({
         />
       </Reanimated.View>
     </View>
+  );
+}
+
+/** Something to ask or open, in one tap. */
+function Chip({
+  icon,
+  title,
+  index,
+  onPress,
+}: {
+  icon: FeatherName;
+  title: string;
+  index: number;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  return (
+    <Reanimated.View entering={rise(index)}>
+      <Tap
+        onPress={onPress}
+        accessibilityRole="button"
+        radius={26}
+        style={[styles.chip, { backgroundColor: colors.raised }]}
+      >
+        <Feather name={icon} size={19} color={colors.accent} />
+        <Text style={[type.body, styles.shrink, { color: colors.textPrimary }]}>{title}</Text>
+      </Tap>
+    </Reanimated.View>
   );
 }
 
@@ -368,6 +397,11 @@ function Say({ children }: { children: string }) {
   );
 }
 
+/** What is said back to a greeting, to thanks, to "who are you". */
+function wordsBack(acts: Act[], t: (key: TranslationKey) => string): string {
+  return acts.map((act) => t(`ask.talk.${act}`)).join(' ');
+}
+
 function Reply({
   answer,
   onAyah,
@@ -375,6 +409,8 @@ function Reply({
   onOpenQibla,
   onOpenHalal,
   onOpenSetup,
+  onOpenGuide,
+  examples,
   onAsk,
 }: {
   answer: Answer;
@@ -383,6 +419,8 @@ function Reply({
   onOpenQibla: () => void;
   onOpenHalal: () => void;
   onOpenSetup: () => void;
+  onOpenGuide: () => void;
+  examples: { icon: FeatherName; title: string }[];
   onAsk: (question: string) => void;
 }) {
   const { t } = useTranslation();
@@ -403,6 +441,42 @@ function Reply({
   const picture = (name: FeatherName) => <Feather name={name} size={20} color={colors.onAccent} />;
 
   switch (answer.kind) {
+    case 'talk': {
+      // After a greeting alone: what may one ask here?
+      const open = answer.acts.every((act) => act === 'salam' || act === 'hello');
+      const more = answer.acts.some((act) => act !== 'bye' && act !== 'thanks');
+      // "And how are you?" — two ways to answer that the books speak to.
+      const next = answer.acts.includes('how')
+        ? (['ask.feel1', 'ask.feel2'] as const).map((key) => ({
+            icon: 'heart' as FeatherName,
+            title: t(key),
+          }))
+        : examples;
+      return (
+        <>
+          <Say>{`${wordsBack(answer.acts, t)}${open ? ` ${t('ask.talk.open')}` : ''}`}</Say>
+          {more && (
+            <View style={[styles.chips, styles.after]}>
+              {next.map((item, index) => (
+                <Chip
+                  key={item.title}
+                  index={index + 3}
+                  {...item}
+                  onPress={() => onAsk(item.title)}
+                />
+              ))}
+            </View>
+          )}
+        </>
+      );
+    }
+    case 'guide':
+      return (
+        <>
+          <Say>{t(answer.rakats ? 'ask.rakats' : 'ask.guide')}</Say>
+          {button(t('guide.title'), picture('compass'), onOpenGuide)}
+        </>
+      );
     case 'time': {
       const name = t(`prayer.${answer.name}`);
       return (
@@ -576,8 +650,10 @@ function FoundReply({
 }) {
   const { t, language } = useTranslation();
   const colors = useColors();
-  const [ayahs, setAyahs] = useState(FIRST);
-  const [hadiths, setHadiths] = useState(FIRST);
+  // Answered in words, one ayah is enough to begin with; the nearest ones only when asked for.
+  const first = answer.near || answer.hadithFirst ? 0 : answer.summary ? 1 : FIRST;
+  const [ayahs, setAyahs] = useState(first);
+  const [hadiths, setHadiths] = useState(answer.hadithFirst ? FIRST : 0);
   const books = language === 'en' ? 'en' : 'ru';
   const corpus = useSearchCorpus('ru', books);
 
@@ -608,7 +684,7 @@ function FoundReply({
   const state = corpus.hadithState.bukhari;
   const hadithPart = (
     <View key="hadith" style={styles.part}>
-      {(found.length > 0 || state !== 'ready') && heading(t('ask.hadith'))}
+      {hadiths > 0 && found.length > 0 && heading(t('ask.hadith'))}
       {found.slice(0, hadiths).map((entry, index) => (
         <Reanimated.View key={`${entry.collection}${entry.number}`} entering={rise(index % STEP)}>
           <Tap
@@ -631,7 +707,15 @@ function FoundReply({
           </Tap>
         </Reanimated.View>
       ))}
-      {found.length > hadiths && more(() => setHadiths((n) => n + STEP))}
+      {hadiths > 0 && found.length > hadiths && more(() => setHadiths((n) => n + STEP))}
+      {hadiths === 0 && found.length > 0 && (
+        <Chip
+          icon="book"
+          title={t('ask.hadithOn', { n: found.length })}
+          index={4}
+          onPress={() => setHadiths(FIRST)}
+        />
+      )}
       {state === 'loading' ? (
         <Text style={[type.small, { color: colors.textSecondary }]}>{t('ask.gettingHadith')}</Text>
       ) : (
@@ -653,16 +737,30 @@ function FoundReply({
   );
   const ayahPart = answer.ayahs.length > 0 && (
     <View key="ayahs" style={styles.part}>
-      {answer.hadithFirst && heading(t('ask.ayahs'))}
+      {answer.hadithFirst && ayahs > 0 && heading(t('ask.ayahs'))}
       {answer.ayahs.slice(0, ayahs).map((item, index) => (
         <AyahCard
           key={`${item.surah}:${item.ayah}`}
           found={item}
-          index={ayahs === FIRST ? index + 2 : index % STEP}
+          index={ayahs === first ? index + 2 : index % STEP}
           onOpen={onAyah}
         />
       ))}
-      {answer.ayahs.length > ayahs && more(() => setAyahs((n) => n + STEP))}
+      {answer.ayahs.length > ayahs &&
+        (ayahs > 1 ? (
+          more(() => setAyahs((n) => n + STEP))
+        ) : (
+          <Chip
+            icon="book-open"
+            title={
+              answer.near
+                ? t('ask.showNear')
+                : t('ask.moreAyahs', { n: answer.ayahs.length - ayahs })
+            }
+            index={3}
+            onPress={() => setAyahs(FIRST)}
+          />
+        ))}
     </View>
   );
 
@@ -672,27 +770,33 @@ function FoundReply({
       <Say>
         {nothing
           ? t('ask.nothing')
-          : answer.ayahs.length === 0
-            ? t('ask.onlyHadith', { words: answer.about })
-            : answer.hadithFirst
-              ? found.length > 0
-                ? t('ask.foundBoth', {
-                    about: answer.about,
-                    h: found.length,
-                    n: answer.ayahs.length,
-                  })
-                : state === 'missing' || state === 'error'
-                  ? t('ask.hadithNeeded', { n: answer.ayahs.length })
-                  : t('ask.foundWords', { words: answer.about, n: answer.ayahs.length })
-              : answer.byTopic
-                ? t('ask.foundTopic', { topic: answer.about, n: answer.ayahs.length })
-                : t(answer.near ? 'ask.foundNear' : 'ask.foundWords', {
-                    words: answer.about,
-                    n: answer.ayahs.length,
-                  })}
+          : answer.summary && !answer.hadithFirst
+            ? answer.summary
+            : answer.ayahs.length === 0
+              ? t('ask.onlyHadith', { words: answer.about })
+              : answer.hadithFirst
+                ? found.length > 0
+                  ? t('ask.foundBoth', {
+                      about: answer.about,
+                      h: found.length,
+                      n: answer.ayahs.length,
+                    })
+                  : state === 'missing' || state === 'error'
+                    ? t('ask.hadithNeeded', { n: answer.ayahs.length })
+                    : t('ask.foundWords', { words: answer.about, n: answer.ayahs.length })
+                : answer.byTopic
+                  ? t('ask.foundTopic', { topic: answer.about, n: answer.ayahs.length })
+                  : t(answer.near ? 'ask.foundNear' : 'ask.foundWords', {
+                      words: answer.about,
+                      n: answer.ayahs.length,
+                    })}
       </Say>
       {answer.hadithFirst ? [hadithPart, ayahPart] : [ayahPart, hadithPart]}
-      {answer.ayahs.length + found.length > 0 && <Note index={5}>{t('ask.byWords')}</Note>}
+      {answer.summary && !answer.hadithFirst ? (
+        <Note index={5}>{t('ask.inShort')}</Note>
+      ) : (
+        ayahs + hadiths > 0 && <Note index={5}>{t('ask.byWords')}</Note>
+      )}
     </>
   );
 }
@@ -720,6 +824,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: SERIF_FONT, fontSize: 38, lineHeight: 46 },
   about: { fontSize: 16, lineHeight: 24 },
   chips: { rowGap: 8, alignItems: 'flex-start' },
+  after: { marginTop: 10 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

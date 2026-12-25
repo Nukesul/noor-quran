@@ -1,33 +1,27 @@
-import { Sheet } from '../../components/Sheet';
+import { StyleSheet, Text, View } from 'react-native';
+
 import { useTranslation } from '../../locales';
+import { spacing, type, useColors } from '../../theme';
 import { DailyHadithCard } from './DailyHadithCard';
 
-/** The hadith of the day, opened from its row at the foot of Today. */
-export function HadithSheet({
-  shown,
-  onClose,
+/** The hadith of the day at the foot of Today: its own words, to be read right there. */
+export function HadithOfDay({
   onOpen,
   onStudy,
 }: {
-  shown: boolean;
-  onClose: () => void;
   onOpen: (collection: 'bukhari', book: number, number: number) => void;
   onStudy: (id: string) => void;
 }) {
   const { t } = useTranslation();
+  const colors = useColors();
   return (
-    <Sheet shown={shown} title={t('home.hadithOfDay')} onClose={onClose}>
-      <DailyHadithCard
-        alone
-        onOpen={(collection, book, number) => {
-          onClose();
-          onOpen(collection, book, number);
-        }}
-        onStudy={(id) => {
-          onClose();
-          onStudy(id);
-        }}
-      />
-    </Sheet>
+    <View>
+      <Text style={[type.heading, styles.title, { color: colors.textPrimary }]}>
+        {t('home.hadithOfDay')}
+      </Text>
+      <DailyHadithCard alone onOpen={onOpen} onStudy={onStudy} />
+    </View>
   );
 }
+
+const styles = StyleSheet.create({ title: { marginBottom: spacing.sm } });

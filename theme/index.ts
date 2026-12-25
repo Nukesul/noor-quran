@@ -1,6 +1,8 @@
 export { lightColors, nightColors, prayerColors, sepiaColors } from './colors';
 export type { Colors } from './colors';
 
+export { skyColors, type SkyColors } from './sky';
+
 export { ThemeProvider, useTheme, useColors, type ThemeMode } from './ThemeProvider';
 
 export { iconSize, pressedOpacity, touchTarget } from './controls';

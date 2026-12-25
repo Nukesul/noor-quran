@@ -65,7 +65,11 @@ export function PrayerRows({
         return (
           <View
             key={name}
-            style={[styles.sheet, name === lit && { backgroundColor: colors.raised }]}
+            // Always filled: Android loses the round corners of a fill that comes later.
+            style={[
+              styles.sheet,
+              { backgroundColor: name === lit ? colors.raised : colors.background },
+            ]}
           >
             <View style={styles.line}>
               <Tap

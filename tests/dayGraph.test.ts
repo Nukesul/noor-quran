@@ -52,6 +52,11 @@ test('noon is the top, sunrise and Maghrib are on the horizon, night is under it
   assert.ok(yOf(400, PLACE.fajr * 400) > HORIZON + 10);
 });
 
+test('the label of the hand stands over the line everywhere', () => {
+  // DayGraph's label ends at 34; the highest point is half a stroke higher than the line.
+  for (let x = 0; x <= 400; x++) assert.ok(yOf(400, x) - 5 > 34);
+});
+
 test('the line has no break at the horizon', () => {
   for (const x of [PLACE.sunrise * 400, PLACE.maghrib * 400]) {
     const a = yOf(400, x) - yOf(400, x - 0.5);

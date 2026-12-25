@@ -42,7 +42,7 @@ export type Screen =
       back: Screen;
     }
   /** The one field on Today: ask for an ayah, a hadith, a prayer's time. */
-  | { name: 'ask'; question?: string; back: Screen }
+  | { name: 'ask'; question?: string; from?: number; back: Screen }
   | { name: 'search'; state?: SearchState; back: Screen }
   /** The study screen, on its own: the tab bar steps aside so a thumb cannot miss. */
   | { name: 'study'; request: StudyRequest; key: number; back: Screen }

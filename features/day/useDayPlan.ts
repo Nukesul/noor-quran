@@ -49,7 +49,7 @@ export interface DayPlanData {
 
 /** Everything the Home plan shows, recomputed as time passes and things get done. */
 export function useDayPlan(progress: HifzProgressMap): DayPlanData {
-  const now = useNow(30_000);
+  const now = useNow();
   const prayer = usePrayerState();
   const assignment = useAssignment();
   const lessonDay = useLastLessonDay();

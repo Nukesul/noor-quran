@@ -18,7 +18,16 @@ import {
   type PrayerName,
 } from '../../services/prayer/prayerTimes';
 import { remindersSupported } from '../../services/reminders/notifications';
-import { screenPadding, SERIF_FONT, spacing, tabular, type, useColors } from '../../theme';
+import {
+  screenPadding,
+  SERIF_FONT,
+  spacing,
+  tabular,
+  type,
+  useColors,
+  type SkyColors,
+} from '../../theme';
+import { SkyHead } from '../home/SkyHead';
 import { DayGraph } from './DayGraph';
 import { ForbiddenSheet } from './ForbiddenSheet';
 import { PrayerRows } from './PrayerRows';
@@ -59,6 +68,8 @@ export function TodayPrayer({
   place,
   state,
   now,
+  sky,
+  top,
   onOpenGuide,
   onOpenForbiddenHadith,
   tasks,
@@ -66,6 +77,9 @@ export function TodayPrayer({
   place: Place;
   state: PrayerState;
   now: Date;
+  sky: SkyColors;
+  /** What stands over the words on the same sky: the city, the qibla. */
+  top: ReactNode;
   onOpenGuide: () => void;
   onOpenForbiddenHadith: () => void;
   /** What there is to do after a prayer; null when nothing. */
@@ -302,130 +316,152 @@ export function TodayPrayer({
   };
 
   return (
-    <View style={[styles.wide, { width }]}>
-      <View style={styles.hero}>
-        <View style={styles.words}>
-          <View style={styles.flex}>
-            <Text
-              style={[styles.label, tabular, { color: colors.highlight }]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
-            >
-              {words.label}
-              <Text style={{ color: colors.textPrimary }}>{` · ${words.line}`}</Text>
-            </Text>
-            <Text
-              style={[
-                styles.name,
-                tabular,
-                {
-                  fontSize: Math.min(40, width * 0.1),
-                  color: colors.textPrimary,
-                },
-              ]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.6}
-              maxFontSizeMultiplier={1.1}
-            >
-              {words.title}
-            </Text>
-          </View>
-          {words.right && (
-            <View style={styles.right}>
-              <Text style={[type.small, { color: colors.textSecondary }]}>{words.right.label}</Text>
-              <Text
-                style={[styles.line, tabular, { color: colors.textPrimary }]}
-                maxFontSizeMultiplier={1.1}
-              >
-                {words.right.name && <Text style={styles.nextName}>{`${words.right.name}  `}</Text>}
-                {words.right.time}
-              </Text>
+    <View style={styles.wide}>
+      <SkyHead sky={sky}>
+        {top}
+        <View style={[styles.column, { width }]}>
+          <View style={styles.hero}>
+            <View style={styles.words}>
+              <View style={styles.flex}>
+                <Text
+                  style={[styles.label, tabular, { color: sky.quiet }]}
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.2}
+                >
+                  {words.label}
+                </Text>
+                <Text
+                  style={[
+                    styles.name,
+                    tabular,
+                    { fontSize: Math.min(46, width * 0.115), color: colors.textPrimary },
+                  ]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.6}
+                  maxFontSizeMultiplier={1.1}
+                >
+                  {words.title}
+                </Text>
+                <Text
+                  style={[styles.left, tabular, { color: colors.textPrimary }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                  maxFontSizeMultiplier={1.2}
+                >
+                  {words.line}
+                </Text>
+              </View>
+              {words.right && (
+                <View style={styles.right}>
+                  <Text style={[styles.label, { color: sky.quiet }]} maxFontSizeMultiplier={1.2}>
+                    {words.right.label}
+                  </Text>
+                  <Text
+                    style={[styles.time, tabular, { color: colors.textPrimary }]}
+                    maxFontSizeMultiplier={1.1}
+                  >
+                    {words.right.time}
+                  </Text>
+                  <Text
+                    style={[styles.left, { color: colors.textPrimary }]}
+                    maxFontSizeMultiplier={1.2}
+                  >
+                    {words.right.name ?? ' '}
+                  </Text>
+                </View>
+              )}
             </View>
-          )}
+
+            {active && probe === null && (
+              <RedLine
+                text={`${t(`sky.forbidden.${active.kind}`)}, ${clock(active.start)}–${clock(active.end)}`}
+                onPress={() => setWhy(true)}
+              />
+            )}
+          </View>
+
+          <DayGraph
+            graph={graph}
+            forbidden={forbidden}
+            now={live ? now : null}
+            lit={lit}
+            onPick={choose}
+            onProbe={setProbe}
+            probe={probe}
+            halo={sky.low}
+          />
+        </View>
+      </SkyHead>
+
+      <View style={[styles.column, { width }]}>
+        <View style={styles.day}>
+          {arrow(-1)}
+          <Text
+            style={[
+              styles.date,
+              { fontSize: width < 390 ? 14.5 : 16, color: colors.textSecondary },
+            ]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            maxFontSizeMultiplier={1.2}
+          >
+            {ahead < 2 && (
+              <Text style={[styles.strong, { color: colors.textPrimary }]}>
+                {`${live ? t('home.today') : t('prayer.tomorrow')}, `}
+              </Text>
+            )}
+            {dayLabel(day, language)}
+          </Text>
+          {arrow(1)}
+          <Tap
+            onPress={() => setWhy(true)}
+            accessibilityRole="button"
+            accessibilityLabel={t('sky.forbiddenTitle')}
+            radius={12}
+            style={styles.legend}
+          >
+            <View style={[styles.dash, { backgroundColor: colors.danger }]} />
+            <Text
+              style={[styles.legendText, { color: colors.textSecondary }]}
+              maxFontSizeMultiplier={1.15}
+            >
+              {t('prayer.legend')}
+            </Text>
+          </Tap>
         </View>
 
-        {active && probe === null && (
-          <RedLine
-            text={`${t(`sky.forbidden.${active.kind}`)} · ${clock(active.start)}–${clock(active.end)}`}
-            onPress={() => setWhy(true)}
+        <View style={styles.rows}>
+          <PrayerRows
+            times={times}
+            now={live ? now : null}
+            current={current}
+            gone={
+              moment
+                ? (now.getTime() - moment.from.getTime()) /
+                  (moment.to.getTime() - moment.from.getTime())
+                : 0
+            }
+            next={nextToday}
+            lit={lit}
+            bells={remindersSupported ? state.notify : undefined}
+            onPress={choose}
+            onBell={(name) => void bell(name)}
+            under={under}
           />
-        )}
-      </View>
-
-      <DayGraph
-        graph={graph}
-        forbidden={forbidden}
-        now={live ? now : null}
-        lit={lit}
-        onPick={choose}
-        onProbe={setProbe}
-      />
-
-      <View style={styles.day}>
-        {arrow(-1)}
-        <Text
-          style={[styles.date, { fontSize: width < 390 ? 14.5 : 16, color: colors.textSecondary }]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.8}
-          maxFontSizeMultiplier={1.2}
-        >
-          {ahead < 2 && (
-            <Text style={[styles.strong, { color: colors.textPrimary }]}>
-              {live ? t('home.today') : t('prayer.tomorrow')}
-              {' · '}
+          {foreignClock(times.dhuhr) && (
+            <Text style={[type.small, styles.message, { color: colors.textSecondary }]}>
+              {t('prayer.foreignClock')}
             </Text>
           )}
-          {dayLabel(day, language)}
-        </Text>
-        {arrow(1)}
-        <Tap
-          onPress={() => setWhy(true)}
-          accessibilityRole="button"
-          accessibilityLabel={t('sky.forbiddenTitle')}
-          radius={12}
-          style={styles.legend}
-        >
-          <View style={[styles.dash, { backgroundColor: colors.danger }]} />
-          <Text
-            style={[styles.legendText, { color: colors.textSecondary }]}
-            maxFontSizeMultiplier={1.15}
-          >
-            {t('prayer.legend')}
-          </Text>
-        </Tap>
-      </View>
-
-      <View style={styles.rows}>
-        <PrayerRows
-          times={times}
-          now={live ? now : null}
-          current={current}
-          gone={
-            moment
-              ? (now.getTime() - moment.from.getTime()) /
-                (moment.to.getTime() - moment.from.getTime())
-              : 0
-          }
-          next={nextToday}
-          lit={lit}
-          bells={remindersSupported ? state.notify : undefined}
-          onPress={choose}
-          onBell={(name) => void bell(name)}
-          under={under}
-        />
-        {foreignClock(times.dhuhr) && (
-          <Text style={[type.small, styles.message, { color: colors.textSecondary }]}>
-            {t('prayer.foreignClock')}
-          </Text>
-        )}
-        {message && !open && (
-          <Text style={[type.small, styles.message, { color: colors.textSecondary }]}>
-            {message}
-          </Text>
-        )}
+          {message && !open && (
+            <Text style={[type.small, styles.message, { color: colors.textSecondary }]}>
+              {message}
+            </Text>
+          )}
+        </View>
       </View>
 
       <ForbiddenSheet
@@ -483,8 +519,9 @@ function Action({
 }
 
 const styles = StyleSheet.create({
-  wide: { marginHorizontal: -screenPadding, alignSelf: 'center' },
-  day: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
+  wide: { marginHorizontal: -screenPadding },
+  column: { alignSelf: 'center' },
+  day: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, marginTop: 4 },
   step: { width: 44, height: 38, alignItems: 'center', justifyContent: 'center' },
   off: { opacity: 0.3 },
   date: { lineHeight: 22, flexShrink: 1 },
@@ -499,15 +536,16 @@ const styles = StyleSheet.create({
   },
   legendText: { fontSize: 14, lineHeight: 20 },
   dash: { width: 16, height: 5, borderRadius: 3 },
-  hero: { paddingHorizontal: screenPadding, marginBottom: 6 },
+  hero: { paddingHorizontal: screenPadding, marginTop: 4, marginBottom: 14 },
   rows: { marginHorizontal: 8 },
   flex: { flex: 1 },
-  words: { flexDirection: 'row', alignItems: 'flex-end', columnGap: 10 },
-  label: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
-  name: { fontFamily: SERIF_FONT, lineHeight: 46 },
-  line: { fontSize: 20, lineHeight: 32, fontWeight: '700' },
-  right: { alignItems: 'flex-end', paddingBottom: 5 },
-  nextName: { fontWeight: '400' },
+  words: { flexDirection: 'row', columnGap: 12 },
+  label: { fontSize: 16, lineHeight: 22 },
+  name: { fontFamily: SERIF_FONT, lineHeight: 54 },
+  left: { fontSize: 17, lineHeight: 24, fontWeight: '500' },
+  // Both columns stand on the same three lines.
+  time: { fontSize: 26, lineHeight: 54, fontWeight: '600' },
+  right: { alignItems: 'flex-end' },
   red: {
     flexDirection: 'row',
     alignItems: 'center',

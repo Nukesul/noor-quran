@@ -13,6 +13,8 @@ import {
   type Found,
 } from '../../services/ask/quranIndex';
 import { subjectOf, SUBJECTS } from '../../services/ask/subjects';
+import { SUMMARIES } from '../../services/ask/summaries';
+import { talkOf, type Act } from '../../services/ask/talk';
 import { understand, type Books } from '../../services/ask/understand';
 import { usePrayerState } from '../../services/prayer/prayerStore';
 import { dayTimes, nextPrayer, type DayTime } from '../../services/prayer/prayerTimes';
@@ -22,6 +24,9 @@ import { findSurahs } from '../../services/search/surahs';
 
 /** What the app can say to a question. Every text in it comes from the app's own books. */
 export type Answer =
+  /** A greeting, thanks, "who are you": a word back. */
+  | { kind: 'talk'; acts: Act[] }
+  | { kind: 'guide'; rakats: boolean }
   | { kind: 'time'; name: DayTime; at: Date; tomorrow: boolean; place: string }
   | { kind: 'noCity' }
   | { kind: 'qibla' }
@@ -35,6 +40,8 @@ export type Answer =
       /** No ayah has every word: these only come closest. */
       near?: boolean;
       byTopic: boolean;
+      /** The answer in words; the ayahs it retells stand first. */
+      summary?: string;
       ayahs: Found[];
       /** For the hadiths, which are in one language and searched where they are stored. */
       terms: { ru: Term[]; en: Term[] };
@@ -42,6 +49,15 @@ export type Answer =
       known?: SearchTopic['known'];
     }
   | { kind: 'nothing' };
+
+/** The ayahs a summary retells, then the others. */
+function led(id: string, ayahs: Found[]): Found[] {
+  const first = (SUMMARIES[id]?.ayahs ?? []).map(([surah, ayah]) => ({ surah, ayah }));
+  return [
+    ...first,
+    ...ayahs.filter((item) => !first.some((a) => a.surah === item.surah && a.ayah === item.ayah)),
+  ];
+}
 
 /** The search takes a moment on purpose: long enough to be seen, never long enough to wait for. */
 const SEEN_MS = 650;
@@ -56,6 +72,8 @@ export function useAnswer(readsKyrgyz: boolean, first?: string) {
   const prayer = usePrayerState();
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState<Answer | null>(null);
+  /** The greeting before a question: answered first. */
+  const [greeted, setGreeted] = useState<Act[]>([]);
   const [busy, setBusy] = useState(false);
   const run = useRef(0);
 
@@ -84,8 +102,9 @@ export function useAnswer(readsKyrgyz: boolean, first?: string) {
           kind: 'found',
           about: topic ? topicTitle(topic, language) : text,
           byTopic: true,
+          summary: SUMMARIES[topicId]?.[language],
           // Looked up in the translation that will be shown, so the word is there to see.
-          ayahs: findAyahs(readsKyrgyz ? { ky, ru: [] } : { ky: [], ru }, false),
+          ayahs: led(topicId, findAyahs(readsKyrgyz ? { ky, ru: [] } : { ky: [], ru }, false)),
           terms: { ru, en },
           hadithFirst,
           known: topic?.known,
@@ -96,6 +115,8 @@ export function useAnswer(readsKyrgyz: boolean, first?: string) {
         case 'halal':
         case 'nothing':
           return { kind: intent.kind };
+        case 'guide':
+          return { kind: 'guide', rakats: intent.rakats };
         case 'verse':
           return { kind: 'verse', surah: intent.surah, ayah: intent.ayah };
         case 'ruling':
@@ -139,9 +160,14 @@ export function useAnswer(readsKyrgyz: boolean, first?: string) {
                   ? subject.titleKy
                   : subject.titleRu,
             byTopic: true,
-            ayahs: subject.ayahs.map(([surah, ayah]) => ({ surah, ayah })),
+            summary: SUMMARIES[subject.id]?.[language],
+            ayahs: led(
+              subject.id,
+              subject.ayahs.map(([surah, ayah]) => ({ surah, ayah })),
+            ),
             terms: { ru: stems(subject.hadithRu), en: stems(subject.hadithEn) },
             hadithFirst: intent.hadithFirst,
+            known: subject.known,
           };
         }
         case 'topic':
@@ -175,14 +201,26 @@ export function useAnswer(readsKyrgyz: boolean, first?: string) {
       const mine = ++run.current;
       setQuestion(asked);
       setAnswer(null);
+      setGreeted([]);
       setBusy(true);
+      const { acts, rest } = talkOf(asked);
+      const reply = async (): Promise<{ answer: Answer; greeted: Act[] }> => {
+        if (acts.length === 0) return { answer: await work(asked), greeted: [] };
+        if (rest === '') return { answer: { kind: 'talk', acts }, greeted: [] };
+        const own = await work(rest);
+        // Nothing after the greeting to answer: then the word was asked about, not said.
+        return own.kind === 'nothing'
+          ? { answer: await work(asked), greeted: [] }
+          : { answer: own, greeted: acts };
+      };
       const [result] = await Promise.all([
-        work(asked),
+        reply(),
         new Promise((resolve) => setTimeout(resolve, now ? 0 : SEEN_MS)),
       ]);
       // A newer question has been asked meanwhile.
       if (mine !== run.current) return;
-      setAnswer(result);
+      setAnswer(result.answer);
+      setGreeted(result.greeted);
       setBusy(false);
     },
     [work],
@@ -192,6 +230,7 @@ export function useAnswer(readsKyrgyz: boolean, first?: string) {
     run.current++;
     setQuestion('');
     setAnswer(null);
+    setGreeted([]);
     setBusy(false);
   }, []);
 
@@ -203,5 +242,5 @@ export function useAnswer(readsKyrgyz: boolean, first?: string) {
     void ask(first, true);
   }, [ask, first, prayer]);
 
-  return { question, answer, busy, ask, clear };
+  return { question, answer, greeted, busy, ask, clear };
 }

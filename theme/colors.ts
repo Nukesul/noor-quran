@@ -2,8 +2,9 @@
  * Noor Quran — color tokens.
  *
  * Three lights for the whole app, the same three as the reader's papers:
- * day (warm paper), evening (sepia) and night. The page under words is always
- * flat; every ink below is at least 4.5:1 on every fill it is used on.
+ * day (warm paper), evening (sepia) and night. The page under words is
+ * flat; only the head of Today lies on the sky of the hour (sky.ts). Every ink
+ * below is at least 4.5:1 on every fill it is used on.
  *
  * All palettes share the same keys so consumers never branch on scheme —
  * they ask for `colors.background` and get the right one.
@@ -96,14 +97,14 @@ const nightColors: Colors = {
 
 /** The colour of each prayer: for its dot, its bar and its arc. Never for a page or for words. */
 export function prayerColors(isDark: boolean) {
+  // On paper and on the day's sky the lighter ones would be lost: deeper there.
   return {
-    fajr: '#C98AA6',
-    sunrise: '#E2B26B',
-    dhuhr: '#5C8FCB',
-    asr: '#D2A03C',
-    maghrib: '#D06F4A',
-    // Violet is lost on the dark page: a lighter one there.
-    isha: isDark ? '#8B80DC' : '#5A4FB0',
+    fajr: isDark ? '#C98AA6' : '#A85A80',
+    sunrise: isDark ? '#E2B26B' : '#A96C16',
+    dhuhr: isDark ? '#6C9DD6' : '#3F78BA',
+    asr: isDark ? '#D2A03C' : '#A66F0C',
+    maghrib: isDark ? '#D9805C' : '#C2532B',
+    isha: isDark ? '#9A90E6' : '#5A4FB0',
   } as const;
 }
 

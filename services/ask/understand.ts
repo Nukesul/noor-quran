@@ -11,6 +11,8 @@ export type Intent =
   /** When a prayer is; `null` is the next one. */
   | { kind: 'time'; prayer: PrayerName | 'sunrise' | null }
   | { kind: 'qibla' }
+  /** How to pray: the app has a guide. `rakats`: how many. */
+  | { kind: 'guide'; rakats: boolean }
   /** About a product: only the "Is it halal?" section may speak of it. */
   | { kind: 'halal' }
   /** "May I…?": a scholar's to answer. The words still find ayahs on the subject. */
@@ -45,6 +47,20 @@ const PRAYER_WORDS: [PrayerName | 'sunrise', RegExp][] = [
 const WHEN =
   /^(канча|качан|саат|убак|убагы|когда|скольк|время|времени|час|when|time|кийинки|следующ|next)/;
 const PRAYER = /^(намаз|молитв|prayer|salah|salat)/;
+const PRAYING = /^(намаз|молит|молят|помолит|pray|salah|salat|омовен|вуду|даарат|wudu|ablution)/;
+const HOW = /^(как|кантип|how)$/;
+const RAKATS = /^(рака+т|рек[аэе]+т|raka)/;
+/** "Who is…", "what is…": with one of these beside it, the word itself is asked about. */
+const ASKING = new Set(
+  'кто что такой такое такая это значит ким эмне деген деген бул who what is are the mean'.split(
+    ' ',
+  ),
+);
+const BASICS: [string, RegExp][] = [
+  ['allah', /^(аллах|алла$|кудай|бог$|allah|god$)/],
+  ['islam', /^(ислам|islam)/],
+  ['prophet', /^(мухам+[ае]д|пророк$|пайгамбар|muham+[ae]d|mohammed|prophet$)/],
+];
 const QIBLA = /^(кыбла|кибл|qibla|kibla)/;
 const HALAL = /^(халал|халял|halal)/;
 const RULING =
@@ -141,8 +157,20 @@ export function understand(
 
   if (has(QIBLA)) return { kind: 'qibla' };
 
+  const bare = all.filter((word) => !ASKING.has(word));
+  if (bare.length > 0 && bare.length < all.length) {
+    const basic = BASICS.find(([, test]) => bare.every((word) => test.test(word)));
+    if (basic) return { kind: 'subject', id: basic[0], hadithFirst: false };
+    const pair = /^(пророк|пайгамбар|prophet)$/.test(bare[0]) && bare.length === 2;
+    if (pair && BASICS[2][1].test(bare[1]))
+      return { kind: 'subject', id: 'prophet', hadithFirst: false };
+  }
+
   const aboutTexts = has(AYAH) || has(HADITH);
   if (!aboutTexts) {
+    if (has(RAKATS)) return { kind: 'guide', rakats: true };
+    if (has(HOW) && has(PRAYING) && !has(WHEN) && !all.includes('не'))
+      return { kind: 'guide', rakats: false };
     const prayer = PRAYER_WORDS.find(([, test]) => has(test))?.[0];
     if (prayer && (has(WHEN) || all.length === 1)) return { kind: 'time', prayer };
     if (/күн(дүн)? чыг/.test(all.join(' ')) && has(WHEN))
