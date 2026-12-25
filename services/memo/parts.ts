@@ -15,11 +15,47 @@ const ARABIC_BREAK = /[ۖ-ۜ،؛؟۔.!]$/;
 const LATIN_STRONG_BREAK = /[.!?;:»"]$/;
 const LATIN_SOFT_BREAK = /[,—–-]$/;
 
+/**
+ * Whether most of the letters are Arabic. Only letters are counted: a fully
+ * vowelled ayah has about as many marks as letters, and with the marks counted
+ * nearly a third of the Quran passed for a foreign text.
+ */
 export function isArabicText(text: string): boolean {
-  const letters = text.replace(/\s/g, '');
-  if (!letters) return false;
-  const arabic = [...letters].filter((char) => ARABIC.test(char)).length;
-  return arabic / letters.length > 0.5;
+  const letters = text.match(/\p{L}/gu) ?? [];
+  return letters.filter((letter) => ARABIC.test(letter)).length > letters.length / 2;
+}
+
+/**
+ * What was copied, as the fields of an own text. A dua is often sent with its
+ * meaning under it: the lines in Arabic are to be learned, the others explain
+ * them. A text in one language stays as it is.
+ */
+export function pasted(copied: string): { text: string; translation: string } {
+  const lines = copied
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const arabic = lines.filter(isArabicText);
+  const others = lines.filter((line) => !isArabicText(line));
+  return arabic.length > 0 && others.length > 0
+    ? { text: arabic.join('\n'), translation: others.join('\n') }
+    : { text: copied.trim(), translation: '' };
+}
+
+const NAME_WORDS = 4;
+
+/**
+ * A name for a text left without one: its first words. Those of the meaning, if
+ * the text is Arabic and has one, so that the person knows it in the list.
+ */
+export function nameOf(text: string, translation: string): string {
+  const said = (isArabicText(text) && translation.trim()) || text.trim();
+  const words = said.split(/\s+/);
+  if (words.length <= NAME_WORDS) return words.join(' ');
+  return `${words
+    .slice(0, NAME_WORDS)
+    .join(' ')
+    .replace(/[^\p{L}\p{M}\p{N}]+$/u, '')}…`;
 }
 
 /** Words, keeping a standalone pause mark with the word before it. */
@@ -71,25 +107,6 @@ export function splitIntoParts(text: string): string[][] {
     parts[parts.length - 1] = [...parts[parts.length - 1], ...tail];
   }
   return parts;
-}
-
-export type ChainStep = { kind: 'learn'; part: number } | { kind: 'join'; upTo: number };
-
-/**
- * The classic way to learn a long text: learn a part, then recite everything
- * so far joined together, then the next part.
- *
- *   learn 1 · learn 2 · join 1–2 · learn 3 · join 1–3 · …
- *
- * The last join is the whole text. A one-part text is a single learn step.
- */
-export function chainSteps(partCount: number): ChainStep[] {
-  const steps: ChainStep[] = [];
-  for (let part = 0; part < partCount; part++) {
-    steps.push({ kind: 'learn', part });
-    if (part >= 1) steps.push({ kind: 'join', upTo: part });
-  }
-  return steps;
 }
 
 /** A part, and which of the source segments (ayahs) it comes from. */

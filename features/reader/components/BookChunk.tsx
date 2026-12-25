@@ -5,6 +5,7 @@ import { ArabicText } from '../../../components/ArabicText';
 import {
   ARABIC_FONT,
   bookArabicSize,
+  MAX_PROSE_WIDTH,
   MAX_READING_WIDTH,
   screenPadding,
   spacing,
@@ -204,6 +205,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
   },
   gloss: {
+    maxWidth: MAX_PROSE_WIDTH,
     paddingTop: spacing.md,
   },
   glossEntry: {

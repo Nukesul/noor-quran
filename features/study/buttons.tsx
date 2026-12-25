@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import type { ComponentProps } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Tap } from '../../components/motion';
 import { spacing, useColors } from '../../theme';
@@ -38,11 +38,14 @@ export function SmallButton({
 
 export function BigButton({
   label,
+  sub,
   icon,
   primary,
   onPress,
 }: {
   label: string;
+  /** A second, smaller line: what the answer leads to. */
+  sub?: string;
   icon?: Icon;
   primary?: boolean;
   onPress: () => void;
@@ -53,18 +56,21 @@ export function BigButton({
     <Tap
       onPress={onPress}
       accessibilityRole="button"
-      radius={18}
+      radius={20}
+      accessibilityLabel={sub ? `${label}, ${sub}` : label}
       style={[styles.big, { backgroundColor: primary ? colors.accent : colors.surface }]}
     >
-      {icon && <Feather name={icon} size={18} color={ink} />}
-      <Text
-        style={[styles.bigText, { color: ink }]}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.75}
-      >
-        {label}
-      </Text>
+      {icon && <Feather name={icon} size={20} color={ink} />}
+      <View style={!icon && styles.words}>
+        <Text style={[styles.bigText, { color: ink }]} numberOfLines={2}>
+          {label}
+        </Text>
+        {sub && (
+          <Text style={[styles.sub, { color: ink }]} numberOfLines={1}>
+            {sub}
+          </Text>
+        )}
+      </View>
     </Tap>
   );
 }
@@ -81,13 +87,15 @@ const styles = StyleSheet.create({
   smallText: { fontSize: 15 },
   big: {
     flex: 1,
-    minHeight: 58,
-    borderRadius: 18,
+    minHeight: 64,
+    borderRadius: 20,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     columnGap: 8,
     paddingHorizontal: spacing.sm,
   },
-  bigText: { fontSize: 17, fontWeight: '600', flexShrink: 1 },
+  words: { flex: 1 },
+  bigText: { fontSize: 18, lineHeight: 24, fontWeight: '600', textAlign: 'center' },
+  sub: { fontSize: 14, lineHeight: 18, textAlign: 'center' },
 });

@@ -3,7 +3,7 @@ import { bundledSurahText } from '../../../data/quran';
 import type { Surah, SurahSummary, Verse } from '../../../types/quran';
 import { AL_FATIHAH } from '../data/alFatihah';
 import { ARABIC_UTHMANI, KYRGYZ_HAKIMOV, RUSSIAN_KULIEV } from '../editions';
-import { separateBismillah, stripByteOrderMark } from '../textRules';
+import { ayahText, stripByteOrderMark } from '../textRules';
 import type { QuranDataSource, SurahRequest } from '../types';
 
 /**
@@ -50,14 +50,12 @@ function build(surahNumber: number, pair: Pair): Surah | null {
     if (translations.length === summary.versesCount) {
       const verses: Verse[] = text.u.map((raw, index) => {
         const numberInSurah = index + 1;
-        const arabic = stripByteOrderMark(raw);
         const footnotes = pair === 'hakimov' ? stripByteOrderMark(text.f[index] ?? '').trim() : '';
         return {
           id: `${surahNumber}:${numberInSurah}`,
           surahNumber,
           numberInSurah,
-          arabic:
-            numberInSurah === 1 ? separateBismillah(arabic, summary.showsBismillahHeader) : arabic,
+          arabic: ayahText(raw, numberInSurah, summary.showsBismillahHeader),
           translation: stripByteOrderMark(translations[index]),
           ...(footnotes ? { footnotes } : {}),
         };

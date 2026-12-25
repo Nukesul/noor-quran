@@ -5,13 +5,17 @@ import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
 import { useTranslation } from '../../locales';
 import { loadHadith, type Hadith } from '../../services/hadith/hadithService';
 import { quranService } from '../../services/quran';
+import { cyrillicReading } from '../../services/quran/cyrillic';
 import { loadTransliteration } from '../../services/quran/transliteration';
+import { displayTranslit } from '../../services/quran/translitDisplay';
+import { quranWords } from '../../services/study/words';
+import { withoutNumbers } from '../../services/text/presentation';
 
 export interface DhikrAyah {
   number: number;
   arabic: string;
   translation: string;
-  /** Tanzil's Latin transliteration, when it loaded. */
+  /** How it is read, in letters the person knows: Cyrillic, or Tanzil's Latin in English. */
   translit?: string;
 }
 
@@ -45,15 +49,20 @@ export function useDhikrContent(source: DhikrSource): { state: State; retry: () 
         const [surah, translit] = await Promise.all([
           quranService.getSurah(source.surah, { editions, signal: controller.signal }),
           // A help for those still learning to read; the dhikr works without it.
-          loadTransliteration(source.surah, controller.signal).catch(() => [] as string[]),
+          language === 'en'
+            ? loadTransliteration(source.surah, controller.signal).catch(() => [] as string[])
+            : ([] as string[]),
         ]);
         const ayahs = surah.verses
           .filter((verse) => verse.numberInSurah >= source.from && verse.numberInSurah <= source.to)
           .map((verse) => ({
             number: verse.numberInSurah,
             arabic: verse.arabic,
-            translation: verse.translation,
-            translit: translit[verse.numberInSurah - 1] || undefined,
+            translation: withoutNumbers(verse.translation),
+            translit:
+              language === 'en'
+                ? displayTranslit(translit[verse.numberInSurah - 1] ?? '') || undefined
+                : cyrillicReading(quranWords(verse.arabic), language),
           }));
         return ayahs.length > 0 ? { kind: 'quran', ayahs } : null;
       }

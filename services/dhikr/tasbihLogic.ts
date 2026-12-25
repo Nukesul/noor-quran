@@ -38,8 +38,3 @@ export function milestone(count: number, target: number | null): 'target' | 'rou
   if (count > 0 && count % ROUND === 0) return 'round';
   return 'none';
 }
-
-/** The index one step along a list of `length`, wrapping round at either end. */
-export function wrapIndex(index: number, step: number, length: number): number {
-  return (((index + step) % length) + length) % length;
-}

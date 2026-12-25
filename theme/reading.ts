@@ -83,12 +83,13 @@ export const BOOK_ARABIC_SIZES: readonly TextSize[] = [
  * landscape and for tablets, which would otherwise run Arabic the full width of
  * the screen — unreadable for the same reason a newspaper uses columns.
  *
- * 680 rather than something tighter: at the default Arabic size this lands
- * around sixty-five characters a line, inside the comfortable measure, while
- * still filling enough of a landscape screen that the page does not read as a
- * narrow strip stranded in empty space.
+ * Wide enough that a phone lying on its side fills its page with Arabic, whose
+ * words stand far apart; the translation under it has a measure of its own.
  */
-export const MAX_READING_WIDTH = 680;
+export const MAX_READING_WIDTH = 860;
+
+/** The translation keeps a narrower one: Arabic lines are loose, small print is not. */
+export const MAX_PROSE_WIDTH = 720;
 
 export const TRANSLATION_SIZES: readonly TextSize[] = [
   { fontSize: 14, lineHeight: 24 },

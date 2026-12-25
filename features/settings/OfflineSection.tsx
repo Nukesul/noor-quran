@@ -25,7 +25,7 @@ import { spacing, useColors } from '../../theme';
  * on the phone. The players use the files by themselves once they are there.
  */
 export function OfflineSection() {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const colors = useColors();
   const { editions } = useQuranTranslation();
   const list = useMemo(
@@ -57,7 +57,8 @@ export function OfflineSection() {
       if (stop.current) break;
       await Promise.allSettled([
         quranService.getSurah(surah, { editions }),
-        loadTransliteration(surah),
+        // Everyone else reads the letters of their own alphabet, made on the phone.
+        language === 'en' ? loadTransliteration(surah) : null,
         loadWordTiming(surah),
       ]);
     }

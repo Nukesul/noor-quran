@@ -1,4 +1,4 @@
-export { LanguageProvider, useTranslation } from './LanguageProvider';
+export { LanguageProvider, Speaking, useTranslation } from './LanguageProvider';
 export type { Translation, TranslationParams } from './LanguageProvider';
 
 export { surahName } from './surahName';

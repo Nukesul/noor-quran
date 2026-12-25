@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Tap } from '../../components/motion';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { SafeArea } from '../../components/SafeArea';
 import { TabIcon } from '../../components/TabBar';
 import { askNotificationPermission, useRescheduleReminders } from '../../hooks/useReminders';
 import {
@@ -103,7 +103,7 @@ export function OnboardingScreen({ onStartCourse }: { onStartCourse: () => void 
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeArea style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.top}>
         <View style={styles.dots}>
           {Array.from({ length: STEPS }, (_, index) => (
@@ -321,7 +321,7 @@ export function OnboardingScreen({ onStartCourse }: { onStartCourse: () => void 
           </Tap>
         </View>
       )}
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

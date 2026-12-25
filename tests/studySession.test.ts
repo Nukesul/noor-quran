@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { answer, createSession, current, isFinished, summary } from '../services/study/session.ts';
+import { answer, createSession, current, isFinished, studied } from '../services/study/session.ts';
 
 test('remember moves to the next item', () => {
   const s = answer(createSession(['a', 'b']), 'remember');
@@ -31,12 +31,12 @@ test('undo is the previous value: the re-queued copy goes too', () => {
   assert.equal(current(before), 'a');
 });
 
-test('the summary counts items, not passes', () => {
+test('what was studied names each item once, not each pass', () => {
   let s = createSession(['a', 'b']);
   s = answer(s, 'again');
   s = answer(s, 'remember');
   s = answer(s, 'remember');
-  assert.deepEqual(summary(s), { seen: 2, again: 1 });
+  assert.deepEqual(studied(s), ['a', 'b']);
 });
 
 test('an empty session is finished', () => {

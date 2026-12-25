@@ -1,3 +1,6 @@
+import type { HadithRef } from '../../constants/searchTopics';
+import { hear } from './fold';
+
 /**
  * What people come with in their own words — anger, sorrow, a debt — and the
  * ayahs that speak of it, by number. A word search cannot find these: the ayah
@@ -9,19 +12,19 @@ export interface Subject {
   titleRu: string;
   titleKy: string;
   titleEn: string;
-  /** How it is asked about, in the three languages: the start of a word. */
-  asked: RegExp;
+  /**
+   * How it is asked about, in the three languages: see `hear` in fold.ts. None
+   * for those only found by "who is…", "what is…": see understand.ts.
+   */
+  asked?: string;
   /** Surah and ayah. */
   ayahs: readonly (readonly [number, number])[];
   /** Stems to look for in the hadiths. */
   hadithRu: readonly string[];
   hadithEn: readonly string[];
-  /** The hadith it is known by: it goes first. */
-  known?: { collection: 'bukhari'; number: number };
+  /** The hadiths it is known by: they go first. */
+  known: readonly HadithRef[];
 }
-
-/** Found by `understand` in "who is…", "what is…", never by a word alone. */
-const NEVER = /(?!)/;
 
 export const SUBJECTS: readonly Subject[] = [
   {
@@ -29,7 +32,6 @@ export const SUBJECTS: readonly Subject[] = [
     titleRu: 'Аллах',
     titleKy: 'Аллах',
     titleEn: 'Allah',
-    asked: NEVER,
     ayahs: [
       [112, 1],
       [112, 2],
@@ -42,13 +44,17 @@ export const SUBJECTS: readonly Subject[] = [
     ],
     hadithRu: ['девяносто девять имен'],
     hadithEn: ['ninety-nine names'],
+    known: [
+      ['bukhari', 2736],
+      ['bukhari', 7405],
+      ['bukhari', 7376],
+    ],
   },
   {
     id: 'islam',
     titleRu: 'Ислам',
     titleKy: 'Ислам',
     titleEn: 'Islam',
-    asked: NEVER,
     ayahs: [
       [3, 19],
       [2, 177],
@@ -57,14 +63,17 @@ export const SUBJECTS: readonly Subject[] = [
     ],
     hadithRu: ['ислам основан', 'ислам зиждется'],
     hadithEn: ['islam is based', 'principles of islam'],
-    known: { collection: 'bukhari', number: 8 },
+    known: [
+      ['bukhari', 8],
+      ['bukhari', 50],
+      ['bukhari', 39],
+    ],
   },
   {
     id: 'prophet',
     titleRu: 'Пророк Мухаммад',
     titleKy: 'Мухаммад пайгамбар',
     titleEn: 'The Prophet Muhammad',
-    asked: NEVER,
     ayahs: [
       [33, 40],
       [21, 107],
@@ -72,15 +81,42 @@ export const SUBJECTS: readonly Subject[] = [
       [48, 29],
       [68, 4],
     ],
-    hadithRu: ['нрав'],
-    hadithEn: ['character'],
+    hadithRu: ['нравственн', '=нрав', '=нрава', '=нравом', 'по своему характеру'],
+    hadithEn: ['=character', 'handsomest', 'best manners'],
+    known: [
+      ['bukhari', 3560],
+      ['bukhari', 6203],
+      ['bukhari', 3559],
+    ],
+  },
+  {
+    id: 'tired',
+    titleRu: 'Усталость',
+    titleKy: 'Чарчоо',
+    titleEn: 'Being tired',
+    asked:
+      'устал|устала|устали|усталост*|нет сил|сил нет|выгорани*|выгорел*|измотан*|чарча*|алым жок|күчүм жок|tired|exhaust*|burnout|burned out',
+    ayahs: [
+      [2, 286],
+      [94, 5],
+      [2, 153],
+      [94, 6],
+      [25, 47],
+    ],
+    hadithRu: ['на тебя право', 'облегча'],
+    hadithEn: ['right on you', 'right over you'],
+    known: [
+      ['bukhari', 1975],
+      ['bukhari', 39],
+    ],
   },
   {
     id: 'anger',
     titleRu: 'Гнев',
     titleKy: 'Ачуу',
     titleEn: 'Anger',
-    asked: /^(гнев|злит|злюсь|злост|злой|ярост|раздраж|бесит|ссор|ачуу|каар|anger|angry|rage)/,
+    asked:
+      'гнев*|злит*|злюсь|злиться|злост*|злой|злая|ярост*|раздраж*|бесит|бешусь|ссор*|ачуу*|каар*|кыжыр*|anger|angry|rage|temper',
     ayahs: [
       [3, 134],
       [42, 37],
@@ -90,6 +126,10 @@ export const SUBJECTS: readonly Subject[] = [
     ],
     hadithRu: ['гневайся', 'гнева'],
     hadithEn: ['angry', 'anger'],
+    known: [
+      ['bukhari', 6116],
+      ['bukhari', 6114],
+    ],
   },
   {
     id: 'sorrow',
@@ -97,7 +137,7 @@ export const SUBJECTS: readonly Subject[] = [
     titleKy: 'Кайгы жана кыйынчылык',
     titleEn: 'Sorrow and hardship',
     asked:
-      /^(груст|печал|тоск|депресс|уныни|плохо$|тяжело|трудно|горе$|горя$|несчаст|плачу|кайгы|чөгүп|капа|муң|кыйын|sad|sorrow|grief|depress|hardship)/,
+      'кыйнал*|кыйын болуп*|оор болуп*|груст*|печал*|тоск*|депресс*|уныни*|плохо|тяжело|трудно|трудност*|горе|горя|несчаст*|плачу|душа болит|на душе|кайгы*|чөгүп*|капа|капамын|муң|муңдуу*|муңай*|муңкан*|кыйын*|көңүлүм чөк*|көңүлүм жок|жүрөгүм ооруп*|sad|sadness|sorrow*|grief|depress*|hardship*|unhappy|crying',
     ayahs: [
       [94, 5],
       [94, 6],
@@ -110,6 +150,11 @@ export const SUBJECTS: readonly Subject[] = [
     ],
     hadithRu: ['печал', 'скорб'],
     hadithEn: ['sorrow', 'grief'],
+    known: [
+      ['bukhari', 5642],
+      ['muslim', 7500],
+      ['bukhari', 6345],
+    ],
   },
   {
     id: 'fear',
@@ -117,7 +162,7 @@ export const SUBJECTS: readonly Subject[] = [
     titleKy: 'Коркуу жана тынчсыздануу',
     titleEn: 'Worry and fear',
     asked:
-      /^(тревог|тревож|страшно|страх|боюсь|пережива|волну|паник|беспоко|корк|тынчсыз|worr|anxi|afraid|scared|fear)/,
+      'тревог*|тревож*|страшно|страх*|боюсь|боится|пережива*|волну*|паник*|беспоко*|корк*|тынчсыз*|worr*|anxi*|afraid|scared|fear*',
     ayahs: [
       [13, 28],
       [65, 3],
@@ -128,13 +173,18 @@ export const SUBJECTS: readonly Subject[] = [
     ],
     hadithRu: ['тревог', 'беспоко'],
     hadithEn: ['worry', 'anxiety'],
+    known: [
+      ['bukhari', 6369],
+      ['bukhari', 6345],
+    ],
   },
   {
     id: 'alone',
     titleRu: 'Одиночество',
     titleKy: 'Жалгыздык',
     titleEn: 'Loneliness',
-    asked: /^(одинок|одиноч|один$|одна$|жалгыз|lonel|alone)/,
+    asked:
+      'никто … не понимает|никому … не нуж*|эч ким … түшүнбө*|эч кимге керек эмес*|nobody understands|одинок*|одиноч*|я один|я одна|совсем один|совсем одна|остался один|осталась одна|жалгыз*|lonel*|alone',
     ayahs: [
       [2, 186],
       [50, 16],
@@ -144,13 +194,15 @@ export const SUBJECTS: readonly Subject[] = [
     ],
     hadithRu: ['поминает меня'],
     hadithEn: ['remembers me'],
+    known: [['bukhari', 7405]],
   },
   {
     id: 'hope',
     titleRu: 'Надежда после греха',
     titleKy: 'Күнөөдөн кийинки үмүт',
     titleEn: 'Hope after sin',
-    asked: /^(отчаян|надежд|согреш|үмүт|despair|hope|sinned)/,
+    asked:
+      'отчаян*|отчаял*|надежд*|согреш*|нагреш*|грешник*|грешу|грех|грехи|грехов|үмүт*|күнөө*|despair*|hope*|sinned|sins|sinner',
     ayahs: [
       [39, 53],
       [4, 110],
@@ -158,15 +210,21 @@ export const SUBJECTS: readonly Subject[] = [
       [3, 135],
       [12, 87],
     ],
-    hadithRu: ['покаяни'],
-    hadithEn: ['repentance'],
+    hadithRu: ['простятся', 'прощает грех', 'покаяни', 'милосерди'],
+    hadithEn: ['sins will be forgiven', 'forgives sins', 'repentance', 'mercy'],
+    known: [
+      ['bukhari', 7507],
+      ['bukhari', 6309],
+      ['muslim', 6965],
+    ],
   },
   {
     id: 'thanks',
     titleRu: 'Благодарность',
     titleKy: 'Шүгүр',
     titleEn: 'Gratitude',
-    asked: /^(благодар|шүгүр|шукур|gratitud|grateful|thank)/,
+    asked:
+      'благодарн*|благодарить|благодарит*|шүгүр*|шукур*|gratitud*|grateful|thankful*|thank allah',
     ayahs: [
       [14, 7],
       [2, 152],
@@ -174,15 +232,19 @@ export const SUBJECTS: readonly Subject[] = [
       [16, 18],
       [27, 40],
     ],
-    hadithRu: ['благодар'],
+    hadithRu: ['благодарн', 'благодарит', '=благодарность', '=благодарю'],
     hadithEn: ['thank', 'grateful'],
+    known: [
+      ['bukhari', 4836],
+      ['bukhari', 6490],
+    ],
   },
   {
     id: 'trust',
     titleRu: 'Упование на Аллаха',
     titleKy: 'Аллахка тобокел',
     titleEn: 'Trust in Allah',
-    asked: /^(упова|таваккул|тавакул|тобокел|tawakkul|reliance)/,
+    asked: 'упова*|таваккул*|тавакул*|тобокел*|tawakkul*|reliance|trust in allah',
     ayahs: [
       [65, 3],
       [3, 159],
@@ -191,7 +253,11 @@ export const SUBJECTS: readonly Subject[] = [
       [33, 3],
     ],
     hadithRu: ['упова'],
-    hadithEn: ['trust in allah', 'rely'],
+    hadithEn: ['trust in allah', 'trust in their lord', 'trust in him'],
+    known: [
+      ['bukhari', 6472],
+      ['muslim', 6774],
+    ],
   },
   {
     id: 'illness',
@@ -199,7 +265,7 @@ export const SUBJECTS: readonly Subject[] = [
     titleKy: 'Оору жана шыпаа',
     titleEn: 'Illness and healing',
     asked:
-      /^(болезн|болею|болеет|болен|больн|исцел|лечен|оору|шыпаа|ill|illness|sick|heal|disease)/,
+      'рак|раком|онколог*|опухол*|диагноз*|cancer|tumor*|болезн*|болею|болеет|болел*|болен|больна|больн*|исцел*|лечен*|лечит*|здоровь*|оору*|шыпаа*|ден соолук*|ден соолугу*|ill|illness|sick*|heal*|disease*|health',
     ayahs: [
       [26, 80],
       [17, 82],
@@ -209,6 +275,11 @@ export const SUBJECTS: readonly Subject[] = [
     ],
     hadithRu: ['болезн', 'исцел'],
     hadithEn: ['disease', 'illness'],
+    known: [
+      ['bukhari', 5678],
+      ['bukhari', 5675],
+      ['bukhari', 5642],
+    ],
   },
   {
     id: 'debt',
@@ -216,7 +287,7 @@ export const SUBJECTS: readonly Subject[] = [
     titleKy: 'Карыз жана соода',
     titleEn: 'Debt and trade',
     asked:
-      /^(долг$|долга$|долги$|долгах$|должник|торгов|бизнес|заработ|карыз|соода|debt|loan|trade|business)/,
+      'долг|долга|долги|долгах|долгов|в долг|должник*|торгов*|карыз*|соода*|debt*|loan*|trade|trading',
     ayahs: [
       [2, 280],
       [2, 282],
@@ -226,13 +297,18 @@ export const SUBJECTS: readonly Subject[] = [
     ],
     hadithRu: ['долг', 'должник'],
     hadithEn: ['debt'],
+    known: [
+      ['bukhari', 2387],
+      ['bukhari', 2076],
+    ],
   },
   {
     id: 'envy',
     titleRu: 'Зависть',
     titleKy: 'Көралбастык',
     titleEn: 'Envy',
-    asked: /^(завист|завид|сглаз|көралбас|көрө|envy|envious|jealous)/,
+    asked:
+      'завист*|завид*|ревн*|көралбас*|көрө албас*|ичи тар*|кызганч*|кызганып|envy|envious|jealous*',
     ayahs: [
       [113, 5],
       [4, 32],
@@ -241,6 +317,10 @@ export const SUBJECTS: readonly Subject[] = [
     ],
     hadithRu: ['завист', 'завид'],
     hadithEn: ['envy', 'jealous'],
+    known: [
+      ['bukhari', 6064],
+      ['bukhari', 5025],
+    ],
   },
   {
     id: 'backbiting',
@@ -248,7 +328,7 @@ export const SUBJECTS: readonly Subject[] = [
     titleKy: 'Ушак жана шылдың',
     titleEn: 'Backbiting and mockery',
     asked:
-      /^(сплетн|злослов|клевет|насмешк|насмеха|оскорбл|гыйбат|ушак|шылдың|backbit|gossip|slander|mock)/,
+      'сплетн*|злослов*|клевет*|насмешк*|насмеха*|оскорбл*|обзыва*|сквернослов*|материть*|гыйбат*|гыбат*|ушак*|шылдың*|сөгүн*|сөгүш*|backbit*|gossip*|slander*|mock*|swear*',
     ayahs: [
       [49, 11],
       [49, 12],
@@ -257,6 +337,11 @@ export const SUBJECTS: readonly Subject[] = [
     ],
     hadithRu: ['злослов', 'сплетн'],
     hadithEn: ['backbit', 'slander'],
+    known: [
+      ['muslim', 6593],
+      ['bukhari', 6056],
+      ['bukhari', 6018],
+    ],
   },
   {
     id: 'truth',
@@ -264,7 +349,7 @@ export const SUBJECTS: readonly Subject[] = [
     titleKy: 'Чындык жана жалган',
     titleEn: 'Truth and lies',
     asked:
-      /^(ложь|лжи$|ложью|врать|вранье|обман|честн|правдив|жалган|чындык|калп|lie$|lies$|lying|honest|truthful)/,
+      'ложь|лжи|ложью|лгать|врать|врет|вру|вранье|обман*|честн*|правдив*|жалган*|чындык*|калп*|алдамчы*|lie|lies|lying|liar*|honest*|truthful*',
     ayahs: [
       [9, 119],
       [33, 70],
@@ -274,13 +359,18 @@ export const SUBJECTS: readonly Subject[] = [
     ],
     hadithRu: ['правдив', 'ложь'],
     hadithEn: ['truthful', 'lie'],
+    known: [
+      ['bukhari', 6094],
+      ['bukhari', 33],
+    ],
   },
   {
     id: 'pride',
     titleRu: 'Высокомерие и скромность',
     titleKy: 'Текебердик жана жөнөкөйлүк',
     titleEn: 'Pride and humility',
-    asked: /^(высокомер|гордын|гордост|скромн|текебер|жөнөкөй|pride|arrogan|humble|humility)/,
+    asked:
+      'высокомер*|гордын*|гордост*|скромн*|текебер*|жөнөкөй*|pride|proud|arrogan*|humble|humility',
     ayahs: [
       [31, 18],
       [31, 19],
@@ -289,13 +379,17 @@ export const SUBJECTS: readonly Subject[] = [
     ],
     hadithRu: ['высокомер', 'гордын'],
     hadithEn: ['pride', 'arrogan'],
+    known: [
+      ['muslim', 6592],
+      ['muslim', 267],
+    ],
   },
   {
     id: 'divorce',
     titleRu: 'Развод и примирение',
     titleKy: 'Ажырашуу жана элдешүү',
     titleEn: 'Divorce and making peace',
-    asked: /^(развод|развест|разведен|ажыраш|талак|divorc)/,
+    asked: 'развод*|развест*|развел*|разведен*|разводит*|ажыраш*|талак*|divorc*',
     ayahs: [
       [2, 229],
       [2, 231],
@@ -305,10 +399,174 @@ export const SUBJECTS: readonly Subject[] = [
     ],
     hadithRu: ['развод'],
     hadithEn: ['divorce'],
+    known: [
+      ['bukhari', 5186],
+      ['bukhari', 2692],
+    ],
+  },
+  {
+    id: 'study',
+    titleRu: 'Учёба и экзамены',
+    titleKy: 'Окуу жана сынак',
+    titleEn: 'Studies and exams',
+    asked:
+      'экзамен*|учеба|учебу|учебе|учебой|учусь|учиться|школ*|универ*|сесси*|сынак*|окуудагы|окуум*|мектеп*|exam*|school|studies|studying|university',
+    ayahs: [
+      [20, 114],
+      [20, 25],
+      [20, 26],
+      [53, 39],
+      [58, 11],
+      [39, 9],
+    ],
+    hadithRu: ['знани'],
+    hadithEn: ['knowledge'],
+    known: [
+      ['bukhari', 71],
+      ['bukhari', 5027],
+      ['muslim', 6774],
+    ],
+  },
+  {
+    id: 'work',
+    titleRu: 'Работа и заработок',
+    titleKy: 'Жумуш жана тапкан киреше',
+    titleEn: 'Work and earning',
+    asked:
+      'работ*|бизнес*|заработ*|зарплат*|карьер*|уволил*|уволен*|увольн*|начальник*|трудит*|безработ*|лень|ленюсь|ленив*|жумуш*|иштейм|иштеп*|айлык*|эмгек*|жалкоо*|work|job|career|salary|business|unemployed|earn*|lazy|laziness',
+    ayahs: [
+      [62, 10],
+      [53, 39],
+      [65, 3],
+      [4, 29],
+      [73, 20],
+    ],
+    hadithRu: ['трудом своих рук', 'заработ', 'зарабатыв'],
+    hadithEn: ['his own hands', 'earned by', 'earning'],
+    known: [
+      ['bukhari', 2072],
+      ['bukhari', 1470],
+      ['bukhari', 2079],
+    ],
+  },
+  {
+    id: 'wealth',
+    titleRu: 'Деньги и достаток',
+    titleKy: 'Акча жана байлык',
+    titleEn: 'Money and provision',
+    asked:
+      'деньг*|денег|деньжат|богат*|бедност*|бедный|бедным|бедняк*|нищ*|имуществ*|удел|ризк*|акча*|байлык*|бай бол*|кедей*|жарды*|мал дүйнө*|дүйнө мүлк*|ырыскы*|rizq|money|wealth*|rich|poor|poverty|provision',
+    ayahs: [
+      [65, 3],
+      [63, 9],
+      [17, 26],
+      [17, 27],
+      [14, 7],
+      [28, 77],
+    ],
+    hadithRu: ['богатств', 'бедност'],
+    hadithEn: ['wealth', 'riches'],
+    known: [
+      ['bukhari', 6446],
+      ['bukhari', 6490],
+    ],
+  },
+  {
+    id: 'children',
+    titleRu: 'Дети и воспитание',
+    titleKy: 'Балдар жана тарбия',
+    titleEn: 'Children and raising them',
+    asked:
+      'дети|детей|детям|детьми|детях|ребенок|ребенка|ребенку|ребенком|воспит*|сын|сына|сыну|дочь|дочка|дочери|подрост*|бала|балам|балдар*|баланы|балага|баламды|баласы*|уул|уулум*|кызым*|тарбия*|child|children|kids|kid|raising|upbringing|son|daughter',
+    ayahs: [
+      [25, 74],
+      [31, 13],
+      [31, 17],
+      [66, 6],
+      [31, 18],
+      [17, 31],
+    ],
+    hadithRu: ['к детям', 'своих детей'],
+    hadithEn: ['your children', 'children'],
+    known: [
+      ['bukhari', 5997],
+      ['bukhari', 5998],
+      ['bukhari', 893],
+    ],
+  },
+  {
+    id: 'neighbour',
+    titleRu: 'Соседи',
+    titleKy: 'Кошуналар',
+    titleEn: 'Neighbours',
+    asked: 'сосед*|коңшу*|кошуна*|neighbo*',
+    ayahs: [
+      [4, 36],
+      [107, 7],
+    ],
+    hadithRu: ['сосед'],
+    hadithEn: ['neighbor', 'neighbour'],
+    known: [
+      ['bukhari', 6014],
+      ['bukhari', 6016],
+      ['bukhari', 6018],
+    ],
+  },
+  {
+    id: 'love',
+    titleRu: 'Любовь',
+    titleKy: 'Сүйүү',
+    titleEn: 'Love',
+    asked:
+      'любовь|любви|любовью|любить|люблю|любим|любит|влюб*|сүйүү*|сүйөм|сүйүп*|сүйгөн*|махабат*|love|loving|in love',
+    ayahs: [
+      [30, 21],
+      [2, 165],
+      [3, 31],
+      [19, 96],
+    ],
+    hadithRu: ['любов', 'любит'],
+    hadithEn: ['love'],
+    known: [
+      ['bukhari', 13],
+      ['bukhari', 6171],
+      ['bukhari', 3209],
+    ],
+  },
+  {
+    id: 'friends',
+    titleRu: 'Дружба',
+    titleKy: 'Достук',
+    titleEn: 'Friendship',
+    asked:
+      'друг|друга|другом|друзья|друзей|друзьям|друзьями|дружб*|дружит*|подруг*|дос|досум*|достор*|достук*|курбу*|friend*',
+    ayahs: [
+      [49, 10],
+      [43, 67],
+      [18, 28],
+      [9, 119],
+    ],
+    // Not the bare "друг": "другой" and "друг друга" begin with it too.
+    hadithRu: ['=друзья', '=друзей', '=другом', '=друзьями', 'дружб', 'товарищ'],
+    hadithEn: ['friend', 'good companion'],
+    known: [
+      ['bukhari', 2101],
+      ['bukhari', 6077],
+      ['bukhari', 13],
+    ],
   },
 ];
 
-/** The subject a question is about, by any of its words. */
-export function subjectOf(words: readonly string[]): Subject | undefined {
-  return SUBJECTS.find((subject) => words.some((word) => subject.asked.test(word)));
+const BY_ID = new Map(SUBJECTS.map((subject) => [subject.id, subject]));
+export const subjectById = (id: string): Subject | undefined => BY_ID.get(id);
+
+let heard: { subject: Subject; test: RegExp }[] | null = null;
+
+/** The subject a question is about; `line` is folded and padded with spaces. */
+export function subjectOf(line: string): Subject | undefined {
+  // The patterns are made on the first question, not while the app starts.
+  heard ??= SUBJECTS.flatMap((subject) =>
+    subject.asked === undefined ? [] : [{ subject, test: hear(subject.asked) }],
+  );
+  return heard.find(({ test }) => test.test(line))?.subject;
 }

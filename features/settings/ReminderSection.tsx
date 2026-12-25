@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Tap } from '../../components/motion';
 
 import { Toggle } from '../../components/Toggle';
-import { useReminders } from '../../hooks/useReminders';
+import type { UseRemindersResult } from '../../hooks/useReminders';
 import { useTranslation, type TranslationKey } from '../../locales';
 import {
   formatTime,
@@ -23,10 +23,9 @@ const LABEL: Record<ReminderId, TranslationKey> = {
 const STEP = 30;
 
 /** One switch per reminder, and its time right under it once it is on. */
-export function ReminderSection() {
+export function ReminderSection({ supported, settings, denied, setReminder }: UseRemindersResult) {
   const { t } = useTranslation();
   const colors = useColors();
-  const { supported, settings, denied, setReminder } = useReminders();
 
   if (!supported) {
     return <Text style={[styles.hint, { color: colors.textSecondary }]}>{t('reminders.web')}</Text>;
@@ -37,7 +36,7 @@ export function ReminderSection() {
       {REMINDER_IDS.map((id) => {
         const reminder = settings[id];
         return (
-          <View key={id} style={[styles.item, { borderColor: colors.divider }]}>
+          <View key={id} style={styles.item}>
             <View style={styles.row}>
               <Text style={[styles.label, { color: colors.textPrimary }]}>{t(LABEL[id])}</Text>
               <Toggle
@@ -96,7 +95,7 @@ function StepButton({
         pressed && { opacity: 0.6 },
       ]}
     >
-      <Feather name={icon} size={18} color={colors.accent} />
+      <Feather name={icon} size={22} color={colors.accent} />
     </Tap>
   );
 }
@@ -117,13 +116,13 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xs,
   },
   step: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  time: { fontSize: 20, fontWeight: '600', minWidth: 72, textAlign: 'center' },
+  time: { fontSize: 24, fontWeight: '600', minWidth: 84, textAlign: 'center' },
   warning: { fontSize: 15, lineHeight: 21, marginTop: spacing.sm },
   hint: { fontSize: 15, lineHeight: 21, marginTop: spacing.sm },
 });

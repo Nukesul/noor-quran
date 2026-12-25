@@ -1,11 +1,12 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Tap } from '../../components/motion';
+import { NameText } from '../../components/NameText';
+import { SafeArea } from '../../components/SafeArea';
 import { useMemoTexts } from '../../hooks/MemoTextsProvider';
-import { useTranslation, type TranslationKey } from '../../locales';
+import { useTranslation } from '../../locales';
 import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
 import {
   dayNumber,
@@ -19,13 +20,14 @@ import {
   createSession,
   current,
   isFinished,
-  summary,
+  studied,
   type Session,
 } from '../../services/study/session';
-import { SERIF_FONT, screenPadding, spacing, useColors } from '../../theme';
+import { screenPadding, spacing, type, useColors } from '../../theme';
 import { BigButton } from './buttons';
 import { ItemFlow } from './ItemFlow';
-import { useStudyItem, type StudyItem } from './useStudyItem';
+import { StudyEnd } from './StudyEnd';
+import { useStudyItem } from './useStudyItem';
 
 interface StudyScreenProps {
   request: StudyRequest;
@@ -34,13 +36,6 @@ interface StudyScreenProps {
   onUndo: (id: string, previous: AyahProgress | undefined) => void;
   onClose: () => void;
 }
-
-const KIND_LABEL: Record<StudyItem['kind'], TranslationKey> = {
-  ayah: 'study.kind.ayah',
-  dua: 'study.kind.dua',
-  hadith: 'study.kind.hadith',
-  text: 'study.kind.text',
-};
 
 const UNDO_MS = 4000;
 
@@ -113,46 +108,39 @@ export function StudyScreen({ request, progress, onRate, onUndo, onClose }: Stud
   };
 
   if (isFinished(session)) {
-    const tomorrow = Object.values(progress).filter((entry) => entry.dueDay === today + 1).length;
     const next = buildStudyQueue(progress, request, today, textIds);
     return (
-      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-        <View style={styles.end}>
-          <Text style={[styles.endTitle, { color: colors.textPrimary }]}>
-            {t('study.end.title')}
-          </Text>
-          <Text style={[styles.endLine, { color: colors.textSecondary }]}>
-            {t('study.end.seen', { n: summary(session).seen })}
-          </Text>
-          <Text style={[styles.endLine, { color: colors.textSecondary }]}>
-            {tomorrow > 0
-              ? t('study.end.tomorrow', { n: tomorrow })
-              : t('study.end.nothingTomorrow')}
-          </Text>
-          <View style={styles.row}>
-            {next.length > 0 && (
-              <BigButton
-                label={t('study.end.more')}
-                onPress={() => {
+      <SafeArea style={[styles.container, { backgroundColor: colors.background }]}>
+        <StudyEnd
+          ids={studied(session)}
+          progress={progress}
+          today={today}
+          onMore={
+            next.length > 0
+              ? () => {
                   setSession(createSession(next));
                   setUndo(null);
-                }}
-              />
-            )}
-            <BigButton label={t('study.end.close')} primary onPress={onClose} />
-          </View>
+                }
+              : undefined
+          }
+          onClose={onClose}
+        >
           {undo && <UndoLink onPress={takeBack} />}
-        </View>
-      </SafeAreaView>
+        </StudyEnd>
+      </SafeArea>
     );
   }
 
-  const share = session.queue.length ? session.position / session.queue.length : 0;
-  // Seen earlier in this session (a requeue) or already in the schedule: a review.
-  const isNew = !!id && !progress[id] && !session.queue.slice(0, session.position).includes(id);
+  // Seen earlier in this session: "learn it more" was answered. In the schedule: a review.
+  const kind =
+    id && session.queue.slice(0, session.position).includes(id)
+      ? 'again'
+      : id && progress[id]
+        ? 'review'
+        : 'new';
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeArea style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.top}>
         <Tap
           onPress={close}
@@ -161,20 +149,16 @@ export function StudyScreen({ request, progress, onRate, onUndo, onClose }: Stud
           hitSlop={8}
           style={styles.closeButton}
         >
-          <Feather name="x" size={22} color={colors.textSecondary} />
+          <Feather name="x" size={26} color={colors.textPrimary} />
         </Tap>
-        <View style={[styles.track, { backgroundColor: colors.divider }]}>
-          <View
-            style={[styles.fill, { backgroundColor: colors.accent, width: `${share * 100}%` }]}
-          />
-        </View>
-        <Text
-          style={[
-            styles.kind,
-            { color: colors.textSecondary, backgroundColor: item ? colors.surface : 'transparent' },
-          ]}
-        >
-          {item ? t(KIND_LABEL[item.kind]) : ' '}
+        {/* What is being learned, and how many are left: the steps have their own bars below. */}
+        <NameText style={[type.body, styles.what, { color: colors.textPrimary }]}>
+          {item?.source ?? ' '}
+        </NameText>
+        <Text style={[type.body, styles.count, { color: colors.textSecondary }]}>
+          {session.queue.length > 1
+            ? t('study.count', { n: session.position + 1, total: session.queue.length })
+            : ''}
         </Text>
       </View>
 
@@ -193,7 +177,7 @@ export function StudyScreen({ request, progress, onRate, onUndo, onClose }: Stud
         <ItemFlow
           key={`${id}:${session.position}`}
           item={item}
-          isNew={isNew}
+          kind={kind}
           when={when}
           onDone={finishItem}
         />
@@ -217,7 +201,7 @@ export function StudyScreen({ request, progress, onRate, onUndo, onClose }: Stud
           </View>
         </View>
       )}
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -245,18 +229,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: screenPadding,
     minHeight: 52,
   },
-  closeButton: { width: 36, height: 44, justifyContent: 'center' },
-  track: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
-  fill: { height: 6, borderRadius: 3 },
-  kind: {
-    fontSize: 15,
-    minWidth: 44,
-    textAlign: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-    overflow: 'hidden',
-  },
+  closeButton: { width: 48, height: 48, justifyContent: 'center' },
+  what: { flex: 1, textAlign: 'center', fontWeight: '600' },
+  count: { minWidth: 48, textAlign: 'right' },
   loading: { flex: 1 },
   errorBox: { flex: 1, alignItems: 'center', justifyContent: 'center', rowGap: spacing.sm },
   errorText: { fontSize: 15, textAlign: 'center', paddingHorizontal: screenPadding },
@@ -272,9 +247,6 @@ const styles = StyleSheet.create({
     minHeight: 32,
   },
   undoText: { fontSize: 15 },
-  end: { flex: 1, justifyContent: 'center', paddingHorizontal: screenPadding, rowGap: spacing.sm },
-  endTitle: { fontFamily: SERIF_FONT, fontSize: 32, marginBottom: spacing.sm },
-  endLine: { fontSize: 17, lineHeight: 24 },
   confirm: {
     position: 'absolute',
     left: screenPadding,

@@ -1,60 +1,95 @@
+import Feather from '@expo/vector-icons/Feather';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { NavRow } from '../../components/NavRow';
+import { Tap } from '../../components/motion';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useTranslation } from '../../locales';
 import type { ReadingPosition } from '../../services/quran/readingProgress';
-import { spacing, type, useColors } from '../../theme';
+import { SERIF_FONT, spacing, type, useColors } from '../../theme';
 
 /**
- * The head of the Quran tab, above the list of surahs: where reading stopped
- * first — the one thing most people open this tab for — then bookmarks and
- * the search of the translation.
+ * The head of the Quran tab. One thing stands out: where reading stopped, which
+ * is what most people open this tab for. The bookmarks wait beside the title.
  */
 export function QuranTabTop({
   position,
   onContinue,
   onOpenBookmarks,
-  onOpenSearch,
 }: {
   position: ReadingPosition;
   onContinue: () => void;
   onOpenBookmarks: () => void;
-  onOpenSearch: () => void;
 }) {
   const { t, surahName } = useTranslation();
   const colors = useColors();
   const surah = SURAH_INDEX[position.surahNumber - 1] ?? SURAH_INDEX[0];
+  const begun = position.surahNumber > 1 || position.ayahNumber > 1;
 
   return (
     <View style={styles.top}>
-      <NavRow
-        icon="book-open"
-        accent
-        title={surahName(surah)}
-        sub={t('home.positionMeta', { surah: surah.number, ayah: position.ayahNumber })}
+      <View style={styles.head}>
+        <Text
+          style={[styles.title, { color: colors.textPrimary }]}
+          accessibilityRole="header"
+          maxFontSizeMultiplier={1.3}
+        >
+          {t('tabs.quran')}
+        </Text>
+        <Tap onPress={onOpenBookmarks} accessibilityRole="button" radius={24} style={styles.marks}>
+          <Feather name="bookmark" size={20} color={colors.accent} />
+          <Text style={[type.body, styles.strong, { color: colors.accent }]}>
+            {t('bookmarks.title')}
+          </Text>
+        </Tap>
+      </View>
+      <Tap
         onPress={onContinue}
-        right={
-          <View style={[styles.read, { backgroundColor: colors.accentSoft }]}>
-            <Text style={[type.small, styles.readText, { color: colors.accent }]}>
-              {t('home.read')}
-            </Text>
-          </View>
-        }
-      />
-      <NavRow icon="bookmark" title={t('bookmarks.title')} onPress={onOpenBookmarks} />
-      <NavRow
-        icon="search"
-        title={t('home.tile.searchTitle')}
-        sub={t('search.placeholder')}
-        onPress={onOpenSearch}
-      />
+        accessibilityRole="button"
+        radius={24}
+        sink={0.985}
+        style={[styles.card, { backgroundColor: colors.accentSoft }]}
+      >
+        <View style={styles.words}>
+          <Text style={[type.small, { color: colors.textSecondary }]}>
+            {t(begun ? 'quran.continue' : 'quran.begin')}
+          </Text>
+          <Text style={[styles.surah, { color: colors.textPrimary }]} numberOfLines={1}>
+            {surahName(surah)}
+          </Text>
+          <Text style={[type.body, { color: colors.textPrimary }]}>
+            {t('home.positionMeta', { surah: surah.number, ayah: position.ayahNumber })}
+          </Text>
+        </View>
+        <View style={[styles.go, { backgroundColor: colors.accent }]}>
+          <Feather name="arrow-right" size={24} color={colors.onAccent} />
+        </View>
+      </Tap>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  top: { marginBottom: spacing.lg },
-  read: { paddingHorizontal: 16, minHeight: 36, borderRadius: 18, justifyContent: 'center' },
-  readText: { fontWeight: '600' },
+  top: { rowGap: spacing.md, marginBottom: spacing.lg },
+  head: { flexDirection: 'row', alignItems: 'center', columnGap: 12 },
+  title: { flex: 1, fontFamily: SERIF_FONT, fontSize: 32, lineHeight: 42 },
+  marks: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: 8,
+    minHeight: 48,
+    paddingLeft: 12,
+  },
+  strong: { fontWeight: '600' },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: 14,
+    borderRadius: 24,
+    paddingVertical: 18,
+    paddingLeft: 20,
+    paddingRight: 16,
+  },
+  words: { flex: 1, rowGap: 2 },
+  surah: { fontFamily: SERIF_FONT, fontSize: 25, lineHeight: 33 },
+  go: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
 });

@@ -15,7 +15,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
   Animated,
-  AppState,
   Easing,
   Platform,
   Pressable,
@@ -329,30 +328,26 @@ export function Rise({
 /**
  * A whole screen arriving: it fades in, rising a little, in 200 ms. Going
  * back, the screen under comes forward the same way. `id` changes → it plays
- * again. `veil` (the page colour) is kept in the signature for callers but no
- * longer drawn: the fade alone is enough.
+ * again.
  */
 export function Scene({
   id,
   back,
   children,
-  veil: _veil,
   dir = 0,
   still = false,
 }: {
   id: string;
   /** Switching tabs: comes in from the side of the tab tapped (1 = from the right). */
   dir?: number;
-  /** Already shown (a swipe back revealed it): no entrance at all. */
+  /** The first one of all, or already shown (a swipe back revealed it): no entrance at all. */
   still?: boolean;
   /** Returning to this screen: a shorter, quieter arrival. */
   back?: boolean;
   children: ReactNode;
-  /** The colour of the light the screen arrives through (the page colour). */
-  veil: string;
 }) {
   const reduce = useReduceMotion();
-  const value = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  const value = useRef(new Animated.Value(reduce || still ? 1 : 0)).current;
   // While the screen moves, Android keeps it as one picture on the GPU and
   // only slides and fades that picture, instead of redrawing every star,
   // line of text and path of the sky on every frame.
@@ -411,55 +406,6 @@ export function Scene({
       </Animated.View>
     </View>
   );
-}
-
-/** A value that runs back and forth for ever (the stars, the moon's glow); still when reduced. */
-export function useBreath(duration: number, delay = 0): Animated.Value {
-  const reduce = useReduceMotion();
-  const value = useRef(new Animated.Value(0.5)).current;
-  useEffect(() => {
-    if (reduce) {
-      value.setValue(0.5);
-      return;
-    }
-    let loop: Animated.CompositeAnimation | null = null;
-    const start = () => {
-      loop?.stop();
-      loop = Animated.loop(
-        Animated.sequence([
-          Animated.delay(delay),
-          Animated.timing(value, {
-            toValue: 1,
-            duration: duration / 2,
-            easing: Easing.inOut(Easing.sin),
-            useNativeDriver: NATIVE,
-            // A loop that never ends must not hold up work waiting for calm.
-            isInteraction: false,
-          }),
-          Animated.timing(value, {
-            toValue: 0,
-            duration: duration / 2,
-            easing: Easing.inOut(Easing.sin),
-            useNativeDriver: NATIVE,
-            // A loop that never ends must not hold up work waiting for calm.
-            isInteraction: false,
-          }),
-        ]),
-      );
-      loop.start();
-    };
-    start();
-    // Nothing breathes while the app is in the background.
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') start();
-      else loop?.stop();
-    });
-    return () => {
-      sub.remove();
-      loop?.stop();
-    };
-  }, [delay, duration, reduce, value]);
-  return value;
 }
 
 const styles = StyleSheet.create({

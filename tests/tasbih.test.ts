@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import {
-  increment,
-  milestone,
-  wrapIndex,
-  type TasbihCounts,
-} from '../services/dhikr/tasbihLogic.ts';
+import { PROPHET_DUAS } from '../constants/tasbih.ts';
+import { quranWords } from '../services/study/words.ts';
+import { increment, milestone, type TasbihCounts } from '../services/dhikr/tasbihLogic.ts';
 
 test('counting adds one to today and to the total', () => {
   const next = increment({}, 'subhanallah', 100);
@@ -37,8 +35,13 @@ test('reaching the target is a target milestone, 33 rounds are round milestones'
   assert.equal(milestone(5, null), 'none');
 });
 
-test('swiping past either end of the list wraps round', () => {
-  assert.equal(wrapIndex(0, -1, 5), 4);
-  assert.equal(wrapIndex(4, 1, 5), 0);
-  assert.equal(wrapIndex(2, 1, 5), 3);
+test('a prophet’s supplication starts where he speaks, not where the story does', () => {
+  for (const { id, surah, from, says = 0 } of PROPHET_DUAS) {
+    const { u } = JSON.parse(readFileSync(`data/quran/s/${surah}.json`, 'utf8')) as { u: string[] };
+    const words = quranWords(u[from - 1]).map((word) => word.replace(/\p{M}/gu, ''));
+    // «Lord», «our Lord», «there is no», «I»: how every one of them begins.
+    const starts = ['رب', 'ربنا', 'لآ', 'لا', 'أنى'];
+    assert.ok(starts.includes(words[says]), `${id}: ${words[says]}`);
+    for (const word of words.slice(0, says)) assert.ok(!starts.includes(word), `${id}: ${word}`);
+  }
 });

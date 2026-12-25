@@ -2,6 +2,8 @@ import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useRef, type ComponentProps } from 'react';
 import { ActivityIndicator, Animated, Easing, StyleSheet, Text, View } from 'react-native';
 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import { Tap } from '../../../components/motion';
 
 import { useTranslation } from '../../../locales';
@@ -17,6 +19,8 @@ interface AudioPanelProps {
   versesCount: number;
   /** The compact bar, for while the page is being read. */
   collapsed: boolean;
+  /** The phone lies on its side: narrower, in the middle, over the phone's own line. */
+  low?: boolean;
   onExpand: () => void;
   onCollapse: () => void;
 }
@@ -36,12 +40,15 @@ export function AudioPanel({
   recitation,
   versesCount,
   collapsed,
+  low = false,
   onExpand,
   onCollapse,
 }: AudioPanelProps) {
   const { t } = useTranslation();
   const colors = useColors();
 
+  const { bottom } = useSafeAreaInsets();
+  const place = low && [styles.low, { bottom: Math.max(bottom, spacing.sm) }];
   const appear = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.spring(appear, {
@@ -126,7 +133,7 @@ export function AudioPanel({
 
   if (collapsed) {
     return (
-      <Animated.View pointerEvents="box-none" style={[styles.layer, enter]}>
+      <Animated.View pointerEvents="box-none" style={[styles.layer, place, enter]}>
         <Animated.View style={[styles.bar, surface, morphStyle]}>
           {progressLine}
           <View style={styles.barRow}>
@@ -174,7 +181,7 @@ export function AudioPanel({
   }
 
   return (
-    <Animated.View pointerEvents="box-none" style={[styles.layer, enter]}>
+    <Animated.View pointerEvents="box-none" style={[styles.layer, place, enter]}>
       <Animated.View style={[styles.panel, surface, morphStyle]}>
         <View style={styles.header}>
           <SmallButton
@@ -313,6 +320,7 @@ const styles = StyleSheet.create({
     right: spacing.sm,
     bottom: spacing.sm,
   },
+  low: { left: undefined, right: undefined, alignSelf: 'center', width: 520 },
   bar: {
     borderRadius: 20,
     borderWidth: StyleSheet.hairlineWidth,

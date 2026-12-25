@@ -1,13 +1,13 @@
-import Feather from '@expo/vector-icons/Feather';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Tap } from '../../components/motion';
-
+import { NameText } from '../../components/NameText';
 import { useMemoTexts } from '../../hooks/MemoTextsProvider';
 import { useTranslation } from '../../locales';
 import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
 import { textProgressId, type MemoText } from '../../services/memo/texts';
-import { spacing, useColors, SERIF_SEMI } from '../../theme';
+import { SERIF_SEMI, spacing, type, useColors } from '../../theme';
+import { BigButton, SmallButton } from '../study/buttons';
 import { ItemStatus } from './ItemStatus';
 
 interface TextListProps {
@@ -27,77 +27,49 @@ export function TextList({ progress, today, onOpen, onAdd, onEdit }: TextListPro
 
   return (
     <View>
-      <Tap
-        onPress={onAdd}
-        accessibilityRole="button"
-        style={({ pressed }) => [
-          styles.add,
-          { borderColor: colors.divider },
-          pressed && { backgroundColor: colors.verseSelected },
-        ]}
-      >
-        <Feather name="plus" size={20} color={colors.accent} />
-        <Text style={[styles.addText, { color: colors.accent }]}>{t('memo.addText')}</Text>
-      </Tap>
-
       {texts.length === 0 && (
-        <Text style={[styles.empty, { color: colors.textSecondary }]}>{t('memo.textsEmpty')}</Text>
+        <Text style={[type.body, { color: colors.textSecondary }]}>{t('memo.textsEmpty')}</Text>
       )}
 
       {texts.map((text) => {
         const id = textProgressId(text.id);
         return (
-          <View key={text.id} style={[styles.row, { borderColor: colors.divider }]}>
+          <View key={text.id} style={styles.row}>
             <Tap
               onPress={() => onOpen(id)}
               accessibilityRole="button"
               style={({ pressed }) => [styles.rowMain, pressed && { opacity: 0.6 }]}
             >
-              <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
+              <NameText style={[styles.title, { color: colors.textPrimary }]} lines={2}>
                 {text.title}
-              </Text>
+              </NameText>
               {!!text.source && (
-                <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
+                <Text style={[type.small, { color: colors.textSecondary }]} numberOfLines={1}>
                   {text.source}
                 </Text>
               )}
               <ItemStatus progress={progress[id]} today={today} />
             </Tap>
-            <Tap
-              onPress={() => onEdit(text)}
-              accessibilityRole="button"
-              accessibilityLabel={t('memo.edit')}
-              style={({ pressed }) => [styles.edit, pressed && { opacity: 0.5 }]}
-            >
-              <Feather name="edit-2" size={18} color={colors.textSecondary} />
-            </Tap>
+            <SmallButton icon="edit-2" label={t('memo.edit')} onPress={() => onEdit(text)} />
           </View>
         );
       })}
+
+      <View style={styles.add}>
+        <BigButton
+          primary={texts.length === 0}
+          icon="plus"
+          label={t('memo.addText')}
+          onPress={onAdd}
+        />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  add: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    columnGap: spacing.sm,
-    minHeight: 52,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    marginBottom: spacing.md,
-  },
-  addText: { fontSize: 17, fontWeight: '600' },
-  empty: { fontSize: 15, lineHeight: 22, textAlign: 'center', marginTop: spacing.md },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
+  row: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.md, minHeight: 76 },
   rowMain: { flex: 1, paddingVertical: spacing.md, rowGap: 3 },
-  title: { fontFamily: SERIF_SEMI, fontSize: 17, lineHeight: 22 },
-  meta: { fontSize: 15, lineHeight: 20 },
-  edit: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  title: { fontFamily: SERIF_SEMI, fontSize: 18, lineHeight: 24 },
+  add: { flexDirection: 'row', marginTop: spacing.lg },
 });

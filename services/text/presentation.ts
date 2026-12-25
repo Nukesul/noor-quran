@@ -1,9 +1,10 @@
 /**
  * How translated text is presented — never what it says.
  *
- * Every function here returns the same characters it was given, cut into
+ * The functions here return the same characters they were given, cut into
  * pieces, so a screen can style the pieces differently. Joining the pieces
- * gives back the input exactly.
+ * gives back the input exactly. Only `withoutNumbers` leaves something out,
+ * and `spaced` puts a lost space back.
  */
 
 export type SegmentKind = 'plain' | 'note' | 'translit';
@@ -32,23 +33,14 @@ export function annotate(text: string): Segment[] {
   return segments;
 }
 
-/** Words that mark the start of a hadith as the chain of who told whom. */
-const NARRATION =
-  /(рассказал|рассказыва|сообщил|сообщает|сообщают|передал|переда[её]т|передают|передаётся|передается|сообщается|со слов|narrated|reported|told us)/i;
+/** The numbers of the translator's footnotes, left out where the footnotes are not shown. */
+export const withoutNumbers = (text: string): string =>
+  text.includes('[') ? text.replace(/\s?\[\d+\]/g, '') : text;
 
-/** Above this, the chain is folded away by default; below, it is a short lead-in. */
-export const LONG_CHAIN = 90;
+/** A sentence that ends right where the next begins: «…в начале дня.(Передатчик», «сказал:«О…». */
+const RUN_TOGETHER = /([\p{Ll}»”)ﷺ][.!?…,:;]+[»”)]*)(?=[«(]|“[\p{L}(]|‘?\p{Lu})/gu;
+const COMMA = /(\p{Ll}),(?=\p{Ll})/gu;
 
-/**
- * Splits a hadith translation into the chain of narrators and the report.
- *
- * The report starts at the first opening quotation mark, provided what comes
- * before it reads as narration. Otherwise the whole text is the report.
- */
-export function splitNarration(text: string): { chain: string; body: string } {
-  const index = text.search(/[«“"]/);
-  if (index <= 0) return { chain: '', body: text };
-  const chain = text.slice(0, index);
-  if (!NARRATION.test(chain) || index > text.length * 0.8) return { chain: '', body: text };
-  return { chain: chain.trimEnd(), body: text.slice(index) };
-}
+/** The space the source has lost between sentences, put back. */
+export const spaced = (text: string): string =>
+  text.replace(RUN_TOGETHER, '$1 ').replace(COMMA, '$1, ');

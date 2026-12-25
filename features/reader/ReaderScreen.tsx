@@ -1,5 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import * as ScreenOrientation from 'expo-screen-orientation';
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -14,10 +15,17 @@ import {
   type ViewToken,
 } from 'react-native';
 
-import { Tap } from '../../components/motion';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Tap, useReduceMotion } from '../../components/motion';
+import Reanimated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
+import { SafeArea } from '../../components/SafeArea';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useBookmarks } from '../../hooks/BookmarksProvider';
 import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
@@ -60,6 +68,9 @@ interface ReaderScreenProps {
 const PINCH_IN_RATIO = 0.8;
 const PINCH_OUT_RATIO = 1.25;
 
+/** The bar while the phone lies on its side, with the hairline under it. */
+const LOW_BAR = 50;
+
 function touchDistance(event: GestureResponderEvent): number {
   const [a, b] = event.nativeEvent.touches;
   if (!a || !b) return 0;
@@ -76,13 +87,36 @@ export function ReaderScreen({
 }: ReaderScreenProps) {
   const { t, surahName } = useTranslation();
   const colors = useColors();
-  const { holdLight } = useTheme();
+  const { holdLight, isDark } = useTheme();
   useEffect(() => {
     holdLight(true);
     return () => holdLight(false);
   }, [holdLight]);
 
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  /**
+   * A phone on its side: there is width to spare and hardly any height, so the
+   * page gets all of it. The clock is hidden, and the bar lies over the page
+   * and leaves while one reads on; a move back or a touch of the text brings it.
+   */
+  const isLow = windowWidth > windowHeight && windowHeight < 560;
+  // The camera takes one side only; both give way, so the page stays in the middle.
+  const insets = useSafeAreaInsets();
+  const sides = isLow ? Math.max(insets.left, insets.right) : 0;
+  const reduceMotion = useReduceMotion();
+  const [isBarShown, setIsBarShown] = useState(true);
+  const barAt = useSharedValue(0);
+  useEffect(() => {
+    const to = isLow && !isBarShown ? -LOW_BAR : 0;
+    barAt.value = reduceMotion
+      ? to
+      : withTiming(to, { duration: 200, easing: Easing.out(Easing.cubic) });
+  }, [isLow, isBarShown, reduceMotion, barAt]);
+  const barStyle = useAnimatedStyle(() => ({ transform: [{ translateY: barAt.value }] }));
+  const lastOffset = useRef(0);
+  // The full audio panel would take half of a page this low: there it comes as the slim bar.
+  const isLowRef = useRef(isLow);
+  isLowRef.current = isLow;
 
   // The selected translation arrives as an edition pair. The Reader knows no
   // translation ids and makes no choices — it forwards what was chosen.
@@ -237,7 +271,8 @@ export function ReaderScreen({
       const isDeselecting = selectedVerseId === verseId;
       setSelectedVerseId(isDeselecting ? null : verseId);
       // A tap on the text is reaching for something: show the audio controls.
-      setIsPanelCollapsed(false);
+      setIsPanelCollapsed(isLowRef.current);
+      setIsBarShown(true);
 
       // Only a selection moves the reading position. Clearing the toolbar means
       // the reader is done with that ayah, not that they left it.
@@ -249,9 +284,14 @@ export function ReaderScreen({
     [selectedVerseId, surah, onAyahChange],
   );
 
-  const scrollToIndex = useCallback((index: number) => {
-    listRef.current?.scrollToIndex({ index, animated: false, viewPosition: 0 });
-  }, []);
+  /** The bar lies over the page there: an ayah is brought to under it, not to under the edge. */
+  const viewOffset = isLow ? LOW_BAR : 0;
+  const scrollToIndex = useCallback(
+    (index: number) => {
+      listRef.current?.scrollToIndex({ index, animated: false, viewPosition: 0, viewOffset });
+    },
+    [viewOffset],
+  );
 
   /** The row holding a given ayah, in whichever list the current mode renders. */
   const indexForAyah = useCallback(
@@ -281,7 +321,7 @@ export function ReaderScreen({
 
   const playFrom = useCallback((ayahNumber: number) => {
     setSelectedVerseId(null);
-    setIsPanelCollapsed(false);
+    setIsPanelCollapsed(isLowRef.current);
     lastDragAt.current = 0;
     canSavePositionRef.current = true;
     recitationRef.current.playFrom(ayahNumber);
@@ -289,7 +329,7 @@ export function ReaderScreen({
 
   const playRepeating = useCallback((ayahNumber: number) => {
     setSelectedVerseId(null);
-    setIsPanelCollapsed(false);
+    setIsPanelCollapsed(isLowRef.current);
     lastDragAt.current = 0;
     recitationRef.current.playRepeating(ayahNumber);
   }, []);
@@ -377,6 +417,16 @@ export function ReaderScreen({
     // from a stale layout meanwhile. Not the reader's doing, so not saved.
     canSavePositionRef.current = false;
   }
+
+  // The page is laid out anew: the bar is there again, and a phone just turned
+  // on its side keeps only the slim audio bar.
+  useEffect(() => {
+    lastOffset.current = 0;
+    headerHiddenRef.current = false;
+    setIsHeaderHidden(false);
+    setIsBarShown(true);
+    if (isLowRef.current) setIsPanelCollapsed(true);
+  }, [settingsKey]);
 
   useEffect(() => {
     const ayahNumber = restoreAyahRef.current;
@@ -485,9 +535,11 @@ export function ReaderScreen({
         onOpenMenu={openMenu}
         arabicStep={arabicStep}
         translationStep={translationStep}
+        low={isLow}
       />
     ),
     [
+      isLow,
       selectedVerseId,
       recitingVerseId,
       isBookmarked,
@@ -527,12 +579,22 @@ export function ReaderScreen({
   );
 
   return (
-    <SafeAreaView
+    <SafeArea
       style={[styles.container, { backgroundColor: colors.background }]}
-      edges={['top', 'bottom']}
+      edges={isLow ? [] : ['top', 'bottom']}
     >
+      {isLow && <StatusBar hidden animated style={isDark ? 'light' : 'dark'} />}
       {/* The only persistent chrome in the Reader. */}
-      <View style={styles.topBar}>
+      <Reanimated.View
+        style={[
+          styles.topBar,
+          isLow && [
+            styles.lowBar,
+            { backgroundColor: colors.background, paddingHorizontal: sides },
+          ],
+          barStyle,
+        ]}
+      >
         <BackButton onPress={onBack} accessibilityLabel={t('common.back')} />
 
         {/* The surah's name, once its own header has scrolled out of view. */}
@@ -551,7 +613,11 @@ export function ReaderScreen({
           }}
           accessibilityRole="button"
           accessibilityLabel={t('reader.audio.listen')}
-          style={({ pressed }) => [styles.listenButton, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.listenButton,
+            isLow && styles.lowButton,
+            pressed && styles.pressed,
+          ]}
         >
           <Feather
             name="headphones"
@@ -574,17 +640,27 @@ export function ReaderScreen({
           accessibilityRole="button"
           accessibilityState={{ expanded: isControlsOpen }}
           accessibilityLabel={t('reader.readingControls')}
-          style={({ pressed }) => [styles.controlsButton, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.controlsButton,
+            isLow && styles.lowButton,
+            pressed && styles.pressed,
+          ]}
         >
           <Text style={[styles.controlsGlyph, { color: colors.textSecondary }]}>Aa</Text>
           <Text style={[styles.controlLabel, { color: colors.textSecondary }]}>
             {t('reader.textShort')}
           </Text>
         </Tap>
-      </View>
+      </Reanimated.View>
 
       {/* How far into the surah: a hairline, so it informs without asking. */}
-      <View style={[styles.progressTrack, { backgroundColor: colors.divider }]}>
+      <View
+        style={[
+          styles.progressTrack,
+          { backgroundColor: colors.divider },
+          isLow && styles.lowProgress,
+        ]}
+      >
         <View
           style={[
             styles.progressFill,
@@ -626,13 +702,20 @@ export function ReaderScreen({
                 animated: false,
               });
               setTimeout(() => {
-                listRef.current?.scrollToIndex({ index, animated: false, viewPosition: 0 });
+                scrollToIndex(index);
               }, 100);
             }}
             onViewableItemsChanged={onViewableItemsChanged}
             onScrollBeginDrag={handleScrollBeginDrag}
             onScroll={(event) => {
-              const hidden = event.nativeEvent.contentOffset.y > 120;
+              const { y } = event.nativeEvent.contentOffset;
+              // Only the reader's own finger moves the bar, not a jump to an ayah.
+              const moved = y - lastOffset.current;
+              if (y < LOW_BAR) setIsBarShown(true);
+              else if (canSavePositionRef.current && Math.abs(moved) > 6) setIsBarShown(moved < 0);
+              lastOffset.current = y;
+
+              const hidden = y > 120;
               if (hidden !== headerHiddenRef.current) {
                 headerHiddenRef.current = hidden;
                 setIsHeaderHidden(hidden);
@@ -646,12 +729,13 @@ export function ReaderScreen({
             extraData={`${selectedVerseId}|${recitingVerseId}|${bookmarks.length}|${mode}|${arabicStep}|${translationStep}`}
             ListHeaderComponent={
               <View>
-                <SurahHeader surah={surah} />
+                <SurahHeader surah={surah} low={isLow} />
                 {surah.showsBismillahHeader && <Bismillah />}
               </View>
             }
             contentContainerStyle={[
               styles.content,
+              isLow && [styles.lowContent, { paddingHorizontal: sides }],
               // Room for the audio panel, so the last ayah is never under it.
               recitation.ayah !== null && styles.contentWithAudio,
             ]}
@@ -687,6 +771,7 @@ export function ReaderScreen({
         <AudioPanel
           recitation={recitation}
           versesCount={versesCount}
+          low={isLow}
           collapsed={isPanelCollapsed}
           onExpand={() => setIsPanelCollapsed(false)}
           onCollapse={() => setIsPanelCollapsed(true)}
@@ -703,8 +788,8 @@ export function ReaderScreen({
         />
       )}
 
-      {isControlsOpen && <ReadingControls onClose={() => setIsControlsOpen(false)} />}
-    </SafeAreaView>
+      {isControlsOpen && <ReadingControls low={isLow} onClose={() => setIsControlsOpen(false)} />}
+    </SafeArea>
   );
 }
 
@@ -716,6 +801,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  lowBar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: LOW_BAR,
+    zIndex: 1,
+  },
+  // Beside each other: under each other they cost a line of the page.
+  lowButton: {
+    flexDirection: 'row',
+    columnGap: 7,
+    minHeight: LOW_BAR - 2,
+    paddingHorizontal: spacing.md,
+  },
+  lowProgress: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2 },
+  lowContent: { paddingTop: LOW_BAR },
   topBarSpacer: {
     flex: 1,
     alignItems: 'center',

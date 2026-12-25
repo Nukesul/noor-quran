@@ -6,48 +6,86 @@
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { bundledSurahText } from '../../data/quran';
 import { SEARCH_TOPICS } from '../../constants/searchTopics';
-import { matches, normalize, stemTerm, toTerm, type Term } from '../search/normalize';
-import { mend, wordsOf } from '../search/typos';
+import { inPieces } from '../search/inPieces';
+import {
+  hasArabic,
+  matches,
+  normalize,
+  normalizeAyah,
+  stemTerm,
+  toTerm,
+  type Term,
+} from '../search/normalize';
+import { ayahText } from '../quran/textRules';
+import { mend } from '../search/typos';
 import { looser, nearest } from './nearest';
+import { plainKyrgyz, type Terms } from './stems';
 import { TOPIC_WORDS_KY } from './understand';
 
 interface Entry {
   surah: number;
   ayah: number;
+  /** With plain letters: see `plainKyrgyz`. */
   ky: string;
   ru: string;
+  /** In the spelling people type: see `normalizeAyah`. Empty until Arabic words are looked for. */
   ar: string;
 }
 
 let index: Entry[] | null = null;
-let words: Map<string, number> | null = null;
+/** Every word of both translations as it is written there, with how often it is met. */
+const words = new Map<string, number>();
+/** The same words by their plain letters: "коншу" leads to "коңшу". */
+const spelled = new Map<string, string>();
 let building: Promise<Entry[]> | null = null;
+let addingArabic: Promise<void> | null = null;
 
 /**
- * Builds the index a few surahs at a time, so a finger or the keyboard is never
- * kept waiting, and keeps it for as long as the app is open.
+ * Makes both translations ready to be looked in, a little at a time, and keeps
+ * them for as long as the app is open.
  */
 export function prepareQuran(): Promise<Entry[]> {
   building ??= (async () => {
     const out: Entry[] = [];
-    for (const { number } of SURAH_INDEX) {
-      const text = bundledSurahText(number);
-      if (!text) continue;
-      for (let i = 0; i < text.u.length; i++) {
-        out.push({
-          surah: number,
-          ayah: i + 1,
-          ky: split(text.h[i] ?? ''),
-          ru: split(text.k[i] ?? ''),
-          ar: normalize(text.u[i]),
-        });
-        if (out.length % 120 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
-      }
+    for (const { number: surah } of SURAH_INDEX) {
+      const text = bundledSurahText(surah);
+      for (let i = 0; i < (text?.u.length ?? 0); i++)
+        out.push({ surah, ayah: i + 1, ky: text!.h[i] ?? '', ru: text!.k[i] ?? '', ar: '' });
+    }
+    await inPieces(out, (entry) => {
+      const ky = split(entry.ky);
+      entry.ru = split(entry.ru);
+      entry.ky = plainKyrgyz(ky);
+      learn(ky);
+      learn(entry.ru);
+    });
+    for (const [word, times] of words) {
+      const plain = plainKyrgyz(word);
+      if (plain === word) continue;
+      const other = spelled.get(plain);
+      if (!other || times > (words.get(other) ?? 0)) spelled.set(plain, word);
     }
     index = out;
     return out;
   })();
   return building;
+}
+
+/** The Arabic takes longer than both translations, and few look for it: it is made ready when asked. */
+function prepareArabic(): Promise<void> {
+  addingArabic ??= prepareQuran().then((entries) =>
+    inPieces(entries, (entry) => {
+      const { showsBismillahHeader } = SURAH_INDEX[entry.surah - 1];
+      const text = bundledSurahText(entry.surah)!.u[entry.ayah - 1];
+      entry.ar = normalizeAyah(ayahText(text, entry.ayah, showsBismillahHeader));
+    }),
+  );
+  return addingArabic;
+}
+
+/** What these words are looked for in, made ready. */
+export async function prepareFor(words: string): Promise<void> {
+  await (hasArabic(words) ? prepareArabic() : prepareQuran());
 }
 
 export interface Found {
@@ -65,17 +103,36 @@ function split(text: string): string {
   return `${normalize(outside)}|${normalize(inside.join(' '))}`;
 }
 
+function learn(text: string) {
+  for (const word of text.split(/[ |]+/)) if (word) words.set(word, (words.get(word) ?? 0) + 1);
+}
+
+/** Whether either translation has this word, or one that begins with it. */
+export function isInQuran(word: string): boolean {
+  if (words.has(word) || spelled.has(word)) return true;
+  const start = ` ${plainKyrgyz(word)}`;
+  return (index ?? []).some((entry) => entry.ru.includes(start) || entry.ky.includes(start));
+}
+
 /** The question with slips of the finger mended. `prepareQuran` must have finished. */
 export function mendQuestion(question: string): string {
   if (!index) return question;
-  words ??= wordsOf(index.flatMap((entry) => [entry.ky, entry.ru]));
-  return mend(question, words, (word) => toTerm(word)?.value ?? word);
+  return mend(
+    question,
+    words,
+    (word) => toTerm(word)?.value ?? word,
+    (word) => spelled.get(word),
+  );
 }
+
+/** From this length on a text is a story: letters. */
+const STORY = 600;
 
 /**
  * How well one text answers. With `all`, every word must be there. Otherwise
  * they are a topic's words, its own name first: that one weighs the most. A
- * short text about the thing goes before a long one that mentions it.
+ * short text about the thing goes before a long story that mentions it, even
+ * many times over.
  */
 export function worth(text: string, terms: Term[], all: boolean): number {
   const bar = text.indexOf('|');
@@ -94,14 +151,18 @@ export function worth(text: string, terms: Term[], all: boolean): number {
     times += main.split(needle).length - 1;
   }
   if (score === 0) return 0;
-  return score + Math.min(times, 4) * 3 + 60 / Math.sqrt(40 + text.length / 7);
+  const brief = Math.min(1, STORY / text.length);
+  return (
+    (score + Math.min(times * brief, 4) * 3) * Math.sqrt(brief) +
+    60 / Math.sqrt(40 + text.length / 7)
+  );
 }
 
 /**
  * Ayahs with these words. `all`: every word must be there; otherwise any of a
  * topic's words will do. The Kyrgyz and Russian words are looked for each in
  * its own translation, so a question in either language finds the ayah.
- * `prepareQuran` must have finished.
+ * `prepareFor` them must have finished.
  */
 export function findAyahs(terms: { ky: Term[]; ru: Term[]; ar?: Term[] }, all: boolean): Found[] {
   const scored: { found: Found; score: number }[] = [];
@@ -118,61 +179,22 @@ export function findAyahs(terms: { ky: Term[]; ru: Term[]; ar?: Term[] }, all: b
   return scored.map((item) => item.found);
 }
 
-/** The ayahs nearest to a question none of them answers whole. `prepareQuran` must have finished. */
-export function findNearest(terms: Term[]): Found[] {
+/** The ayahs nearest to a question none of them answers whole. `prepareFor` it must have finished. */
+export function findNearest(terms: Terms): Found[] {
   const entries = index ?? [];
-  if (terms.length < 2) return [];
-  const loose = terms.map((term) => ({ ...term, value: looser(term.value) }));
+  if (terms.ru.length < 2) return [];
+  const loose = terms.ru.map((term) =>
+    term.mode === 'prefix' ? { ...term, value: looser(term.value) } : term,
+  );
   const rows = entries.map((entry) => ({
     surah: entry.surah,
-    has: loose.map((term) => [entry.ky, entry.ru, entry.ar].some((text) => matches(text, term))),
+    has: loose.map(
+      (term, i) =>
+        matches(entry.ru, term) || matches(entry.ky, terms.ky[i]) || matches(entry.ar, terms.ar[i]),
+    ),
     length: entry.ru.length,
   }));
   return nearest(rows).map((at) => ({ surah: entries[at].surah, ayah: entries[at].ayah }));
-}
-
-/**
- * A few things people ask "may I?" about that the Quran names itself: the
- * ayahs that speak of them, by number. Nothing is concluded from them here.
- */
-const SUBJECTS: [RegExp, Found[]][] = [
-  [
-    /^(пайыз|процент|кредит|ипотек|риба|сүткор|сүткөр|лихв|usury|interest|riba)/,
-    [
-      { surah: 2, ayah: 275 },
-      { surah: 2, ayah: 276 },
-      { surah: 2, ayah: 278 },
-      { surah: 3, ayah: 130 },
-    ],
-  ],
-  [
-    /^(арак|алкогол|вино|пиво|пива|сыра$|спиртн|alcohol|wine|beer)/,
-    [
-      { surah: 5, ayah: 90 },
-      { surah: 5, ayah: 91 },
-      { surah: 2, ayah: 219 },
-    ],
-  ],
-  [
-    /^(кумар|азарт|казино|ставк|gambl|casino)/,
-    [
-      { surah: 5, ayah: 90 },
-      { surah: 5, ayah: 91 },
-      { surah: 2, ayah: 219 },
-    ],
-  ],
-  [
-    /^(чочко|доңуз|свин|pork|pig)/,
-    [
-      { surah: 2, ayah: 173 },
-      { surah: 5, ayah: 3 },
-    ],
-  ],
-];
-
-export function ayahsOnSubject(words: string): Found[] {
-  const list = words.split(' ');
-  return SUBJECTS.find(([test]) => list.some((word) => test.test(word)))?.[1] ?? [];
 }
 
 /** The words a topic is looked up by in each of the translations. */
@@ -181,7 +203,7 @@ export function topicTerms(topicId: string): { ky: Term[]; ru: Term[]; en: Term[
   const terms = (words: string[] = []) =>
     words.map(stemTerm).filter((term): term is Term => term !== null);
   return {
-    ky: terms(TOPIC_WORDS_KY[topicId]),
+    ky: terms((TOPIC_WORDS_KY[topicId] ?? []).map(plainKyrgyz)),
     ru: terms(topic?.wordsRu),
     en: terms(topic?.wordsEn),
   };

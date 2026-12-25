@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   alignedTimings,
   firstLetterCue,
+  firstSyllableCue,
   quranWords,
   wordTranslits,
 } from '../services/study/words.ts';
@@ -38,17 +39,26 @@ test('a segment spanning two words gives both words its range', () => {
 });
 
 test('the cue is the first letter with its marks', () => {
-  assert.equal(firstLetterCue('قُلْ'), 'قُ');
+  // Joined to what is hidden after it: قـ, not a ق standing alone.
+  assert.equal(firstLetterCue('قُلْ'), 'قُ\u200d');
 });
 
 test('after the article the cue reaches the first letter of the word itself', () => {
-  assert.equal(firstLetterCue('ٱللَّهُ'), 'ٱللَّ');
+  assert.equal(firstLetterCue('ٱللَّهُ'), 'ٱللَّ\u200d');
   assert.equal(firstLetterCue('ٱلرَّحْمَٰنِ'), 'ٱلرَّ');
   assert.equal(firstLetterCue('وَٱلْأَرْضِ'), 'وَ');
-  assert.equal(firstLetterCue('الحمد'), 'الح');
+  assert.equal(firstLetterCue('الحمد'), 'الح\u200d');
 });
 
 test('word transliteration only when the counts agree', () => {
   assert.deepEqual(wordTranslits('Qul huwa Allahu ahadun', 4), ['Qul', 'huwa', 'Allahu', 'ahadun']);
   assert.equal(wordTranslits('Allahu alssamadu', 3), null);
+});
+
+test('the cue in letters one knows goes past the article, to the first vowel', () => {
+  assert.equal(firstSyllableCue(' лиллаахи'), ' ли');
+  assert.equal(firstSyllableCue('л-ааламиин'), 'л-а');
+  assert.equal(firstSyllableCue('Ал-хамду'), 'Ал-ха');
+  assert.equal(firstSyllableCue('р-рахмаани'), 'р-ра');
+  assert.equal(firstSyllableCue(' lillahi'), ' li');
 });

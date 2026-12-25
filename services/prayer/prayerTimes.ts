@@ -89,14 +89,6 @@ export function nextPrayer(
   return { name: 'fajr', at: dayTimes(place, addDays(now, 1), settings).fajr };
 }
 
-/** The current prayer: the last one whose time has come. */
-export function currentPrayer(place: Place, now: Date, settings: PrayerSettings): PrayerName {
-  const times = dayTimes(place, now, settings);
-  let current: PrayerName = 'isha';
-  for (const name of PRAYERS) if (times[name].getTime() <= now.getTime()) current = name;
-  return current;
-}
-
 export interface DayMoment {
   /** The prayer the screen speaks of: the one whose time it is, else the one that comes next. */
   prayer: PrayerName;

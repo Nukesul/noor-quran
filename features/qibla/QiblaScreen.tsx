@@ -8,11 +8,11 @@ import Reanimated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 
 import { BackButton } from '../../components/BackButton';
 import { NavRow } from '../../components/NavRow';
+import { SafeArea } from '../../components/SafeArea';
 import { useTranslation } from '../../locales';
 import {
   FACING_TOLERANCE,
@@ -83,7 +83,7 @@ export function QiblaScreen({
         : t('qibla.turnLeft', { deg: Math.round(-turn) });
 
   return (
-    <SafeAreaView
+    <SafeArea
       style={[styles.container, { backgroundColor: colors.background }]}
       edges={['top', 'bottom']}
     >
@@ -136,7 +136,7 @@ export function QiblaScreen({
           </>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

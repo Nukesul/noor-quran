@@ -32,9 +32,12 @@ export interface SearchTopic {
   wordsRu: string[];
   wordsEn: string[];
   books: { collection: HadithCollection['id']; book: number }[];
-  /** The hadith the topic is known by: it goes first in an answer. */
-  known?: { collection: HadithCollection['id']; number: number };
+  /** The hadiths the topic is known by: they go first in an answer. */
+  known: readonly HadithRef[];
 }
+
+/** A hadith by its place: the collection and the number in it. */
+export type HadithRef = readonly [HadithCollection['id'], number];
 
 export const SEARCH_TOPICS: readonly SearchTopic[] = [
   {
@@ -46,7 +49,10 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     wordsRu: ['намерени', 'искренн', 'лицемер'],
     wordsEn: ['intention', 'sincere', 'hypocrit'],
     books: [{ collection: 'bukhari', book: 1 }],
-    known: { collection: 'bukhari', number: 1 },
+    known: [
+      ['bukhari', 1],
+      ['bukhari', 33],
+    ],
   },
   {
     id: 'prayer',
@@ -60,6 +66,10 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
       { collection: 'bukhari', book: 8 },
       { collection: 'muslim', book: 4 },
       { collection: 'abudawud', book: 2 },
+    ],
+    known: [
+      ['bukhari', 528],
+      ['muslim', 1083],
     ],
   },
   {
@@ -75,6 +85,10 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
       { collection: 'muslim', book: 13 },
       { collection: 'abudawud', book: 14 },
     ],
+    known: [
+      ['bukhari', 1904],
+      ['bukhari', 38],
+    ],
   },
   {
     id: 'patience',
@@ -83,8 +97,14 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     titleEn: 'Patience',
     icon: 'shield',
     wordsRu: ['терпен', 'терпели', 'стойк'],
-    wordsEn: ['patien', 'steadfast', 'persever'],
+    // Not the bare stem: "the patient" is who is ill.
+    wordsEn: ['patience', '=patiently', 'steadfast', 'persever'],
     books: [],
+    known: [
+      ['muslim', 7500],
+      ['bukhari', 5642],
+      ['bukhari', 1469],
+    ],
   },
   {
     id: 'parents',
@@ -92,9 +112,15 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     titleKy: 'Ата-эне жана туугандар',
     titleEn: 'Parents and kin',
     icon: 'users',
-    wordsRu: ['родител', '=мать', '=матери', '=отец', '=отца', 'родственн'],
-    wordsEn: ['parents', 'mother', 'father', 'kinship', 'relatives'],
+    // Not "father" and "mother": "from his father" stands in half of the chains.
+    wordsRu: ['родител', 'родств', 'твоя мать', 'твой отец'],
+    wordsEn: ['parents', 'kinship', 'relatives'],
     books: [{ collection: 'muslim', book: 45 }],
+    known: [
+      ['bukhari', 5971],
+      ['bukhari', 5986],
+      ['bukhari', 5973],
+    ],
   },
   {
     id: 'repentance',
@@ -108,6 +134,11 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
       { collection: 'muslim', book: 50 },
       { collection: 'muslim', book: 48 },
     ],
+    known: [
+      ['bukhari', 6309],
+      ['bukhari', 6307],
+      ['bukhari', 6306],
+    ],
   },
   {
     id: 'supplication',
@@ -120,6 +151,10 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     books: [
       { collection: 'bukhari', book: 80 },
       { collection: 'muslim', book: 48 },
+    ],
+    known: [
+      ['bukhari', 6340],
+      ['bukhari', 6407],
     ],
   },
   {
@@ -135,6 +170,11 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
       { collection: 'muslim', book: 12 },
       { collection: 'abudawud', book: 9 },
     ],
+    known: [
+      ['bukhari', 1442],
+      ['bukhari', 1410],
+      ['muslim', 6592],
+    ],
   },
   {
     id: 'knowledge',
@@ -149,6 +189,10 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
       { collection: 'muslim', book: 47 },
       { collection: 'abudawud', book: 26 },
     ],
+    known: [
+      ['bukhari', 5027],
+      ['bukhari', 71],
+    ],
   },
   {
     id: 'manners',
@@ -156,12 +200,27 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     titleKy: 'Мүнөз жана адеп',
     titleEn: 'Character and manners',
     icon: 'smile',
-    wordsRu: ['нрав', 'благонрав', 'вежлив', 'доброт', 'кротост'],
-    wordsEn: ['manners', 'character', 'kindness', 'gentle'],
+    // Not the bare stem: "нравится" begins with it too.
+    wordsRu: [
+      'нравственн',
+      '=нрав',
+      '=нрава',
+      '=нравом',
+      'благонрав',
+      'вежлив',
+      'кротост',
+      'мягкост',
+    ],
+    wordsEn: ['manners', '=character', 'kindness', 'gentle'],
     books: [
       { collection: 'bukhari', book: 78 },
       { collection: 'muslim', book: 45 },
       { collection: 'abudawud', book: 43 },
+    ],
+    known: [
+      ['bukhari', 3559],
+      ['bukhari', 13],
+      ['bukhari', 6018],
     ],
   },
   {
@@ -177,6 +236,11 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
       { collection: 'muslim', book: 16 },
       { collection: 'abudawud', book: 12 },
     ],
+    known: [
+      ['bukhari', 5066],
+      ['bukhari', 5090],
+      ['bukhari', 5186],
+    ],
   },
   {
     id: 'hajj',
@@ -191,6 +255,10 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
       { collection: 'muslim', book: 15 },
       { collection: 'abudawud', book: 11 },
     ],
+    known: [
+      ['bukhari', 1521],
+      ['bukhari', 1773],
+    ],
   },
   {
     id: 'hereafter',
@@ -204,6 +272,10 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
       { collection: 'muslim', book: 52 },
       { collection: 'bukhari', book: 81 },
     ],
+    known: [
+      ['bukhari', 6416],
+      ['bukhari', 6514],
+    ],
   },
   {
     id: 'paradise',
@@ -214,6 +286,10 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     wordsRu: ['=рай', '=рая', '=раю', '=раем', 'райск', '=сады', 'садах'],
     wordsEn: ['paradise', 'garden'],
     books: [{ collection: 'muslim', book: 53 }],
+    known: [
+      ['bukhari', 3244],
+      ['bukhari', 1896],
+    ],
   },
 ];
 

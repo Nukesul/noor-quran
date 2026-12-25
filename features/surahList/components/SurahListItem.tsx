@@ -73,7 +73,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: screenPadding,
-    paddingVertical: spacing.md,
+    minHeight: 72,
+    paddingVertical: 10,
     backgroundColor: 'transparent',
   },
   number: {
@@ -84,18 +85,15 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingRight: spacing.md,
   },
-  name: {
-    ...typography.translation,
-    marginBottom: 2,
-  },
+  name: { fontSize: 19, lineHeight: 27 },
   meta: {
     ...typography.surahMeta,
   },
   arabicName: {
     ...typography.surahName,
     fontFamily: ARABIC_FONT,
-    fontSize: 19,
-    lineHeight: 30,
+    fontSize: 22,
+    lineHeight: 36,
     textAlign: 'right',
     writingDirection: 'rtl',
   },

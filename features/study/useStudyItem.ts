@@ -6,13 +6,17 @@ import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useMemoTexts } from '../../hooks/MemoTextsProvider';
 import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
 import { useTranslation } from '../../locales';
+import type { AppLanguage } from '../../locales/types';
 import { hadithMatn, loadHadith } from '../../services/hadith/hadithService';
+import { reportOf, spokenPart } from '../../services/hadith/narration';
+import { isArabicText } from '../../services/memo/parts';
 import { quranService } from '../../services/quran';
+import { cyrillicPieces } from '../../services/quran/cyrillic';
+import { displayTranslit } from '../../services/quran/translitDisplay';
 import { loadTransliteration } from '../../services/quran/transliteration';
 import { loadWordTiming } from '../../services/quran/wordTiming';
 import { alignedTimings, quranWords, wordTranslits } from '../../services/study/words';
 import type { StudyRef } from '../../services/study/queue';
-import { splitNarration } from '../../services/text/presentation';
 
 /**
  * One unit of the item: an ayah, or the whole text of a hadith or own text.
@@ -20,8 +24,8 @@ import { splitNarration } from '../../services/text/presentation';
  */
 export interface StudySegment {
   arabic: string;
-  /** Tanzil Latin for ayahs; absent where no verified transliteration exists. */
-  translit?: string;
+  /** For ayahs in English: Tanzil's Latin. Russian and Kyrgyz are read off the Arabic itself. */
+  latin?: string;
   translation: string;
   /** For ayahs: its number, for the marker and the audio. */
   ayah?: number;
@@ -29,35 +33,51 @@ export interface StudySegment {
   words: string[];
   /** Start and end (ms) of each word in the recording, when they match the words. */
   timings: [number, number][] | null;
-  /** Transliteration of each word, when Tanzil's line splits into the same number of words. */
-  wordTranslit: string[] | null;
 }
 
 export interface StudyItem {
   kind: 'ayah' | 'dua' | 'hadith' | 'text';
   segments: StudySegment[];
+  /** A person's own text may be in any language; all the others are in Arabic. */
+  inArabic: boolean;
   source: string;
   /** Recitation exists only for ayahs. */
   audio: { surah: number; ayahs: number[] } | null;
   /** How the ayah before ends: the cue it is recited from. Absent for the first ayah. */
   before?: string;
+  /** The same few words in letters the person knows. */
+  beforeReading?: string;
 }
 
 export type StudyItemState =
   { status: 'loading' } | { status: 'ready'; item: StudyItem } | { status: 'error' };
 
-/** The last words of an ayah. */
-function endOf(arabic: string | undefined): string | undefined {
-  if (!arabic) return undefined;
-  const words = quranWords(arabic);
-  return `${words.length > CUE_WORDS ? '… ' : ''}${words.slice(-CUE_WORDS).join(' ')}`;
-}
 const CUE_WORDS = 4;
+
+/** The last words of an ayah, and how they are read. */
+function endOf(
+  arabic: string | undefined,
+  latin: string | undefined,
+  language: AppLanguage,
+): Pick<StudyItem, 'before' | 'beforeReading'> {
+  if (!arabic) return {};
+  const words = quranWords(arabic);
+  const pieces =
+    language === 'en'
+      ? wordTranslits(displayTranslit(latin ?? ''), words.length)?.map((word) => ` ${word}`)
+      : cyrillicPieces(words, language);
+  const dots = words.length > CUE_WORDS ? '… ' : '';
+  const said = pieces?.slice(-CUE_WORDS).join('').trim();
+  return {
+    before: dots + words.slice(-CUE_WORDS).join(' '),
+    beforeReading: said && dots + said,
+  };
+}
 
 /** A text that is not an ayah: words are what has letters (quote marks and the like are not). */
 function textSegment(arabic: string, translation: string): StudySegment {
   const words = arabic.split(/\s+/).filter((token) => /\p{L}/u.test(token));
-  return { arabic: words.join(' '), translation, words, timings: null, wordTranslit: null };
+  return { arabic: words.join(' '), translation, words, timings: null };
 }
 
 /** Loads one item through the same sources (and caches) as the rest of the app. */
@@ -79,22 +99,22 @@ export function useStudyItem(ref: StudyRef | null): { state: StudyItemState; ret
         const [surah, translit, timing] = await Promise.all([
           quranService.getSurah(ref.surah, { editions, signal: controller.signal }),
           // Without transliteration or timings the item is still studied: they are helps.
-          loadTransliteration(ref.surah, controller.signal).catch(() => [] as string[]),
+          language === 'en'
+            ? loadTransliteration(ref.surah, controller.signal).catch(() => [] as string[])
+            : ([] as string[]),
           loadWordTiming(ref.surah, controller.signal).catch(() => [] as number[][]),
         ]);
         const segments = surah.verses
           .filter((verse) => verse.numberInSurah >= ref.from && verse.numberInSurah <= ref.to)
           .map((verse) => {
             const words = quranWords(verse.arabic);
-            const line = translit[verse.numberInSurah - 1] || undefined;
             return {
               arabic: verse.arabic,
-              translit: line,
+              latin: translit[verse.numberInSurah - 1] || undefined,
               translation: verse.translation,
               ayah: verse.numberInSurah,
               words,
               timings: alignedTimings(words, timing[verse.numberInSurah - 1] ?? []),
-              wordTranslit: line ? wordTranslits(line, words.length) : null,
             };
           });
         if (segments.length === 0) return null;
@@ -108,9 +128,10 @@ export function useStudyItem(ref: StudyRef | null): { state: StudyItemState; ret
             ? 'dua'
             : 'ayah',
           segments,
+          inArabic: true,
           source: `${summary ? surahName(summary) : ''} · ${range}`,
           audio: { surah: ref.surah, ayahs: segments.map((segment) => segment.ayah ?? 0) },
-          before: endOf(surah.verses[ref.from - 2]?.arabic),
+          ...endOf(surah.verses[ref.from - 2]?.arabic, translit[ref.from - 2], language),
         };
       }
 
@@ -125,11 +146,13 @@ export function useStudyItem(ref: StudyRef | null): { state: StudyItemState; ret
         if (!hadith || !hadith.arabic) return null;
         const collection = HADITH_COLLECTIONS.find((item) => item.id === ref.collection);
         const name = language === 'en' ? collection?.nameEn : collection?.nameRu;
+        const words = hadithMatn(hadith.arabic);
+        // The meaning begins where the Arabic does: at the words said, or with the whole hadith.
+        const meaning = words === hadith.arabic ? reportOf : spokenPart;
         return {
           kind: 'hadith',
-          segments: [
-            textSegment(hadithMatn(hadith.arabic), splitNarration(hadith.translation).body),
-          ],
+          segments: [textSegment(words, meaning(hadith.translation))],
+          inArabic: true,
           source: `${name ?? ref.collection}, № ${ref.number}`,
           audio: null,
         };
@@ -140,7 +163,8 @@ export function useStudyItem(ref: StudyRef | null): { state: StudyItemState; ret
       return {
         kind: 'text',
         segments: [textSegment(text.text, text.translation)],
-        source: text.source || text.title,
+        inArabic: isArabicText(text.text),
+        source: text.title || text.source,
         audio: null,
       };
     };

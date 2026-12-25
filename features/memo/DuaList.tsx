@@ -27,7 +27,6 @@ export function DuaList({ progress, today, onOpen }: DuaListProps) {
 
   return (
     <View>
-      <Text style={[styles.intro, { color: colors.textSecondary }]}>{t('memo.duaIntro')}</Text>
       <Text style={[styles.section, { color: colors.textSecondary }]}>{t('memo.fromSunnah')}</Text>
       {SUNNAH_DUAS.map((dua) => {
         const id = hadithStudyId(dua.collection, dua.book, dua.number);
@@ -45,7 +44,7 @@ export function DuaList({ progress, today, onOpen }: DuaListProps) {
           >
             <View style={styles.rowText}>
               <Text style={[styles.title, { color: colors.textPrimary }]}>
-                {language === 'en' ? dua.themeEn : dua.themeRu}
+                {language === 'en' ? dua.themeEn : language === 'ky' ? dua.themeKy : dua.themeRu}
               </Text>
               <Text style={[styles.meta, { color: colors.textSecondary }]}>
                 {language === 'en' ? collection?.nameEn : collection?.nameRu}, № {dua.number}
@@ -73,7 +72,7 @@ export function DuaList({ progress, today, onOpen }: DuaListProps) {
           >
             <View style={styles.rowText}>
               <Text style={[styles.title, { color: colors.textPrimary }]}>
-                {language === 'en' ? dua.themeEn : dua.themeRu}
+                {language === 'en' ? dua.themeEn : language === 'ky' ? dua.themeKy : dua.themeRu}
               </Text>
               <Text style={[styles.meta, { color: colors.textSecondary }]}>
                 {summary ? surahName(summary) : ''} · {dua.surah}:{dua.from}
@@ -90,7 +89,6 @@ export function DuaList({ progress, today, onOpen }: DuaListProps) {
 }
 
 const styles = StyleSheet.create({
-  intro: { fontSize: 15, lineHeight: 22, marginBottom: spacing.md },
   section: { fontSize: 15, letterSpacing: 0.3, marginTop: spacing.md, marginBottom: spacing.xs },
   row: {
     flexDirection: 'row',

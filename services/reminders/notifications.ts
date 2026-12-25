@@ -4,12 +4,12 @@ import { Platform } from 'react-native';
 
 import { dailyHadithFor } from '../../constants/dailyHadiths';
 import { loadHadith } from '../hadith/hadithService';
+import { reportOf } from '../hadith/narration';
 import { loadPrayerState } from '../prayer/prayerStore';
 import { DAY_TIMES, dayTimes, PRAYERS, type DayTime, type PrayerName } from '../prayer/prayerTimes';
 import { FIXED, MOVABLE, type TaskId } from '../day/dayPlan';
 import { loadAssignment } from '../day/planStore';
 import { dayNumber } from '../hifz/schedule';
-import { splitNarration } from '../text/presentation';
 import type { ReminderId, ReminderSettings } from './reminderSettings';
 
 /**
@@ -271,8 +271,8 @@ export async function applyReminders(settings: ReminderSettings, texts: Reminder
         let body = texts.hadithFallback;
         try {
           const hadith = await loadHadith('bukhari', ref.book, ref.number, texts.language);
-          // The saying itself, as published; cut only for length, with an ellipsis.
-          if (hadith) body = shorten(splitNarration(hadith.translation).body);
+          // The hadith as published, without who passed it on; cut only for length, with an ellipsis.
+          if (hadith) body = shorten(reportOf(hadith.translation));
         } catch {
           // Offline: the reminder still comes and opens the hadith.
         }

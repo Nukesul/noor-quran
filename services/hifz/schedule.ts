@@ -71,22 +71,10 @@ export function isDue(progress: AyahProgress, today: number): boolean {
   return progress.dueDay <= today;
 }
 
-/** Days until the review a progress entry schedules. */
-export function intervalDays(progress: AyahProgress): number {
-  return LADDER_DAYS[progress.stage] ?? 1;
-}
-
 /**
- * Consecutive days with at least one rating, ending today — or yesterday, so a
- * streak is not shown as broken before today's session has happened.
+ * Said by heart, and not forgotten the last time: what a person means by "I know
+ * it". It still comes back for review; learned for good is MASTERED_STAGE.
  */
-export function streakDays(activeDays: readonly number[], today: number): number {
-  const days = new Set(activeDays);
-  let day = days.has(today) ? today : today - 1;
-  let count = 0;
-  while (days.has(day)) {
-    count += 1;
-    day -= 1;
-  }
-  return count;
+export function isKnown(progress: AyahProgress | undefined): boolean {
+  return !!progress && progress.dueDay > progress.lastRatedDay;
 }

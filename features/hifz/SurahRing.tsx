@@ -14,7 +14,7 @@ const DUE = '#E3BC6A';
 const STROKE = 20;
 /** The touch area of an arc, wider than its line so a finger finds it. */
 const HIT = 44;
-const ORDER: readonly ArcState[] = ['due', 'learning', 'learned', 'new'];
+const ORDER = ['known', 'due', 'new'] as const;
 
 function arcPath(cx: number, cy: number, r: number, from: number, to: number): string {
   const point = (angle: number) => [cx + r * Math.cos(angle), cy + r * Math.sin(angle)];
@@ -53,15 +53,15 @@ export function SurahRing({
   );
   // Counts are per ayah, whatever the grouping of the arcs.
   const counts = useMemo(() => {
-    const result: Record<ArcState, number> = { due: 0, learning: 0, learned: 0, new: 0 };
+    const result: Record<ArcState, number> = { due: 0, known: 0, part: 0, new: 0 };
     ringArcs(surahNumber, total, progress, today, total).forEach((arc) => (result[arc.state] += 1));
     return result;
   }, [surahNumber, total, progress, today]);
 
   const fill: Record<ArcState, string> = {
     due: DUE,
-    learning: colors.accent,
-    learned: colors.accent,
+    known: colors.accent,
+    part: colors.accent,
     new: colors.divider,
   };
   const half = size / 2;
@@ -89,7 +89,7 @@ export function SurahRing({
                 <Path
                   d={d}
                   stroke={fill[arc.state]}
-                  strokeOpacity={arc.state === 'learning' ? 0.4 : 1}
+                  strokeOpacity={arc.state === 'part' ? 0.4 : 1}
                   strokeWidth={STROKE}
                   strokeLinecap="butt"
                   fill="none"
@@ -103,10 +103,10 @@ export function SurahRing({
             {arabicName}
           </ArabicText>
           <Text style={[styles.count, { color: colors.textPrimary }]}>
-            {counts.learned} / {total}
+            {counts.known} / {total}
           </Text>
           <Text style={[styles.countLabel, { color: colors.textSecondary }]}>
-            {t('hifz.ring.learned')}
+            {t('hifz.ring.known')}
           </Text>
         </View>
       </View>
@@ -114,12 +114,7 @@ export function SurahRing({
       <View style={styles.legend}>
         {ORDER.map((state) => (
           <View key={state} style={styles.legendItem}>
-            <View
-              style={[
-                styles.swatch,
-                { backgroundColor: fill[state], opacity: state === 'learning' ? 0.4 : 1 },
-              ]}
-            />
+            <View style={[styles.swatch, { backgroundColor: fill[state] }]} />
             <Text style={[styles.legendText, { color: colors.textSecondary }]}>
               {t(`hifz.ring.${state}`)} {counts[state]}
             </Text>

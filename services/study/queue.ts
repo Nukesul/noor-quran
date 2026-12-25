@@ -43,6 +43,34 @@ export function refFromId(id: string, textIds: readonly string[]): StudyRef | nu
   return null;
 }
 
+export interface AyahRange {
+  surah: number;
+  from: number;
+  to: number;
+}
+
+/**
+ * The ayahs behind these ids, neighbours joined: 1:2 and 1:3 are 1:2–3.
+ * Null when anything else is among them, which has no place in the Quran to name.
+ */
+export function rangesOf(ids: readonly string[]): AyahRange[] | null {
+  const places: AyahRange[] = [];
+  for (const id of ids) {
+    const ref = refFromId(id, []);
+    if (ref?.kind !== 'ayahs') return null;
+    places.push({ surah: ref.surah, from: ref.from, to: ref.to });
+  }
+  places.sort((a, b) => a.surah - b.surah || a.from - b.from);
+  const ranges: AyahRange[] = [];
+  for (const place of places) {
+    const last = ranges[ranges.length - 1];
+    if (last && last.surah === place.surah && place.from <= last.to + 1) {
+      last.to = Math.max(last.to, place.to);
+    } else ranges.push(place);
+  }
+  return ranges;
+}
+
 /** What "Начать" or "Учить" asked for. */
 export type StudyRequest =
   | { kind: 'surah'; surah: number; versesCount: number; newCount: number; fromAyah?: number }

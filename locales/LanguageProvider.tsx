@@ -49,6 +49,22 @@ function interpolate(template: string, params?: TranslationParams): string {
   );
 }
 
+/** Everything the interface says, in one language. */
+function translationIn(
+  language: AppLanguage,
+  setLanguage: Translation['setLanguage'],
+): Translation {
+  const pack = PACKS[language];
+  return {
+    language,
+    setLanguage,
+    t: (key, params) => interpolate(pack.strings[key], params),
+    versesLabel: pack.versesLabel,
+    revelationLabel: (place) => pack.strings[REVELATION_KEY[place]],
+    surahName: (surah) => resolveSurahName(language, surah),
+  };
+}
+
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<AppLanguage>(DEFAULT_LANGUAGE);
   const [isReady, setIsReady] = useState(false);
@@ -78,23 +94,25 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     void saveLanguage(next);
   }, []);
 
-  const value = useMemo<Translation>(() => {
-    const pack = PACKS[language];
-
-    return {
-      language,
-      setLanguage,
-      t: (key, params) => interpolate(pack.strings[key], params),
-      versesLabel: pack.versesLabel,
-      revelationLabel: (place) => pack.strings[REVELATION_KEY[place]],
-      surahName: (surah) => resolveSurahName(language, surah),
-    };
-  }, [language, setLanguage]);
+  const value = useMemo(() => translationIn(language, setLanguage), [language, setLanguage]);
 
   // Held back for the moment it takes to read storage, so the interface never
   // paints in Russian and then flicks to the saved language.
   if (!isReady) return null;
 
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
+}
+
+/**
+ * What is inside speaks `language`, whatever the app's own is: the helper
+ * answers in the language it was asked in. The setting itself does not move.
+ */
+export function Speaking({ language, children }: { language: AppLanguage; children: ReactNode }) {
+  const own = useTranslation();
+  const value = useMemo(
+    () => (language === own.language ? own : translationIn(language, own.setLanguage)),
+    [language, own],
+  );
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 

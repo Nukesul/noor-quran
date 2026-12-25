@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { NavRow } from '../../components/NavRow';
 import { APP_VERSION } from '../../constants/appVersion';
@@ -10,38 +10,31 @@ import {
   updatesSupported,
   useUpdate,
 } from '../../services/update/updateStore';
-import { spacing, type, useColors } from '../../theme';
 import { UpdateCard } from './UpdateCard';
 
 /** In Settings: which version this is, and whether there is a newer one. */
 export function UpdateSection() {
   const { t } = useTranslation();
-  const colors = useColors();
   const { phase, release } = useUpdate();
+  const heard =
+    phase === 'checking'
+      ? t('update.checking')
+      : phase === 'latest'
+        ? t('update.latest')
+        : phase === 'offline'
+          ? t('update.offline')
+          : t('update.check');
   return (
-    <View style={styles.box}>
-      <Text style={[type.body, { color: colors.textPrimary }]}>
-        {versionName(APP_VERSION, OWN_BUILD)}
-      </Text>
+    <>
+      <NavRow
+        icon="refresh-cw"
+        accent
+        title={t('settings.versionRow', { version: versionName(APP_VERSION, OWN_BUILD) })}
+        sub={updatesSupported && !release ? heard : undefined}
+        onPress={updatesSupported && !release ? () => void checkForUpdate(true) : undefined}
+        right={release ? <View /> : undefined}
+      />
       <UpdateCard />
-      {updatesSupported && !release && (
-        <NavRow
-          icon="refresh-cw"
-          title={t('update.check')}
-          sub={
-            phase === 'checking'
-              ? t('update.checking')
-              : phase === 'latest'
-                ? t('update.latest')
-                : phase === 'offline'
-                  ? t('update.offline')
-                  : undefined
-          }
-          onPress={() => void checkForUpdate(true)}
-        />
-      )}
-    </View>
+    </>
   );
 }
-
-const styles = StyleSheet.create({ box: { rowGap: spacing.sm } });

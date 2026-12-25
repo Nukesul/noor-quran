@@ -40,6 +40,8 @@
       "baseUrl": "/noor-quran"
     },
     "plugins": [
+      "./plugins/withoutGwpAsan",
+      "./plugins/withLaunchScreen",
       [
         "expo-notifications",
         {

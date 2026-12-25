@@ -1,4 +1,5 @@
 import type { HadithCollection } from './hadithCollections';
+import type { SpokenWords } from './spokenWords';
 
 /**
  * Adhkar — remembrance for the morning, the evening, sleep, waking and after
@@ -38,11 +39,11 @@ export interface Dhikr {
   /** For Quran readings: the hadith that teaches reading them at this time. */
   basis?: { collection: HadithCollection['id']; book: number; number: number };
   /**
-   * For a hadith source: just the words to say, each a verbatim slice of that
-   * hadith (Arabic from its Arabic text, the rest from its Russian text).
+   * For a hadith source: just the words to say, a verbatim slice of that hadith
+   * in Arabic and Russian (see `SpokenWords` for the other languages).
    * The whole hadith stays one tap away. Checked by `npm run verify:dhikr`.
    */
-  words?: { arabic: string; translitRu: string; meaningRu: string };
+  words?: SpokenWords;
 }
 
 const AYAT_AL_KURSI: DhikrSource = { kind: 'quran', surah: 2, from: 255, to: 255 };
@@ -93,6 +94,12 @@ const MORNING_EVENING: Dhikr[] = [
         'Аллахумма, Анта Рабби, ля иляха илля Анта, халякта-ни ва ана ‘абду-Кя, ва ана ‘аля ‘ахди-Кя ва ва‘ди-кя ма-стата‘ту. А‘узу би-Кя мин шарри ма сана‘ту, абуу ля-Кя би-ни‘мати-Кя ‘аляййа, ва абуу ля-Кя би-занби, фа-гфир ли, фа-инна-ху ля йагфиру-з-зунуба илля Анта',
       meaningRu:
         'О Аллах, Ты — Господь мой, нет божества, достойного поклонения, кроме Тебя. Ты сотворил меня, и я — Твой раб, и я придерживаюсь завета, данного Тебе по мере своих сил, и я верю в Твоё обещание. Я прибегаю к Твоей защите от зла того, что я сделал. Я признаю милости, оказанные Тобою мне, и признаю грех свой, так прости же меня, ибо, поистине, никто не прощает грехов, кроме Тебя!',
+      translitEn:
+        'Allahumma Anta Rabbi, la ilaha illa Ant, khalaqtani wa ana ‘abduk, wa ana ‘ala ‘ahdika wa wa‘dika ma-stata‘t. A‘udhu bika min sharri ma sana‘t, abu’u laka bini‘matika ‘alayya, wa abu’u laka bidhanbi, faghfir li, fa-innahu la yaghfiru-dh-dhunuba illa Ant',
+      meaningKy:
+        'Аллахым, Сен менин Раббимсиң, Сенден башка сыйынууга татыктуу эч ким жок. Мени Сен жараттың, мен Сенин кулуңмун. Күчүм жеткенче Сага берген убадамда турам, Сенин убадаңа ишенем. Кылган иштеримдин жамандыгынан Сенин коргооңду сураймын. Мага берген жакшылыгыңды моюнга алам, күнөөмдү да моюнга алам. Мени кечир, анткени күнөөлөрдү Сенден башка эч ким кечирбейт',
+      meaningEn:
+        'O Allah, You are my Lord, there is no god worthy of worship but You. You created me and I am Your servant. I hold to my covenant with You as best I can, and I trust Your promise. I seek refuge with You from the evil of what I have done. I acknowledge Your favour to me, and I acknowledge my sin. Forgive me, for no one forgives sins but You',
     },
   },
   {
@@ -105,6 +112,9 @@ const MORNING_EVENING: Dhikr[] = [
       arabic: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ',
       translitRu: 'Субхана-Ллахи ва би-хамди-хи',
       meaningRu: 'Пречист Аллах и хвала Ему',
+      translitEn: 'Subhana-llahi wa bihamdih',
+      meaningKy: 'Аллах аруу, Ага мактоо болсун',
+      meaningEn: 'Glory and praise be to Allah',
     },
   },
   {
@@ -120,6 +130,12 @@ const MORNING_EVENING: Dhikr[] = [
         'Аллахумма, ‘афи-ни фи бадани, Аллахумма, ‘афи-ни фи сам‘и, Аллахумма, ‘афи-ни фи басари, ля иляха илля Анта!',
       meaningRu:
         'О Аллах, избавь (от недостатков) моё тело, о Аллах, избавь (от недостатков) мой слух, о Аллах, избавь (от недостатков) моё зрение, (ибо) нет бога, достойного поклонения, кроме Тебя!',
+      translitEn:
+        'Allahumma ‘afini fi badani, Allahumma ‘afini fi sam‘i, Allahumma ‘afini fi basari, la ilaha illa Ant',
+      meaningKy:
+        'Аллахым, денеме саламаттык бер. Аллахым, кулагыма саламаттык бер. Аллахым, көзүмө саламаттык бер. Сенден башка сыйынууга татыктуу эч ким жок',
+      meaningEn:
+        'O Allah, keep my body well. O Allah, keep my hearing well. O Allah, keep my sight well. There is no god worthy of worship but You',
     },
   },
 ];
@@ -161,6 +177,9 @@ const SLEEP: Dhikr[] = [
       arabic: 'بِاسْمِكَ أَمُوتُ وَأَحْيَا',
       translitRu: 'Би-сми-кя, амуту ва ахйа',
       meaningRu: 'С именем Твоим я умираю и возвращаюсь к жизни',
+      translitEn: 'Bismika amutu wa ahya',
+      meaningKy: 'Сенин атың менен өлөм жана тирилем',
+      meaningEn: 'In Your name I die and I live',
     },
   },
   {
@@ -177,6 +196,12 @@ const SLEEP: Dhikr[] = [
         'Би-сми-Кя, Рабби, вада‘ту джанби ва би-Кя арфа‘у-ху, фа ин амсакта нафси, фа-рхам-ха, ва ин арсальта-ха, фа-хфаз-ха би-ма тахфазу би-хи ‘ибада-Кя-с-салихин!',
       meaningRu:
         'С именем Твоим, Господь мой, я улёгся на бок, и с именем Твоим я поднимусь. Если Ты заберёшь душу мою, то помилуй её, а если отпустишь, то защити её посредством того, чем защищаешь Ты Своих праведных рабов!',
+      translitEn:
+        'Bismika Rabbi wada‘tu janbi, wa bika arfa‘uh. In amsakta nafsi farhamha, wa in arsaltaha fahfazha bima tahfazu bihi ‘ibadaka-s-salihin',
+      meaningKy:
+        'Раббим, Сенин атың менен капталыма жаттым, Сенин атың менен турам. Жанымды алсаң, ага ырайым кыл. Кайра берсең, жакшы пенделериңди сактаганыңдай сакта',
+      meaningEn:
+        'In Your name, my Lord, I lay down on my side, and in Your name I rise. If You keep my soul, have mercy on it, and if You send it back, guard it as You guard Your righteous servants',
     },
   },
 ];
@@ -195,6 +220,11 @@ const WAKING: Dhikr[] = [
       translitRu: 'Аль-хамду ли-Лляхи-ллязи ахйана ба‘да ма аматана ва илейхи-н-нушур',
       meaningRu:
         'Хвала Аллаху, Который вернул нас к жизни после того, как упокоил нас, и к Нему [мы вернёмся] после воскрешения',
+      translitEn: 'Al-hamdu lillahi-lladhi ahyana ba‘da ma amatana wa ilayhi-n-nushur',
+      meaningKy:
+        'Бизди өлтүргөндөн кийин тирилткен Аллахка мактоо болсун. Кайра тирилип, Ага кайтабыз',
+      meaningEn:
+        'Praise be to Allah, who gave us life after causing us to die, and to Him is the return',
     },
   },
 ];
@@ -215,6 +245,11 @@ const PRAYER: Dhikr[] = [
       translitRu:
         'Аллахумма Анта-с-Саляму ва мин-кя-с-саляму, табаракта, йа За-ль-джаляли ва-ль-икрам!',
       meaningRu: 'О Аллах, Ты Мир, и от Тебя мир, благословен Ты, о Обладатель величия и щедрости!',
+      translitEn: 'Allahumma Anta-s-Salamu wa minka-s-salam, tabarakta dha-l-jalali wa-l-ikram',
+      meaningKy:
+        'Аллахым, Сен Тынчтыксың, тынчтык Сенден. Сен берекелүүсүң, улуулуктун жана кең пейилдиктин Ээсисиң',
+      meaningEn:
+        'O Allah, You are Peace, and from You is peace. Blessed are You, Owner of majesty and honour',
     },
   },
   {
@@ -231,6 +266,12 @@ const PRAYER: Dhikr[] = [
         'Ля иляха илля Ллаху вахдаху ля шарикя ля-ху, ля-ху ль-мульку, ва ля-ху ль-хамду ва хува ‘аля кулли шайъин кадир! Аллахумма, ля мани’а ли-ма а’тайта, ва ля му’тыйа лима мана’та ва ля йанфа’у за-ль-джадди мин-кя ль-джадд',
       meaningRu:
         'Нет божества, достойного поклонения, кроме Аллаха, у Которого нет сотоварища. Ему принадлежит владычество, Ему хвала, и Он всё может! О Аллах, никто не лишит того, что Ты даровал, и никто не дарует того, чего Ты лишил, и бесполезным перед Тобой окажется богатство обладающего богатством',
+      translitEn:
+        'La ilaha illa-llahu wahdahu la sharika lah, lahu-l-mulku wa lahu-l-hamdu, wa huwa ‘ala kulli shay’in qadir. Allahumma la mani‘a lima a‘tayt, wa la mu‘tiya lima mana‘t, wa la yanfa‘u dha-l-jaddi minka-l-jadd',
+      meaningKy:
+        'Жалгыз Аллахтан башка сыйынууга татыктуу эч ким жок, Анын шериги жок. Бийлик Аныкы, мактоо Ага, Ал бардык нерсеге кудуреттүү. Аллахым, Сен бергенди эч ким тоспойт, Сен бербегенди эч ким бере албайт, бай адамга байлыгы Сенин алдыңда пайда бербейт',
+      meaningEn:
+        'There is no god worthy of worship but Allah alone, He has no partner. His is the dominion and His is the praise, and He has power over all things. O Allah, no one can withhold what You give, no one can give what You withhold, and before You wealth does not help its owner',
     },
   },
   {
@@ -255,6 +296,9 @@ const DAY: Dhikr[] = [
       arabic: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ',
       translitRu: 'Субхана-Ллахи ва би-хамди-хи',
       meaningRu: 'Пречист Аллах и хвала Ему',
+      translitEn: 'Subhana-llahi wa bihamdih',
+      meaningKy: 'Аллах аруу, Ага мактоо болсун',
+      meaningEn: 'Glory and praise be to Allah',
     },
   },
   {
@@ -270,6 +314,12 @@ const DAY: Dhikr[] = [
         'Ля иляха илля-Ллаху вахда-ху ля шарикя ля-ху, ля-ху-ль-мульку, ва ля-ху-ль-хамду ва хуа ‘аля кулли шай‘ин кадир',
       meaningRu:
         'Нет бога, достойного поклонения, кроме одного лишь Аллаха, у Которого нет сотоварища, Ему принадлежит власть, Ему хвала, и Он всё может',
+      translitEn:
+        'La ilaha illa-llahu wahdahu la sharika lah, lahu-l-mulku wa lahu-l-hamdu, wa huwa ‘ala kulli shay’in qadir',
+      meaningKy:
+        'Жалгыз Аллахтан башка сыйынууга татыктуу эч ким жок, Анын шериги жок. Бийлик Аныкы, мактоо Ага, Ал бардык нерсеге кудуреттүү',
+      meaningEn:
+        'There is no god worthy of worship but Allah alone, He has no partner. His is the dominion and His is the praise, and He has power over all things',
     },
   },
 ];

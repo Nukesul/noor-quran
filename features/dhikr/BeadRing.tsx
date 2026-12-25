@@ -70,8 +70,8 @@ export const BeadRing = memo(function BeadRing({ count, size, reduceMotion }: Be
                 borderRadius: bead / 2,
                 left: x,
                 top: y,
-                backgroundColor: filled ? colors.accent : colors.surface,
-                borderColor: filled ? colors.accent : colors.divider,
+                backgroundColor: filled ? colors.accent : colors.accentSoft,
+                borderColor: filled ? colors.accent : colors.accentSoft,
               },
               current && { transform: [{ scale: pulse }] },
             ]}

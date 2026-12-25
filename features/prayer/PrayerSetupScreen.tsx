@@ -1,11 +1,11 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
 import { Tap } from '../../components/motion';
 import { NavRow } from '../../components/NavRow';
+import { SafeArea } from '../../components/SafeArea';
 import { Toggle } from '../../components/Toggle';
 import { askNotificationPermission, useRescheduleReminders } from '../../hooks/useReminders';
 import { useTranslation } from '../../locales';
@@ -52,7 +52,7 @@ export function PrayerSetupScreen({ onBack }: { onBack: () => void }) {
   };
 
   return (
-    <SafeAreaView
+    <SafeArea
       edges={['top', 'bottom']}
       style={[styles.container, { backgroundColor: colors.background }]}
     >
@@ -185,7 +185,7 @@ export function PrayerSetupScreen({ onBack }: { onBack: () => void }) {
           </View>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -203,7 +203,6 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingHorizontal: spacing.md,
   },
-  input: { paddingVertical: spacing.sm },
   gap: { marginTop: spacing.md },
   choices: { flexDirection: 'row', columnGap: spacing.sm },
   choice: {

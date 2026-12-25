@@ -1,20 +1,22 @@
 import Feather from '@expo/vector-icons/Feather';
 import * as Clipboard from 'expo-clipboard';
-import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { Animated, Easing, Modal, Share, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState, type ComponentProps } from 'react';
+import { Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Tap } from '../../../components/motion';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
+import { Sheet } from '../../../components/Sheet';
 import { SURAH_INDEX } from '../../../constants/surahIndex';
 import { useBookmarks } from '../../../hooks/BookmarksProvider';
 import { useTranslation } from '../../../locales';
-import { screenPadding, spacing, useColors } from '../../../theme';
+import { spacing, useColors } from '../../../theme';
 import type { Verse } from '../../../types/quran';
 import { verseShareText } from './verseText';
 import { haptic } from './VerseToolbar';
 
 type FeatherIconName = ComponentProps<typeof Feather>['name'];
+
+/** How long "Copied" is seen before the card goes away. */
+const COPIED_MS = 700;
 
 interface VerseMenuProps {
   verse: Verse;
@@ -24,33 +26,22 @@ interface VerseMenuProps {
   onClose: () => void;
 }
 
-/** Every action for one ayah, as a sheet from the bottom of the screen. */
+/** Everything that can be done with one ayah, on a card at the foot of the screen. */
 export function VerseMenu({ verse, onPlay, onRepeat, onMemorize, onClose }: VerseMenuProps) {
   const { t, surahName } = useTranslation();
   const colors = useColors();
-  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
   const { isBookmarked, toggle } = useBookmarks();
   const [copied, setCopied] = useState(false);
 
-  const slide = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.timing(slide, {
-      toValue: 1,
-      duration: 220,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start();
-  }, [slide]);
+    if (!copied) return;
+    const timer = setTimeout(onClose, COPIED_MS);
+    return () => clearTimeout(timer);
+  }, [copied, onClose]);
 
-  const close = () => {
-    Animated.timing(slide, {
-      toValue: 0,
-      duration: 160,
-      easing: Easing.in(Easing.quad),
-      useNativeDriver: true,
-    }).start(onClose);
-  };
-
+  // Sideways the screen is low: two columns, and nothing has to be scrolled.
+  const isWide = width > height;
   const ayah = verse.numberInSurah;
   const saved = isBookmarked(verse.surahNumber, ayah);
   const surah = SURAH_INDEX[verse.surahNumber - 1];
@@ -91,99 +82,50 @@ export function VerseMenu({ verse, onPlay, onRepeat, onMemorize, onClose }: Vers
   ];
 
   return (
-    <Modal transparent visible animationType="none" onRequestClose={close} statusBarTranslucent>
-      <Animated.View style={[styles.scrim, { opacity: slide }]}>
-        <Tap
-          style={StyleSheet.absoluteFill}
-          onPress={close}
-          accessibilityLabel={t('reader.close')}
-        />
-      </Animated.View>
-
-      <Animated.View
-        style={[
-          styles.sheet,
-          {
-            backgroundColor: colors.background,
-            paddingBottom: insets.bottom + spacing.md,
-            transform: [
-              { translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [360, 0] }) },
-            ],
-          },
-        ]}
-      >
-        <View style={[styles.grabber, { backgroundColor: colors.divider }]} />
-        <Text style={[styles.title, { color: colors.textSecondary }]}>
-          {surah ? surahName(surah) : ''} · {t('reader.audio.ayahShort', { ayah })}
-        </Text>
-
+    <Sheet
+      shown
+      title={`${surah ? `${surahName(surah)} · ` : ''}${verse.surahNumber}:${ayah}`}
+      onClose={onClose}
+    >
+      <View style={isWide && styles.wide}>
         {items.map((item) => (
           <Tap
             key={item.key}
             onPress={() => {
               haptic();
               item.run();
-              // Copy stays open a moment so "Copied" is seen; the rest close.
-              if (item.key === 'copy') setTimeout(close, 600);
-              else close();
+              // Copying closes by itself, once "Copied" has been seen.
+              if (item.key !== 'copy') onClose();
             }}
             accessibilityRole="button"
             style={({ pressed }) => [
               styles.item,
+              isWide && styles.half,
               pressed && { backgroundColor: colors.verseSelected },
             ]}
           >
             <Feather
               name={item.icon}
-              size={20}
+              size={22}
               color={item.key === 'bookmark' && saved ? colors.accent : colors.textPrimary}
             />
-            <Text style={[styles.itemText, { color: colors.textPrimary }]}>{item.label}</Text>
+            <Text style={[styles.label, { color: colors.textPrimary }]}>{item.label}</Text>
           </Tap>
         ))}
-      </Animated.View>
-    </Modal>
+      </View>
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  scrim: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0,0,0,0.28)',
-  },
-  sheet: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: screenPadding - spacing.sm,
-    paddingTop: spacing.sm,
-  },
-  grabber: {
-    alignSelf: 'center',
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    marginBottom: spacing.md,
-  },
-  title: {
-    fontSize: 15,
-    lineHeight: 21,
-    paddingHorizontal: spacing.sm,
-    marginBottom: spacing.xs,
-  },
+  wide: { flexDirection: 'row', flexWrap: 'wrap' },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: spacing.md,
-    minHeight: 52,
-    borderRadius: 12,
-    paddingHorizontal: spacing.sm,
+    minHeight: 56,
+    borderRadius: 14,
   },
-  itemText: {
-    fontSize: 17,
-    lineHeight: 22,
-  },
+  half: { width: '50%' },
+  label: { flex: 1, fontSize: 18, lineHeight: 25 },
 });

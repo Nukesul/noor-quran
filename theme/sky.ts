@@ -9,31 +9,31 @@ export interface SkyColors {
   top: string;
   mid: string;
   low: string;
-  /** Fill of the controls that lie on the sky. */
-  glass: string;
   /** The quiet words on it. */
   quiet: string;
   stars: boolean;
+  /** The sun and the moon on their way. */
+  sun: string;
+  moon: string;
 }
-
-const DAY_GLASS = 'rgba(255,253,248,0.72)';
-const NIGHT_GLASS = 'rgba(255,240,214,0.1)';
 
 const day = (top: string, mid: string, low: string): SkyColors => ({
   top,
   mid,
   low,
-  glass: DAY_GLASS,
   quiet: '#4A4D59',
   stars: false,
+  sun: '#D97A08',
+  moon: '#5A4FB0',
 });
 const night = (top: string, mid: string, low: string, stars = false): SkyColors => ({
   top,
   mid,
   low,
-  glass: NIGHT_GLASS,
   quiet: '#C6BCA8',
   stars,
+  sun: '#F5B948',
+  moon: '#FFE7B3',
 });
 
 /** Under the light and the evening paper: dark ink. */
@@ -42,7 +42,8 @@ const LIGHT: Record<SkyPhase, SkyColors> = {
   morning: day('#CFE2EF', '#E2ECEE', '#FCEBC8'),
   noon: day('#C2DDF1', '#D8E8F1', '#EEF2EA'),
   golden: day('#E6DCC3', '#F2DFB4', '#FAD48F'),
-  sunset: day('#E2D3CB', '#F1CFAE', '#F8B988'),
+  // A low sun is redder, and has to be seen on its own glow.
+  sunset: { ...day('#E2D3CB', '#F1CFAE', '#F8B988'), sun: '#C24A10' },
   dusk: day('#D8D5E6', '#E8D8DE', '#F6CDB8'),
   night: day('#D3D4E7', '#DEDBE9', '#EBE1E4'),
 };

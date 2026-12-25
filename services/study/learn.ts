@@ -4,13 +4,53 @@
  * What is closed at each level and what the reciter plays are decided here.
  */
 
+/**
+ * What is done with an item, one thing at a time. With a recording: hear it,
+ * repeat after the reciter, say it with words closed, say it by heart. Without
+ * one, reading aloud stands in for the first two.
+ */
+export type LearnStep = 'listen' | 'repeat' | 'read' | 'hide' | 'recite';
+
+export interface PathStep {
+  /** Which part of the item: the parts in order, then the whole. */
+  round: number;
+  step: LearnStep;
+}
+
+/** Every step of an item in order. A long one is learned part by part, then said whole. */
+export function pathOf(rounds: number, sound: boolean): PathStep[] {
+  const meet: LearnStep[] = sound ? ['listen', 'repeat'] : ['read'];
+  if (rounds <= 1) {
+    return [...meet, 'hide', 'recite'].map((step) => ({ round: 0, step: step as LearnStep }));
+  }
+  const path: PathStep[] = [];
+  for (let round = 0; round < rounds - 1; round++) {
+    for (const step of [...meet, 'hide'] as LearnStep[]) path.push({ round, step });
+  }
+  for (const step of [meet[0], 'hide', 'recite'] as LearnStep[]) {
+    path.push({ round: rounds - 1, step });
+  }
+  return path;
+}
+
+/**
+ * Where an item begins. A new one: at the start. One just answered "learn it
+ * more": past the first meeting. A review: by heart, that is what a review is.
+ */
+export function startOf(path: readonly PathStep[], kind: 'new' | 'again' | 'review'): number {
+  if (kind === 'review') return path.length - 1;
+  if (kind === 'new') return 0;
+  const whole = path[path.length - 1].round;
+  const at = path.findIndex(({ round, step }) => round === whole && step !== 'listen');
+  return Math.max(0, at);
+}
+
 /** All in sight; every other word closed; only the first letters left. */
 export const HIDE_LEVELS = ['all', 'half', 'letters'] as const;
 export type HideLevel = (typeof HIDE_LEVELS)[number];
 
-/** How many times the reciter says it, with a pause after each for your own voice. */
-export const REPEATS = [1, 3, 5, 10] as const;
-export const DEFAULT_REPEATS = 3;
+/** How many times it is said after the reciter, with a pause after each for your own voice. */
+export const REPEATS = 3;
 
 export function isClosed(level: HideLevel, index: number): boolean {
   if (level === 'all') return false;

@@ -117,6 +117,20 @@ export function wordsOfSpan(ayah: CourseAyah, span: { start: number; end: number
     .filter((index) => index >= 0);
 }
 
+/**
+ * The words that one place of a rule takes up, first and last, at the word
+ * tapped: what is to be heard for it. An ayah may have the rule again far off,
+ * and all that lies between is not the answer.
+ */
+export function placeAt(ayah: CourseAyah, rule: string, index: number): [number, number] {
+  const words = ayah.spans
+    .filter((span) => span.rule === rule)
+    .map((span) => wordsOfSpan(ayah, span))
+    .filter((touched) => touched.includes(index))
+    .flat();
+  return words.length > 0 ? [Math.min(...words), Math.max(...words)] : [index, index];
+}
+
 /** Words where a rule starts — the place to tap. */
 export function wordsWithRule(data: CourseData, rule: RuleId): WordRef[] {
   const refs: WordRef[] = [];
@@ -198,9 +212,32 @@ function shuffle<T>(items: readonly T[], random: Random): T[] {
   return copy;
 }
 
+/** Signs a beginner does not hear: a longer length, a stop, the small letters. */
+const UNHEARD = /[\u0653\u06D6-\u06DE\u06E2\u06E3\u06E5-\u06E8\u06EA-\u06ED]/g;
+/** A first letter doubled only by the word before it. */
+const DOUBLED_START = /^(\p{L}\p{M}*?)\u0651/u;
+
+/** Words that sound alike to a beginner give the same string: بِهِۦ and بِهِۦٓ. */
+export function soundOf(word: string): string {
+  return word.replace(UNHEARD, '').replace(DOUBLED_START, '$1');
+}
+
+/** Of the words that sound alike, the first. */
+function distinctBySound(refs: readonly WordRef[], heard: readonly string[] = []): WordRef[] {
+  const seen = new Set(heard.map(soundOf));
+  return refs.filter((ref) => {
+    const sound = soundOf(ref.word);
+    if (seen.has(sound)) return false;
+    seen.add(sound);
+    return true;
+  });
+}
+
 /** Short words first, then a random few of them — beginners start with short words. */
 function pickShort(refs: readonly WordRef[], count: number, random: Random): WordRef[] {
-  const sorted = [...refs].sort((a, b) => baseLetters(a.word).length - baseLetters(b.word).length);
+  const sorted = distinctBySound(refs).sort(
+    (a, b) => baseLetters(a.word).length - baseLetters(b.word).length,
+  );
   const pool = sorted.slice(0, Math.max(count * 4, 12));
   return shuffle(pool, random).slice(0, count);
 }
@@ -240,10 +277,8 @@ function hearPickWordExercise(
   pool: readonly WordRef[],
   random: Random,
 ): Exercise | null {
-  const others = shuffle(distinct(pool.filter((ref) => ref.word !== word.word)), random).slice(
-    0,
-    2,
-  );
+  // By ear alone, two words that sound the same cannot be told apart.
+  const others = shuffle(distinctBySound(pool, [word.word]), random).slice(0, 2);
   if (others.length < 2) return null;
   return {
     kind: 'hearPickWord',
@@ -316,15 +351,48 @@ function refsOf(ayah: CourseAyah): WordRef[] {
   return ayah.words.map((word, index) => ({ surah: ayah.surah, ayah: ayah.ayah, index, word }));
 }
 
-/** Warm-up from earlier mistakes, at most two. */
-function warmUp(
+/** As many as one lesson brings: what the end card promises to repeat is repeated. */
+const WARM_UP = 5;
+
+/** Where in the course a letter, a mark or a rule is first met; -1 when nowhere. */
+function placeOf(key: string, lessons: readonly Lesson[]): number {
+  return lessons.findIndex((lesson) => {
+    if (lesson.kind === 'letters')
+      return lesson.letters.some((letter) => key === `letter:${letter}`);
+    if (lesson.kind === 'mark') return key === `mark:${lesson.mark}`;
+    return lesson.kind === 'rule' && lesson.rules.some((rule) => key === `rule:${rule}`);
+  });
+}
+
+/**
+ * What a lesson begins with: things missed before, the newest last. Only what
+ * the course has come to by then. Any lesson can be opened, and a rule tried far
+ * ahead must not be asked of someone still learning the letters: it waits for
+ * its time. Nor is anything asked that the lesson itself is about to show.
+ */
+export function toRepeat(
   weak: readonly string[],
+  lesson: Lesson,
+  lessons: readonly Lesson[],
+): string[] {
+  const here = lessons.findIndex((one) => one.id === lesson.id);
+  return weak
+    .filter((key) => {
+      const at = placeOf(key, lessons);
+      return at >= 0 && at < here;
+    })
+    .slice(-WARM_UP);
+}
+
+/** A question on each thing to repeat. */
+function warmUp(
+  repeat: readonly string[],
   data: CourseData,
   letters: readonly Letter[],
   random: Random,
 ): Exercise[] {
   const exercises: Exercise[] = [];
-  for (const key of weak.slice(-2)) {
+  for (const key of repeat) {
     const [type, id] = key.split(/:(.*)/s);
     if (type === 'letter') {
       // Options only among letters met by then, never ones still ahead.
@@ -364,18 +432,18 @@ function warmUp(
 }
 
 /**
- * The exercises of one lesson. `weak` are keys missed before (letter:ب,
- * mark:sukun, rule:ikhfa); up to two come first as a warm-up. `letters` is the
- * alphabet in course order.
+ * The exercises of one lesson. `repeat` are keys missed before (letter:ب,
+ * mark:sukun, rule:ikhfa), as `toRepeat` gives them: they come first, as a
+ * warm-up. `letters` is the alphabet in course order.
  */
 export function buildLesson(
   lesson: Lesson,
   data: CourseData,
   random: Random,
-  weak: readonly string[],
+  repeat: readonly string[],
   letters: readonly Letter[],
 ): Exercise[] {
-  const exercises: Exercise[] = warmUp(weak, data, letters, random);
+  const exercises: Exercise[] = warmUp(repeat, data, letters, random);
 
   if (lesson.kind === 'letters') {
     const order = letters.map((letter) => letter.char);
@@ -386,7 +454,10 @@ export function buildLesson(
     for (const letter of lesson.letters) {
       const examples = pickShort(wordsStartingWith(data, letter), 2, random);
       const more = pickShort(
-        wordsWithLetter(data, letter).filter((ref) => !examples.some((e) => e.word === ref.word)),
+        distinctBySound(
+          wordsWithLetter(data, letter),
+          examples.map((ref) => ref.word),
+        ),
         3 - examples.length,
         random,
       );

@@ -1,5 +1,4 @@
 import { PROPHET_DUAS, TASBIH, type ProphetDua, type TasbihDhikr } from '../../constants/tasbih';
-import { wrapIndex } from '../../services/dhikr/tasbihLogic';
 
 /** Everything the tasbih can count: the known phrases, then the prophets' supplications. */
 export type DhikrEntry =
@@ -17,13 +16,9 @@ export function entryFor(key: string): DhikrEntry {
   return ALL_DHIKR.find((entry) => entry.key === key) ?? ALL_DHIKR[0];
 }
 
-/** The neighbour in the list, wrapping round — what a sideways swipe moves to. */
-export function neighbour(key: string, step: 1 | -1): string {
-  const index = Math.max(
-    0,
-    ALL_DHIKR.findIndex((entry) => entry.key === key),
-  );
-  return ALL_DHIKR[wrapIndex(index, step, ALL_DHIKR.length)].key;
+/** The prophet's name in the language of the app. */
+export function prophetName({ dua }: Extract<DhikrEntry, { kind: 'prophet' }>, language: string) {
+  return language === 'en' ? dua.prophetEn : language === 'ky' ? dua.prophetKy : dua.prophetRu;
 }
 
 export function targetOf(entry: DhikrEntry): number | null {

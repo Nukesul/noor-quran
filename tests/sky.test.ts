@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { SkyPhase } from '../services/prayer/sky.ts';
-import { lightColors, nightColors, prayerColors, sepiaColors } from '../theme/colors.ts';
+import { lightColors, nightColors, sepiaColors } from '../theme/colors.ts';
 import { skyColors } from '../theme/sky.ts';
 
 const PHASES: SkyPhase[] = ['night', 'dawn', 'morning', 'noon', 'golden', 'sunset', 'dusk'];
@@ -35,15 +35,30 @@ test('words are read on every sky, in every light', () => {
   }
 });
 
-test('every prayer is seen on the line, on every sky', () => {
+test('the sun, the moon and the times not to pray are seen on every sky', () => {
   const weak: string[] = [];
   for (const phase of PHASES)
-    for (const isDark of [false, true]) {
-      const { mid, low } = skyColors(phase, isDark);
-      for (const [name, color] of Object.entries(prayerColors(isDark)))
-        for (const ground of [mid, low])
-          if (contrast(color, ground) < 2.4)
-            weak.push(`${phase} ${isDark} ${name} ${contrast(color, ground).toFixed(2)}`);
+    for (const [danger, isDark] of [
+      [lightColors.danger, false],
+      [sepiaColors.danger, false],
+      [nightColors.danger, true],
+    ] as const) {
+      const { top, mid, low, sun, moon } = skyColors(phase, isDark);
+      const see = (name: string, color: string, ground: string, least: number) => {
+        const got = contrast(color, ground);
+        if (got < least) weak.push(`${phase} ${isDark} ${name} ${ground} ${got.toFixed(2)}`);
+      };
+      for (const ground of [mid, low]) {
+        see('red line', danger, ground, 3);
+        see(
+          phase === 'night' || phase === 'dawn' || phase === 'dusk' ? 'moon' : 'sun',
+          phase === 'night' || phase === 'dawn' || phase === 'dusk' ? moon : sun,
+          ground,
+          2,
+        );
+      }
+      // The small mark beside the words "no prayer until…".
+      for (const ground of [top, mid]) see('red mark', danger, ground, 3);
     }
   assert.deepEqual(weak, []);
 });

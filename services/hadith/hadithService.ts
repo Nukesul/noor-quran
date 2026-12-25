@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { HadithCollection } from '../../constants/hadithCollections';
+import { spaced, withoutNumbers } from '../text/presentation';
 
 /**
  * Hadith text, one book at a time, from the open hadith-api dataset
@@ -10,8 +11,11 @@ import type { HadithCollection } from '../../constants/hadithCollections';
  * have their own translators; redistribution rights for those should be
  * confirmed before a public release.
  *
- * The text is shown exactly as published. The only change is turning the
- * dataset's escaped "\n" sequences into real line breaks.
+ * The text is shown exactly as published, with three exceptions: the dataset's
+ * escaped "\n" sequences become real line breaks; the numbers of the translators'
+ * footnotes ("[1]") are left out, since the dataset does not have the footnotes
+ * themselves; and so is the mark some hadiths begin with where the printed book
+ * has no number for them ("(…)", "–").
  */
 
 export interface Hadith {
@@ -60,6 +64,16 @@ function clean(text: string): string {
   return text.replace(/\\n/g, '\n').trim();
 }
 
+/** Kept as it is shown; books stored by earlier versions still have the marks in them. */
+function keep(key: string, hadiths: Hadith[]): Hadith[] {
+  const readable = hadiths.map((hadith) => ({
+    ...hadith,
+    translation: spaced(withoutNumbers(hadith.translation)).replace(/^(?:\(…\)|[–—-])\s+/, ''),
+  }));
+  memory.set(key, readable);
+  return readable;
+}
+
 /** A book of a collection, translation and Arabic side by side. Cached after the first load. */
 export async function loadHadithBook(
   collection: HadithCollection['id'],
@@ -76,10 +90,7 @@ export async function loadHadithBook(
     const stored = await AsyncStorage.getItem(key);
     if (stored) {
       const parsed = JSON.parse(stored) as Hadith[];
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        memory.set(key, parsed);
-        return parsed;
-      }
+      if (Array.isArray(parsed) && parsed.length > 0) return keep(key, parsed);
     }
   } catch {
     // A corrupt cache entry is a miss.
@@ -102,9 +113,8 @@ export async function loadHadithBook(
       grades: (item.grades ?? []).filter((grade) => grade.grade && grade.name),
     }));
 
-  memory.set(key, merged);
   void AsyncStorage.setItem(key, JSON.stringify(merged)).catch(() => undefined);
-  return merged;
+  return keep(key, merged);
 }
 
 /**

@@ -2,22 +2,21 @@ import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Tap } from '../../components/motion';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
 import { BackButton } from '../../components/BackButton';
+import { Rise, Tap } from '../../components/motion';
+import { SafeArea } from '../../components/SafeArea';
 import type { HadithCollection } from '../../constants/hadithCollections';
 import { STEP_HOW_WOMEN, STEP_TEXT } from '../../constants/prayerGuide/content';
 import { useTranslation } from '../../locales';
 import { prayerSteps, type PrayerKind } from '../../services/prayerGuide/steps';
-import { SERIF_FONT, screenPadding, spacing, useColors } from '../../theme';
+import { SERIF_FONT, screenPadding, spacing, type, useColors } from '../../theme';
 import { useClip } from '../course/useClip';
 import { PoseFigure } from './PoseFigure';
 import { SayBlock } from './SayBlock';
 
 /**
- * Praying along: one step of the prayer at a time — the position, what to
- * do, what to say — with the rakat count kept for you.
+ * Praying along: one step of the prayer at a time — the position, what to do
+ * and what to say — with the rakat count kept for you.
  */
 export function GuidedPrayerScreen({
   title,
@@ -51,120 +50,145 @@ export function GuidedPrayerScreen({
   const text = STEP_TEXT[textId];
   const how = (women && STEP_HOW_WOMEN[textId]) || text.how;
   const last = index === steps.length - 1;
+  const speaks = step.say.length > 0;
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <BackButton onPress={onBack} accessibilityLabel={t('guide.back')} />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={[styles.kicker, { color: colors.textSecondary }]}>{title}</Text>
-        <View style={styles.rakatRow}>
-          <Text style={[styles.rakat, { color: colors.textPrimary }]}>
-            {t('guide.rakatOf', { n: step.rakat, total: rakats })}
+    <SafeArea style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={styles.top}>
+        <BackButton onPress={onBack} accessibilityLabel={t('guide.back')} />
+        <Text
+          style={[type.body, styles.what, { color: colors.textPrimary }]}
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.3}
+        >
+          {title}
+        </Text>
+        <Text
+          style={[type.body, styles.count, { color: colors.textSecondary }]}
+          maxFontSizeMultiplier={1.3}
+        >
+          {index + 1} / {steps.length}
+        </Text>
+      </View>
+      <View style={styles.dots}>
+        {Array.from({ length: rakats }, (_, i) => (
+          <View
+            key={i}
+            style={[
+              styles.dot,
+              { backgroundColor: i < step.rakat ? colors.accent : colors.divider },
+            ]}
+          />
+        ))}
+      </View>
+      <Text style={[type.body, styles.rakat, { color: colors.textSecondary }]}>
+        {t('guide.rakatOf', { n: step.rakat, total: rakats })}
+      </Text>
+
+      {/* Each step begins at its top, wherever the one before was scrolled to. */}
+      <ScrollView
+        key={index}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <Rise distance={8}>
+          {/* Smaller when there is something to say: the words matter more, and stay in sight. */}
+          <View style={[styles.stage, { backgroundColor: colors.surface }]}>
+            <PoseFigure pose={step.pose} height={speaks ? 120 : 190} women={women} />
+          </View>
+          <Text
+            style={[styles.title, { color: colors.textPrimary }]}
+            accessibilityRole="header"
+            maxFontSizeMultiplier={1.3}
+          >
+            {text.title[language]}
           </Text>
-          <Text style={[styles.count, { color: colors.textSecondary }]}>
-            {index + 1} / {steps.length}
-          </Text>
-        </View>
-        <View style={styles.dots}>
-          {Array.from({ length: rakats }, (_, i) => (
-            <View
-              key={i}
-              style={[
-                styles.dot,
-                { backgroundColor: i < step.rakat ? colors.accent : colors.divider },
-              ]}
-            />
-          ))}
-        </View>
-
-        <View style={[styles.stage, { backgroundColor: colors.surface }]}>
-          <PoseFigure pose={step.pose} height={190} women={women} />
-        </View>
-
-        <Text style={[styles.title, { color: colors.textPrimary }]}>{text.title[language]}</Text>
-        <Text style={[styles.how, { color: colors.textPrimary }]}>{how[language]}</Text>
-
-        <View style={styles.says}>
-          {step.say.map((say) => (
-            <SayBlock
-              key={say}
-              say={say}
-              times={step.times}
-              clip={clip}
-              onOpenHadith={onOpenHadith}
-              onOpenReader={onOpenReader}
-            />
-          ))}
-        </View>
+          <View style={styles.how}>
+            {how[language].map((line) => (
+              <View key={line} style={styles.line}>
+                <View style={[styles.bullet, { backgroundColor: colors.accent }]} />
+                <Text style={[styles.lineText, { color: colors.textPrimary }]}>{line}</Text>
+              </View>
+            ))}
+          </View>
+          <View style={styles.says}>
+            {step.say.map((say) => (
+              <SayBlock
+                key={say}
+                say={say}
+                times={step.times}
+                clip={clip}
+                onOpenHadith={onOpenHadith}
+                onOpenReader={onOpenReader}
+              />
+            ))}
+          </View>
+        </Rise>
       </ScrollView>
 
-      <View
-        style={[styles.bar, { borderColor: colors.divider, backgroundColor: colors.background }]}
-      >
+      <View style={styles.bar}>
         <Tap
           onPress={() => setIndex((i) => Math.max(0, i - 1))}
           disabled={index === 0}
           accessibilityRole="button"
           accessibilityLabel={t('guide.prev')}
-          style={({ pressed }) => [
-            styles.prev,
-            { borderColor: colors.divider, opacity: index === 0 ? 0.35 : 1 },
-            pressed && styles.pressed,
-          ]}
+          radius={20}
+          style={[styles.prev, { backgroundColor: colors.surface }, index === 0 && styles.off]}
         >
-          <Feather name="arrow-left" size={22} color={colors.textPrimary} />
+          <Feather name="arrow-left" size={24} color={colors.textPrimary} />
         </Tap>
         <Tap
           onPress={() => (last ? onBack() : setIndex((i) => i + 1))}
           accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.next,
-            { backgroundColor: colors.accent },
-            pressed && styles.pressed,
-          ]}
+          radius={20}
+          style={[styles.next, { backgroundColor: colors.accent }]}
         >
           <Text style={[styles.nextText, { color: colors.onAccent }]}>
             {last ? t('guide.done') : t('guide.next')}
           </Text>
         </Tap>
       </View>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xl * 2, rowGap: spacing.sm },
-  kicker: { fontSize: 15, marginTop: spacing.xs },
-  rakatRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  rakat: { fontFamily: SERIF_FONT, fontSize: 32 },
-  count: { fontSize: 15, fontVariant: ['tabular-nums'] },
-  dots: { flexDirection: 'row', columnGap: 6 },
-  dot: { flex: 1, height: 5, borderRadius: 3 },
-  stage: {
-    borderRadius: 22,
-    alignItems: 'center',
-    paddingVertical: spacing.md,
-    marginTop: spacing.xs,
-  },
-  title: { fontFamily: SERIF_FONT, fontSize: 32, marginTop: spacing.sm },
-  how: { fontSize: 17, lineHeight: 24 },
-  says: { rowGap: spacing.md, marginTop: spacing.sm },
+  top: { flexDirection: 'row', alignItems: 'center', paddingRight: screenPadding },
+  what: { flex: 1, textAlign: 'center', fontWeight: '600' },
+  count: { minWidth: 56, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  dots: { flexDirection: 'row', columnGap: 6, paddingHorizontal: screenPadding },
+  dot: { flex: 1, height: 6, borderRadius: 3 },
+  rakat: { textAlign: 'center', marginTop: spacing.xs, marginBottom: spacing.sm },
+  content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xl },
+  stage: { borderRadius: 22, alignItems: 'center', paddingVertical: spacing.sm },
+  title: { fontFamily: SERIF_FONT, fontSize: 28, lineHeight: 36, marginTop: spacing.md },
+  how: { rowGap: spacing.sm, marginTop: spacing.sm },
+  line: { flexDirection: 'row', columnGap: spacing.sm },
+  bullet: { width: 7, height: 7, borderRadius: 4, marginTop: 10 },
+  lineText: { flex: 1, fontSize: 18, lineHeight: 26 },
+  says: { rowGap: spacing.md, marginTop: spacing.lg },
   bar: {
     flexDirection: 'row',
     columnGap: spacing.sm,
     paddingHorizontal: screenPadding,
-    paddingVertical: spacing.sm,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.sm,
   },
   prev: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    borderWidth: 1,
+    width: 64,
+    height: 64,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  next: { flex: 1, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
-  nextText: { fontSize: 17, fontWeight: '600' },
-  pressed: { opacity: 0.7 },
+  off: { opacity: 0.35 },
+  next: {
+    flex: 1,
+    minHeight: 64,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  nextText: { fontSize: 19, fontWeight: '600' },
 });

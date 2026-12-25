@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { backFrom, type Screen } from '../navigation/screens.ts';
+import { backFrom, lookAt, movesPlace, type Screen } from '../navigation/screens.ts';
 
 const today: Screen = { name: 'tab', tab: 'today' };
 const learn: Screen = { name: 'tab', tab: 'learn' };
@@ -10,6 +10,21 @@ test('back from a pushed screen returns to where it was opened from', () => {
   const quran: Screen = { name: 'tab', tab: 'quran' };
   const reader: Screen = { name: 'reader', surahNumber: 2, initialAyahNumber: 5, back: quran };
   assert.deepEqual(backFrom(reader), quran);
+});
+
+test('looking up an ayah keeps the place of reading, reading on from it moves the place', () => {
+  const look = lookAt(2, 255, today, 0);
+  assert.deepEqual(backFrom(look), today);
+  assert.equal(movesPlace(look, 255, 5_000), false);
+  assert.equal(movesPlace(look, 260, 5_000), false, 'a quick scroll is still a look');
+  assert.equal(movesPlace(look, 255, 300_000), false, 'staying on one ayah is still a look');
+  assert.equal(movesPlace(look, 260, 300_000), true);
+});
+
+test('a surah opened to be read, and the saved place, are followed at once', () => {
+  const reader = { name: 'reader', surahNumber: 2, initialAyahNumber: 1, back: today } as const;
+  assert.equal(movesPlace(reader, 1, 0), true);
+  assert.equal(movesPlace(reader, 40, 1), true);
 });
 
 test('back from another tab goes to Today', () => {

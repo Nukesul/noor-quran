@@ -2,6 +2,9 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 
 import type { HadithCollection } from '../../constants/hadithCollections';
+import { isNote } from '../hadith/narration';
+import { withoutNumbers } from '../text/presentation';
+import { inPieces } from './inPieces';
 import { normalize } from './normalize';
 
 /**
@@ -51,6 +54,8 @@ export interface HadithEntry {
   book: number;
   text: string;
   search: string;
+  /** Only a word on another hadith: these come last. */
+  note: boolean;
 }
 
 const memory = new Map<string, string>();
@@ -93,15 +98,11 @@ async function download(
   throw lastError instanceof Error ? lastError : new Error('Download failed');
 }
 
-export async function isStored(name: string): Promise<boolean> {
-  return (await readStored(name)) !== null;
-}
-
-export function quranFiles(language: CorpusLanguage): string[] {
+function quranFiles(language: CorpusLanguage): string[] {
   return ['ara-quransimple', QURAN_TRANSLATION_FILE[language]];
 }
 
-export function hadithFile(collection: HadithCollection['id'], language: CorpusLanguage): string {
+function hadithFile(collection: HadithCollection['id'], language: CorpusLanguage): string {
   return `${language === 'en' ? 'eng' : 'rus'}-${collection}`;
 }
 
@@ -149,16 +150,20 @@ export async function loadHadithCorpus(
   if (!raw && !allowDownload) return null;
   raw ??= await download(name, HADITH_HOSTS);
 
-  return (JSON.parse(raw) as HadithFile).hadiths
-    .filter((item) => item.text && item.text.trim() && item.reference?.book)
-    .map((item) => {
-      const text = item.text.replace(/\\n/g, '\n').trim();
-      return {
-        collection,
-        number: item.hadithnumber,
-        book: item.reference?.book ?? 0,
-        text,
-        search: normalize(text),
-      };
+  const entries: HadithEntry[] = [];
+  const notes: HadithEntry[] = [];
+  await inPieces((JSON.parse(raw) as HadithFile).hadiths, (item) => {
+    if (!item.text?.trim() || !item.reference?.book) return;
+    const text = withoutNumbers(item.text.replace(/\\n/g, '\n')).trim();
+    const note = isNote(text);
+    (note ? notes : entries).push({
+      collection,
+      number: item.hadithnumber,
+      book: item.reference.book,
+      text,
+      search: normalize(text),
+      note,
     });
+  });
+  return [...entries, ...notes];
 }

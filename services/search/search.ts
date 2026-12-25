@@ -51,11 +51,18 @@ export function searchHadith(
   return rank(entries, terms, mode, limit);
 }
 
-/** Splits text into pieces, marking the words a term matches, for highlighting. */
-export function highlight(text: string, terms: Term[]): { text: string; hit: boolean }[] {
+/**
+ * Splits text into pieces, marking the words a term matches, for highlighting.
+ * `plain` makes a word what the terms were matched against.
+ */
+export function highlight(
+  text: string,
+  terms: Term[],
+  plain: (word: string) => string = normalize,
+): { text: string; hit: boolean }[] {
   return text.split(/(\s+)/).map((piece) => {
     if (!piece.trim()) return { text: piece, hit: false };
-    const word = normalize(piece);
+    const word = plain(piece);
     return { text: piece, hit: terms.some((term) => matches(word, term)) };
   });
 }

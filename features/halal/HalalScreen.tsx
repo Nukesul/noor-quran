@@ -1,43 +1,28 @@
-import Feather from '@expo/vector-icons/Feather';
 import * as Clipboard from 'expo-clipboard';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  BackHandler,
   Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BackButton } from '../../components/BackButton';
-import { Rise } from '../../components/motion';
+import { FormScreen } from '../../components/FormScreen';
+import { NavRow } from '../../components/NavRow';
+import { Segments } from '../../components/Segments';
+import { useKeyboardTop } from '../../hooks/useKeyboardTop';
 import { useTranslation, type TranslationKey } from '../../locales';
-import {
-  barcodeOf,
-  checkIngredients,
-  LIST_APPROVED,
-  type Finding,
-  type Verdict,
-} from '../../services/halal/check';
-import { productByBarcode, type ProductAnswer } from '../../services/halal/product';
-import { screenPadding, spacing, type, useColors } from '../../theme';
-import { ActionButton } from '../hifz/ActionButton';
+import { barcodeOf, checkIngredients, LIST_APPROVED } from '../../services/halal/check';
+import { productByBarcode, type Product, type ProductAnswer } from '../../services/halal/product';
+import { spacing, type, useColors } from '../../theme';
+import { BigButton } from '../study/buttons';
+import { HalalAnswer } from './HalalAnswer';
+import { WordsSheet } from './WordsSheet';
 
-const VERDICT: Record<
-  Exclude<Verdict, 'empty'>,
-  { icon: 'x-circle' | 'alert-circle' | 'info'; title: TranslationKey; text: TranslationKey }
-> = {
-  forbidden: { icon: 'x-circle', title: 'halal.forbidden', text: 'halal.forbidden.text' },
-  doubtful: { icon: 'alert-circle', title: 'halal.doubtful', text: 'halal.doubtful.text' },
-  clear: { icon: 'info', title: 'halal.clear', text: 'halal.clear.text' },
-  short: { icon: 'info', title: 'halal.short', text: 'halal.short.text' },
-  unread: { icon: 'info', title: 'halal.unread', text: 'halal.unread.text' },
-};
+type Way = 'text' | 'code';
 
 const FAILED: Partial<Record<ProductAnswer['kind'], TranslationKey>> = {
   unknown: 'halal.code.unknown',
@@ -46,85 +31,177 @@ const FAILED: Partial<Record<ProductAnswer['kind'], TranslationKey>> = {
 };
 
 /**
- * "Is it halal?": the ingredients are pasted or typed, or found by the digits
- * of the barcode, and read against a plain list of words. The answer names what
- * was found and why; it never says "halal".
+ * "Is it halal?". First one question — the ingredients, or the digits of the
+ * barcode — and then one answer in its place. The answer names what was found
+ * and why; it never says "halal".
  */
 export function HalalScreen({ onBack }: { onBack: () => void }) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const colors = useColors();
-  const [input, setInput] = useState('');
-  /** What the answer on the screen is about: kept until the next check. */
-  const [checked, setChecked] = useState<string | null>(null);
-  const [product, setProduct] = useState<string | null>(null);
+  const [way, setWay] = useState<Way>('text');
+  const [text, setText] = useState('');
+  const [code, setCode] = useState('');
+  const [asked, setAsked] = useState<{ text: string; product: Product | null } | null>(null);
   const [problem, setProblem] = useState<TranslationKey | null>(null);
   const [busy, setBusy] = useState(false);
+  const [words, setWords] = useState(false);
+  /** Someone who writes by hand needs no words on copying: they make room. */
+  const [typing, setTyping] = useState(false);
+  const keyboard = useKeyboardTop();
+  useEffect(() => setTyping(keyboard !== null), [keyboard]);
   const run = useRef(0);
-  const scroll = useRef<ScrollView>(null);
+  const digits = useRef<TextInput>(null);
 
-  const answer = useMemo(() => (checked === null ? null : checkIngredients(checked)), [checked]);
+  const answer = useMemo(
+    () => (asked ? checkIngredients(asked.text, asked.product?.known) : null),
+    [asked],
+  );
 
-  const edit = (text: string) => {
+  /** Whatever was being looked up is no longer wanted. */
+  const quiet = () => {
     run.current += 1;
-    setInput(text);
-    setChecked(null);
-    setProduct(null);
     setProblem(null);
     setBusy(false);
   };
 
-  const check = async (text: string) => {
+  const again = () => {
+    quiet();
+    setText('');
+    setCode('');
+    setAsked(null);
+  };
+
+  // From the answer, "back" leads to the question, not out of the screen.
+  const answered = asked !== null;
+  useEffect(() => {
+    if (!answered) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setAsked(null);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [answered]);
+
+  const checkText = (given: string) => {
     Keyboard.dismiss();
-    setProblem(null);
-    setProduct(null);
-    const barcode = barcodeOf(text);
-    if (!barcode) {
-      if (checkIngredients(text).verdict === 'empty') setProblem('halal.empty');
-      else setChecked(text);
-      return;
+    quiet();
+    // Digits of a barcode pasted here are a barcode all the same.
+    if (barcodeOf(given)) {
+      setWay('code');
+      setCode(given);
+      setText('');
+      return void find(given);
     }
-    if (!barcode.valid) return setProblem('halal.code.wrong');
-    const mine = ++run.current;
+    if (checkIngredients(given).verdict === 'empty') return setProblem('halal.empty');
+    setAsked({ text: given, product: null });
+  };
+
+  const find = async (given: string) => {
+    if (!given.trim()) return digits.current?.focus();
+    Keyboard.dismiss();
+    quiet();
+    const barcode = barcodeOf(given);
+    if (!barcode?.valid) return setProblem('halal.code.wrong');
+    const mine = run.current;
     setBusy(true);
-    const answered = await productByBarcode(barcode.code);
+    const found = await productByBarcode(barcode.code, language);
     // Something else was typed meanwhile: this answer is about the old one.
     if (mine !== run.current) return;
     setBusy(false);
-    if (answered.kind !== 'found') return setProblem(FAILED[answered.kind] ?? null);
-    setProduct(answered.name || barcode.code);
-    setInput(answered.ingredients);
-    setChecked(answered.ingredients);
+    if (found.kind !== 'found') return setProblem(FAILED[found.kind] ?? null);
+    const product = { ...found.product, name: found.product.name || barcode.code };
+    setAsked({ text: product.ingredients, product });
   };
 
   const paste = async () => {
-    const text = await Clipboard.getStringAsync().catch(() => '');
-    if (!text.trim()) return setProblem('halal.pasteEmpty');
-    edit(text);
-    await check(text);
+    const copied = await Clipboard.getStringAsync().catch(() => '');
+    if (!copied.trim()) return setProblem('halal.pasteEmpty');
+    setText(copied);
+    checkText(copied);
   };
 
-  return (
-    <SafeAreaView
-      style={[styles.flex, { backgroundColor: colors.background }]}
-      edges={['top', 'bottom']}
-    >
-      <BackButton onPress={onBack} accessibilityLabel={t('common.back')} />
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          ref={scroll}
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <Text style={[type.title, { color: colors.textPrimary }]}>{t('halal.title')}</Text>
+  if (asked && answer && answer.verdict !== 'empty') {
+    return (
+      <HalalAnswer
+        answer={answer}
+        verdict={answer.verdict}
+        product={asked.product}
+        onBack={() => setAsked(null)}
+        onAgain={again}
+      />
+    );
+  }
 
+  return (
+    <>
+      <FormScreen
+        onBack={onBack}
+        foot={
+          way === 'text' &&
+          !!text.trim() && (
+            <>
+              <BigButton label={t('halal.erase')} onPress={again} />
+              <BigButton primary label={t('halal.check')} onPress={() => checkText(text)} />
+            </>
+          )
+        }
+      >
+        <Text
+          accessibilityRole="header"
+          style={[type.title, { color: colors.textPrimary }]}
+          maxFontSizeMultiplier={1.3}
+        >
+          {t('halal.title')}
+        </Text>
+
+        <Segments
+          items={[
+            { id: 'text', label: t('halal.way.text') },
+            { id: 'code', label: t('halal.way.code') },
+          ]}
+          chosen={way}
+          onChoose={(next) => {
+            quiet();
+            setWay(next);
+          }}
+        />
+
+        {way === 'text' ? (
           <View style={styles.block}>
+            {!typing &&
+              (['halal.how1', 'halal.how2', 'halal.how3'] as const).map((line, index) => (
+                <View key={line} style={styles.how}>
+                  <View style={[styles.step, { backgroundColor: colors.accentSoft }]}>
+                    <Text
+                      style={[type.body, styles.on, { color: colors.textPrimary }]}
+                      maxFontSizeMultiplier={1.2}
+                    >
+                      {index + 1}
+                    </Text>
+                  </View>
+                  <Text style={[type.body, styles.flex, { color: colors.textPrimary }]}>
+                    {t(line)}
+                  </Text>
+                </View>
+              ))}
+            {!typing && (
+              <View style={styles.row}>
+                <BigButton
+                  primary={!text.trim()}
+                  icon="clipboard"
+                  label={t('halal.paste')}
+                  onPress={() => void paste()}
+                />
+              </View>
+            )}
             <TextInput
-              value={input}
-              onChangeText={edit}
+              onFocus={() => setTyping(true)}
+              onBlur={() => setTyping(false)}
+              value={text}
+              onChangeText={(next) => {
+                quiet();
+                setText(next);
+              }}
               multiline
               placeholder={t('halal.placeholder')}
               accessibilityLabel={t('halal.placeholder')}
@@ -137,140 +214,93 @@ export function HalalScreen({ onBack }: { onBack: () => void }) {
                 { color: colors.textPrimary, backgroundColor: colors.surface },
               ]}
             />
-            <View style={styles.buttons}>
-              {input.trim() === '' ? (
-                <ActionButton flex variant="primary" label={t('halal.paste')} onPress={paste} />
-              ) : (
-                <>
-                  <ActionButton flex label={t('halal.erase')} onPress={() => edit('')} />
-                  <ActionButton
-                    flex
-                    variant="primary"
-                    label={t('halal.check')}
-                    disabled={busy}
-                    onPress={() => void check(input)}
-                  />
-                </>
-              )}
+          </View>
+        ) : (
+          <View style={styles.block}>
+            <Text style={[type.body, { color: colors.textPrimary }]}>{t('halal.code.how')}</Text>
+            <TextInput
+              ref={digits}
+              value={code}
+              onChangeText={(next) => {
+                quiet();
+                setCode(next);
+              }}
+              keyboardType="number-pad"
+              returnKeyType="search"
+              onSubmitEditing={() => void find(code)}
+              maxLength={20}
+              placeholder="4 901234 567894"
+              accessibilityLabel={t('halal.code.how')}
+              placeholderTextColor={colors.textSecondary + '80'}
+              style={[styles.code, { color: colors.textPrimary, backgroundColor: colors.surface }]}
+            />
+            <View style={styles.row}>
+              <BigButton
+                primary
+                icon="search"
+                label={t('halal.code.find')}
+                onPress={() => void find(code)}
+              />
             </View>
-            {busy && <ActivityIndicator color={colors.accent} />}
-            {problem && (
-              <Text
-                accessibilityLiveRegion="polite"
-                style={[type.body, { color: colors.textPrimary }]}
-              >
-                {t(problem)}
+            {busy && <ActivityIndicator size="large" color={colors.accent} />}
+            {!problem && !busy && (
+              <Text style={[type.small, { color: colors.textSecondary }]}>
+                {t('halal.code.few')}
               </Text>
             )}
           </View>
+        )}
 
-          {answer && answer.verdict !== 'empty' ? (
-            <Rise key={checked} style={styles.block}>
-              {product && (
-                <View>
-                  <Text style={[type.heading, { color: colors.textPrimary }]}>{product}</Text>
-                  <Text style={[type.small, { color: colors.textSecondary }]}>
-                    {t('halal.code.source')}
-                  </Text>
-                </View>
-              )}
-              <VerdictCard verdict={answer.verdict} />
-              {answer.findings.map((finding) => (
-                <FindingRow key={finding.id} finding={finding} />
-              ))}
-            </Rise>
-          ) : (
-            <View style={styles.block}>
-              {(['halal.how1', 'halal.how2', 'halal.how3'] as const).map((line, index) => (
-                <View key={line} style={styles.how}>
-                  <Text style={[type.body, styles.number, { color: colors.accent }]}>
-                    {index + 1}
-                  </Text>
-                  <Text style={[type.body, styles.flex, { color: colors.textPrimary }]}>
-                    {t(line)}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          )}
-
-          <Text style={[type.small, { color: colors.textSecondary }]}>
-            {LIST_APPROVED ? t('halal.rule3') : t('halal.notApproved')}
+        {problem && (
+          <Text
+            accessibilityLiveRegion="polite"
+            style={[type.body, styles.on, { color: colors.textPrimary }]}
+          >
+            {t(problem)}
           </Text>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
-  );
-}
+        )}
 
-function VerdictCard({ verdict }: { verdict: Exclude<Verdict, 'empty'> }) {
-  const { t } = useTranslation();
-  const colors = useColors();
-  const { icon, title, text } = VERDICT[verdict];
-  const ink =
-    verdict === 'forbidden'
-      ? colors.danger
-      : verdict === 'doubtful'
-        ? colors.highlight
-        : colors.textPrimary;
-  return (
-    <View
-      accessibilityLiveRegion="polite"
-      style={[styles.card, { backgroundColor: colors.surface }]}
-    >
-      <View style={styles.verdict}>
-        <Feather name={icon} size={26} color={ink} />
-        <Text style={[type.heading, styles.flex, { color: ink }]}>{t(title)}</Text>
-      </View>
-      <Text style={[type.body, { color: colors.textPrimary }]}>{t(text)}</Text>
-    </View>
-  );
-}
-
-function FindingRow({ finding }: { finding: Finding }) {
-  const { t, language } = useTranslation();
-  const colors = useColors();
-  const forbidden = finding.status === 'forbidden';
-  return (
-    <View style={styles.finding}>
-      <Feather
-        name={forbidden ? 'x' : 'help-circle'}
-        size={20}
-        color={forbidden ? colors.danger : colors.highlight}
-        style={styles.mark}
-      />
-      <View style={styles.flex}>
-        <Text style={[type.body, styles.strong, { color: colors.textPrimary }]}>
-          {finding.title[language]}
-        </Text>
+        <NavRow
+          icon="book-open"
+          title={t('halal.words')}
+          sub={t('halal.words.sub')}
+          onPress={() => setWords(true)}
+        />
         <Text style={[type.small, { color: colors.textSecondary }]}>
-          {t('halal.found', { words: finding.found.map((word) => `«${word}»`).join(', ') })}
+          {LIST_APPROVED ? t('halal.rule3') : t('halal.notApproved')}
         </Text>
-        <Text style={[type.body, { color: colors.textPrimary }]}>
-          {finding.denied ? t('halal.denied') : finding.why[language]}
-        </Text>
-      </View>
-    </View>
+      </FormScreen>
+      <WordsSheet shown={words} onClose={() => setWords(false)} />
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xxl, rowGap: spacing.lg },
+  on: { fontWeight: '600' },
   block: { rowGap: spacing.md },
+  how: { flexDirection: 'row', columnGap: spacing.md, alignItems: 'center' },
+  step: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  row: { flexDirection: 'row', columnGap: spacing.sm },
   input: {
-    minHeight: 120,
-    maxHeight: 220,
+    minHeight: 92,
+    maxHeight: 200,
     borderRadius: 18,
     padding: spacing.md,
     textAlignVertical: 'top',
   },
-  buttons: { flexDirection: 'row', columnGap: spacing.sm },
-  how: { flexDirection: 'row', columnGap: spacing.md },
-  number: { fontWeight: '600', minWidth: 16 },
-  card: { borderRadius: 22, padding: spacing.md, rowGap: spacing.sm },
-  verdict: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.sm },
-  finding: { flexDirection: 'row', columnGap: spacing.sm },
-  mark: { marginTop: 2 },
-  strong: { fontWeight: '600' },
+  code: {
+    minHeight: 72,
+    borderRadius: 18,
+    paddingHorizontal: spacing.md,
+    fontSize: 26,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+  },
 });

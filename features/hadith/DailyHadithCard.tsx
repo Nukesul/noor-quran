@@ -9,10 +9,10 @@ import { dailyHadithFor } from '../../constants/dailyHadiths';
 import { HADITH_COLLECTIONS } from '../../constants/hadithCollections';
 import { useTranslation } from '../../locales';
 import { loadHadith } from '../../services/hadith/hadithService';
+import { reportOf } from '../../services/hadith/narration';
 import { dayNumber } from '../../services/hifz/schedule';
 import { hadithStudyId } from '../../services/study/queue';
 import { isShortHadith } from '../../services/study/shortHadith';
-import { splitNarration } from '../../services/text/presentation';
 import { pressedOpacity, spacing, useColors } from '../../theme';
 
 /**
@@ -48,7 +48,7 @@ export function DailyHadithCard({
     )
       .then((hadith) => {
         if (!controller.signal.aborted && hadith) {
-          setText(splitNarration(hadith.translation).body);
+          setText(reportOf(hadith.translation));
           setShort(isShortHadith(hadith.arabic));
         } else if (!controller.signal.aborted) setFailed(true);
       })

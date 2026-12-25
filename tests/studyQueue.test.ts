@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { buildStudyQueue, refFromId } from '../services/study/queue.ts';
+import { buildStudyQueue, rangesOf, refFromId } from '../services/study/queue.ts';
 
 const p = (dueDay: number) => ({ stage: 1, dueDay, lastRatedDay: dueDay - 3 });
 
@@ -95,4 +95,14 @@ test('"learn new" starts where asked, skips what is learned and brings no review
   assert.deepEqual(fresh(undefined, 2), ['2:1', '2:2']);
   // The surah ends: fewer than asked, never an ayah that does not exist.
   assert.deepEqual(fresh(285, 5), ['2:285', '2:286']);
+});
+
+test('ayahs learned together are named together, anything else has no such name', () => {
+  assert.deepEqual(rangesOf(['1:3', '1:2']), [{ surah: 1, from: 2, to: 3 }]);
+  assert.deepEqual(rangesOf(['1:1', '1:3', 'dua:2:201-201']), [
+    { surah: 1, from: 1, to: 1 },
+    { surah: 1, from: 3, to: 3 },
+    { surah: 2, from: 201, to: 201 },
+  ]);
+  assert.equal(rangesOf(['1:1', 'text:abc']), null);
 });

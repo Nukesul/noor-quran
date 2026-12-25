@@ -2,22 +2,14 @@ import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Animated,
-  PanResponder,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Animated, PanResponder, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ArabicText } from '../../components/ArabicText';
+import { Tap } from '../../components/motion';
 import { HADITH_COLLECTIONS } from '../../constants/hadithCollections';
+import { meaningOf, readingOf } from '../../constants/spokenWords';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useTranslation } from '../../locales';
-import { classifyGesture, TAP_SLOP } from '../../services/gestures/intent';
 import {
   countToday,
   increment,
@@ -26,46 +18,47 @@ import {
   setToday,
 } from '../../services/dhikr/tasbihLogic';
 import { loadTasbih, saveTasbih, type TasbihState } from '../../services/dhikr/tasbihStore';
+import { classifyGesture } from '../../services/gestures/intent';
 import { dayNumber } from '../../services/hifz/schedule';
-import { ARABIC_FONT, spacing, useColors } from '../../theme';
-import { useDhikrContent } from '../adhkar/useDhikrContent';
+import { ARABIC_FONT, screenPadding, spacing, type, useColors } from '../../theme';
+import { cyrillicReading } from '../../services/quran/cyrillic';
+import { quranWords, wordTranslits } from '../../services/study/words';
+import { useDhikrContent, type DhikrAyah } from '../adhkar/useDhikrContent';
 import { useReduceMotion } from '../hifz/useReduceMotion';
 import { BeadRing } from './BeadRing';
-import { ALL_DHIKR, entryFor, FIRST_DHIKR, targetOf, type DhikrEntry } from './dhikrList';
+import { entryFor, FIRST_DHIKR, prophetName, targetOf, type DhikrEntry } from './dhikrList';
 import { DhikrPicker } from './DhikrPicker';
 
-const LONG_PRESS_MS = 650;
-const UNDO_MS = 4000;
-
-/**
- * The electronic tasbih.
- *
- * The whole lower part of the screen is the counter: tap anywhere, or draw
- * the finger down as if moving a bead. Holding the number resets it, with a
- * moment to take that back. The phrase at the top opens the full list, which
- * is the one way to change the dhikr.
- */
+const UNDO_MS = 6000;
 const KEEP_AWAKE_TAG = 'tasbih';
 const KEEP_AWAKE_MS = 2 * 60 * 1000;
+const RING_MAX = 320;
+const RING_MIN = 140;
 
-export function TasbihView({
-  onOpenHadith,
-}: {
-  onOpenHadith: (
-    collection: 'bukhari' | 'muslim' | 'abudawud',
-    book: number,
-    number: number,
-  ) => void;
-}) {
-  const { t, language } = useTranslation();
+type OpenHadith = (
+  collection: 'bukhari' | 'muslim' | 'abudawud',
+  book: number,
+  number: number,
+) => void;
+
+/**
+ * The electronic tasbih: the words on top, the beads under them.
+ *
+ * The whole middle of the screen counts: tap anywhere, or draw the finger down
+ * as if moving a bead. Everything else is a button with its name on it — no
+ * gesture has to be known. The ring takes the room the words leave it, so long
+ * words and small screens never lie over each other.
+ */
+export function TasbihView({ onOpenHadith }: { onOpenHadith: OpenHadith }) {
+  const { t } = useTranslation();
   const colors = useColors();
   const reduceMotion = useReduceMotion();
-  const { width, height } = useWindowDimensions();
   const day = dayNumber(new Date());
 
   const [state, setState] = useState<TasbihState>({ selected: FIRST_DHIKR, counts: {} });
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const [undo, setUndo] = useState<{ key: string; count: number } | null>(null);
+  const [room, setRoom] = useState({ width: 0, height: 0 });
   const stateRef = useRef(state);
   stateRef.current = state;
 
@@ -94,19 +87,17 @@ export function TasbihView({
   const entry = entryFor(state.selected);
   const target = targetOf(entry);
   const count = countToday(state.counts, entry.key, day);
+  const total = state.counts[entry.key]?.total ?? 0;
 
-  // The phrase slides a little when the dhikr changes, so the change is felt.
+  // The words slide in when the dhikr changes, so the change is felt.
   const slide = useRef(new Animated.Value(0)).current;
-  const select = useCallback(
-    (key: string, direction: 1 | -1 = 1) => {
-      commit({ ...stateRef.current, selected: key });
-      if (!reduceMotion) {
-        slide.setValue(direction * 24);
-        Animated.timing(slide, { toValue: 0, duration: 220, useNativeDriver: true }).start();
-      }
-    },
-    [commit, reduceMotion, slide],
-  );
+  const select = (key: string) => {
+    setChoosing(false);
+    commit({ ...stateRef.current, selected: key });
+    if (reduceMotion) return;
+    slide.setValue(24);
+    Animated.timing(slide, { toValue: 0, duration: 220, useNativeDriver: true }).start();
+  };
 
   const awakeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -117,7 +108,7 @@ export function TasbihView({
     [],
   );
 
-  const add = useCallback(() => {
+  const bead = useCallback(() => {
     const current = stateRef.current;
     const key = current.selected;
     const next = increment(current.counts, key, day);
@@ -130,339 +121,351 @@ export function TasbihView({
       void deactivateKeepAwake(KEEP_AWAKE_TAG).catch(() => undefined);
     }, KEEP_AWAKE_MS);
     const reached = milestone(next[key].today, targetOf(entryFor(key)));
-    if (reached === 'target') {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
-        () => undefined,
-      );
-    } else if (reached === 'round') {
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
-    } else {
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
-    }
+    const felt =
+      reached === 'target'
+        ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+        : Haptics.impactAsync(
+            reached === 'round'
+              ? Haptics.ImpactFeedbackStyle.Medium
+              : Haptics.ImpactFeedbackStyle.Light,
+          );
+    void felt.catch(() => undefined);
   }, [commit, day]);
 
-  const reset = useCallback(() => {
+  const setCount = (key: string, value: number) => {
     const current = stateRef.current;
-    const key = current.selected;
-    const before = countToday(current.counts, key, day);
-    if (before === 0) return;
-    commit({ ...current, counts: setToday(current.counts, key, day, 0) });
-    setUndo({ key, count: before });
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => undefined);
-  }, [commit, day]);
+    commit({ ...current, counts: setToday(current.counts, key, day, value) });
+  };
+  const reset = () => {
+    setUndo({ key: entry.key, count });
+    setCount(entry.key, 0);
+  };
 
-  // One responder for the whole counting area: tap, swipe down, swipe sideways
-  // or hold. Exactly one of them per touch.
-  const longPress = useRef<{ timer: ReturnType<typeof setTimeout> | null; fired: boolean }>({
-    timer: null,
-    fired: false,
-  });
+  // One touch, one bead: a tap or a swipe down. A slip to the side is neither.
   const responder = useMemo(
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
-        onPanResponderGrant: () => {
-          longPress.current.fired = false;
-          longPress.current.timer = setTimeout(() => {
-            longPress.current.fired = true;
-            reset();
-          }, LONG_PRESS_MS);
-        },
-        onPanResponderMove: (_, gesture) => {
-          if (Math.abs(gesture.dx) > TAP_SLOP || Math.abs(gesture.dy) > TAP_SLOP) {
-            if (longPress.current.timer) clearTimeout(longPress.current.timer);
-            longPress.current.timer = null;
-          }
-        },
-        onPanResponderRelease: (_, gesture) => {
-          if (longPress.current.timer) clearTimeout(longPress.current.timer);
-          longPress.current.timer = null;
-          if (longPress.current.fired) return;
-          const intent = classifyGesture({ dx: gesture.dx, dy: gesture.dy });
-          // Sideways no longer changes the dhikr: a slipped thumb lost the count.
-          // The dhikr is changed by tapping its name.
-          if (intent === 'tap' || intent === 'down') add();
-        },
-        onPanResponderTerminate: () => {
-          if (longPress.current.timer) clearTimeout(longPress.current.timer);
-          longPress.current.timer = null;
+        onPanResponderRelease: (_, { dx, dy }) => {
+          const meant = classifyGesture({ dx, dy });
+          if (meant === 'tap' || meant === 'down') bead();
         },
       }),
-    [add, reset, select],
+    [bead],
   );
 
-  const ringSize = Math.min(width - spacing.xl * 2, height * 0.42, 340);
-  const round = Math.floor(Math.max(0, count - 1) / ROUND) + 1;
-  const total = state.counts[entry.key]?.total ?? 0;
-  const position = ALL_DHIKR.findIndex((item) => item.key === entry.key);
+  const ring = Math.max(
+    RING_MIN,
+    Math.min(room.width - screenPadding * 2, room.height - spacing.md * 2, RING_MAX),
+  );
+  // Hundreds must fit between the beads of the smallest ring too.
+  const digits = Math.min(76, Math.round(ring * 0.26));
 
   return (
     <View style={styles.container}>
-      <Animated.View style={[styles.head, { transform: [{ translateX: slide }] }]}>
-        <Pressable
-          onPress={() => setPickerOpen(true)}
-          accessibilityRole="button"
-          accessibilityLabel={t('dhikr.choose')}
-          style={({ pressed }) => [styles.headPress, pressed && { opacity: 0.6 }]}
+      <Animated.View
+        style={[
+          styles.head,
+          entry.kind === 'prophet' && styles.headLong,
+          { transform: [{ translateX: slide }] },
+        ]}
+      >
+        {/* What does not fit scrolls, and the bar at the side says so. */}
+        <ScrollView
+          style={styles.words}
+          contentContainerStyle={styles.wordsInside}
+          persistentScrollbar
         >
-          <EntryHeader entry={entry} />
-          <View style={styles.chooseRow}>
-            <Text style={[styles.choose, { color: colors.textSecondary }]}>
-              {t('dhikr.choose')}
-            </Text>
-            <Feather name="chevron-down" size={14} color={colors.textSecondary} />
-          </View>
-        </Pressable>
-        <SourceLine entry={entry} onOpenHadith={onOpenHadith} language={language} />
+          <Words entry={entry} />
+          <Source entry={entry} onOpenHadith={onOpenHadith} />
+        </ScrollView>
+        <Tap
+          onPress={() => setChoosing(true)}
+          accessibilityRole="button"
+          radius={24}
+          style={[styles.pill, { backgroundColor: colors.surface }]}
+        >
+          <Text style={[type.body, styles.strong, { color: colors.accent }]}>
+            {t('dhikr.choose')}
+          </Text>
+          <Feather name="chevron-down" size={20} color={colors.accent} />
+        </Tap>
       </Animated.View>
 
       <View
         style={styles.counter}
+        onLayout={({ nativeEvent: { layout } }) =>
+          setRoom({ width: layout.width, height: layout.height })
+        }
         {...responder.panHandlers}
         accessible
         accessibilityRole="button"
         accessibilityLabel={t('dhikr.counterA11y', { count })}
-        accessibilityActions={[{ name: 'activate' }, { name: 'longpress' }]}
-        onAccessibilityAction={(event) =>
-          event.nativeEvent.actionName === 'longpress' ? reset() : add()
-        }
+        accessibilityActions={[{ name: 'activate' }]}
+        onAccessibilityAction={bead}
       >
-        <View style={{ width: ringSize, height: ringSize }}>
-          <BeadRing count={count} size={ringSize} reduceMotion={reduceMotion} />
-          <View style={styles.numberWrap} pointerEvents="none">
-            <Text style={[styles.number, { color: colors.textPrimary }]}>{count}</Text>
-            <Text style={[styles.under, { color: colors.textSecondary }]}>
-              {target !== null
-                ? count >= target
-                  ? t('dhikr.reached', { target })
-                  : t('dhikr.of', { target })
-                : count > 0
-                  ? t('dhikr.round', { n: round })
-                  : ''}
-            </Text>
+        {room.height > 0 && (
+          <View style={{ width: ring, height: ring }} pointerEvents="none">
+            <BeadRing count={count} size={ring} reduceMotion={reduceMotion} />
+            <View style={styles.inside}>
+              <Text
+                style={[
+                  styles.number,
+                  { color: colors.textPrimary, fontSize: digits, lineHeight: digits * 1.15 },
+                ]}
+                maxFontSizeMultiplier={1}
+              >
+                {count}
+              </Text>
+              <Text
+                style={[type.body, { color: colors.textSecondary }]}
+                maxFontSizeMultiplier={1.2}
+              >
+                {target === null
+                  ? count > 0
+                    ? t('dhikr.round', { n: Math.floor((count - 1) / ROUND) + 1 })
+                    : ''
+                  : count >= target
+                    ? t('dhikr.reached', { target })
+                    : t('dhikr.of', { target })}
+              </Text>
+            </View>
           </View>
-        </View>
-
-        <View style={styles.dots} pointerEvents="none">
-          {ALL_DHIKR.map((item, index) => (
-            <View
-              key={item.key}
-              style={[
-                styles.pageDot,
-                {
-                  backgroundColor: index === position ? colors.accent : colors.divider,
-                  width: index === position ? 14 : 5,
-                },
-              ]}
-            />
-          ))}
-        </View>
-
-        <Text style={[styles.hint, { color: colors.textSecondary }]} pointerEvents="none">
-          {count === 0 ? t('dhikr.hint') : total > count ? t('dhikr.total', { n: total }) : ' '}
-        </Text>
+        )}
       </View>
 
-      {undo && (
-        <View style={[styles.toast, { backgroundColor: colors.textPrimary }]}>
-          <Text style={[styles.toastText, { color: colors.background }]}>
-            {t('dhikr.resetDone')}
-          </Text>
-          <Pressable
-            onPress={() => {
-              const current = stateRef.current;
-              commit({ ...current, counts: setToday(current.counts, undo.key, day, undo.count) });
-              setUndo(null);
-            }}
-            accessibilityRole="button"
-            hitSlop={8}
-          >
-            <Text style={[styles.toastAction, { color: colors.background }]}>
-              {t('dhikr.undo')}
+      <View style={styles.foot}>
+        {undo ? (
+          <>
+            <Text style={[type.body, styles.grow, { color: colors.textSecondary }]}>
+              {t('dhikr.resetDone')}
             </Text>
-          </Pressable>
-        </View>
-      )}
+            <FootButton
+              icon="corner-up-left"
+              label={t('dhikr.undo')}
+              onPress={() => {
+                setCount(undo.key, undo.count);
+                setUndo(null);
+              }}
+            />
+          </>
+        ) : count === 0 ? (
+          <Text style={[type.body, styles.hint, { color: colors.textSecondary }]}>
+            {t('dhikr.hint')}
+          </Text>
+        ) : (
+          <>
+            <Text style={[type.body, styles.grow, { color: colors.textSecondary }]}>
+              {total > count ? t('dhikr.total', { n: total }) : ''}
+            </Text>
+            <FootButton icon="rotate-ccw" label={t('dhikr.reset')} onPress={reset} />
+          </>
+        )}
+      </View>
 
       <DhikrPicker
-        visible={pickerOpen}
+        shown={choosing}
         selected={entry.key}
-        onSelect={(key) => {
-          setPickerOpen(false);
-          select(key);
-        }}
-        onClose={() => setPickerOpen(false)}
+        onSelect={select}
+        onClose={() => setChoosing(false)}
       />
     </View>
   );
 }
 
-/** The words being counted: the phrase, or a prophet's supplication from the Quran. */
-function EntryHeader({ entry }: { entry: DhikrEntry }) {
+function FootButton({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: 'rotate-ccw' | 'corner-up-left';
+  label: string;
+  onPress: () => void;
+}) {
   const colors = useColors();
-  if (entry.kind === 'tasbih') {
-    const { dhikr } = entry;
-    const long = dhikr.arabic.length > 40;
-    return (
-      <View style={styles.headText}>
-        <ArabicText
-          style={[styles.arabic, long && styles.arabicLong, { color: colors.textPrimary }]}
-          adjustsFontSizeToFit
-          numberOfLines={long ? 3 : 1}
-        >
-          {dhikr.arabic}
-        </ArabicText>
-        <Text style={[styles.translit, { color: colors.accent }]}>{dhikr.translitRu}</Text>
-        <Text style={[styles.meaning, { color: colors.textSecondary }]}>{dhikr.meaningRu}</Text>
-      </View>
-    );
-  }
-  return <ProphetHeader entry={entry} />;
+  return (
+    <Tap onPress={onPress} accessibilityRole="button" radius={24} style={styles.footButton}>
+      <Feather name={icon} size={20} color={colors.accent} />
+      <Text style={[type.body, styles.strong, { color: colors.accent }]}>{label}</Text>
+    </Tap>
+  );
 }
 
-function ProphetHeader({ entry }: { entry: Extract<DhikrEntry, { kind: 'prophet' }> }) {
+/** The words being counted: a phrase, or a prophet's supplication from the Quran. */
+function Words({ entry }: { entry: DhikrEntry }) {
+  const { language } = useTranslation();
+  const colors = useColors();
+  if (entry.kind === 'prophet') return <ProphetWords entry={entry} />;
+  const { dhikr } = entry;
+  const long = dhikr.arabic.length > 40;
+  return (
+    <>
+      <ArabicText
+        style={[styles.arabic, long && styles.arabicLong, { color: colors.textPrimary }]}
+        // A long one wraps as it needs: held to a number of lines, its last marks may be cut.
+        adjustsFontSizeToFit={!long}
+        numberOfLines={long ? undefined : 1}
+      >
+        {dhikr.arabic}
+      </ArabicText>
+      <Text style={[styles.reading, long && styles.readingLong, { color: colors.textPrimary }]}>
+        {readingOf(dhikr, language)}
+      </Text>
+      <Text style={[styles.meaning, { color: colors.textSecondary }]}>
+        {meaningOf(dhikr, language)}
+      </Text>
+    </>
+  );
+}
+
+function ProphetWords({ entry }: { entry: Extract<DhikrEntry, { kind: 'prophet' }> }) {
   const { t, language } = useTranslation();
   const colors = useColors();
-  const { dua } = entry;
-  const { state, retry } = useDhikrContent({
-    kind: 'quran',
-    surah: dua.surah,
-    from: dua.from,
-    to: dua.to,
-  });
-  const name = language === 'en' ? dua.prophetEn : dua.prophetRu;
+  const { surah, from, to, says = 0 } = entry.dua;
+  const { state, retry } = useDhikrContent({ kind: 'quran', surah, from, to });
+  const ayahs =
+    state.status === 'ready' && state.content.kind === 'quran' ? state.content.ayahs : null;
+  /** How it is read: only what one says, without the story before it. */
+  const reading = (ayah: DhikrAyah) => {
+    if (says === 0 || ayah.number !== from) return ayah.translit;
+    const words = quranWords(ayah.arabic);
+    if (language !== 'en') return cyrillicReading(words.slice(says), language);
+    return (
+      wordTranslits(ayah.translit ?? '', words.length)
+        ?.slice(says)
+        .join(' ') ?? ayah.translit
+    );
+  };
 
   return (
-    <View style={styles.headText}>
-      <Text style={[styles.prophet, { color: colors.accent }]}>
-        {t('dhikr.prophetDua', { name })}
+    <>
+      <Text style={[type.body, styles.strong, { color: colors.accent }]}>
+        {t('dhikr.prophetDua', { name: prophetName(entry, language) })}
       </Text>
-      {state.status === 'ready' && state.content.kind === 'quran' ? (
-        <ScrollView
-          style={styles.ayahScroll}
-          contentContainerStyle={styles.ayahContent}
-          nestedScrollEnabled
-        >
-          <ArabicText style={[styles.ayah, { color: colors.textPrimary }]}>
-            {state.content.ayahs.map((ayah) => (
-              <Text key={ayah.number}>
-                {ayah.arabic}
-                <Text style={{ color: colors.accent }}> ﴿{ayah.number}﴾ </Text>
-              </Text>
-            ))}
+      {ayahs ? (
+        <>
+          <ArabicText style={[styles.arabic, styles.arabicLong, { color: colors.textPrimary }]}>
+            {ayahs.map((ayah) => {
+              const words = quranWords(ayah.arabic);
+              const story = ayah.number === from ? says : 0;
+              return (
+                <Text key={ayah.number}>
+                  {story > 0 && (
+                    <Text style={{ color: colors.textSecondary }}>
+                      {words.slice(0, story).join(' ')}{' '}
+                    </Text>
+                  )}
+                  {words.slice(story).join(' ')}
+                  <Text style={{ color: colors.accent }}> ﴿{ayah.number}﴾ </Text>
+                </Text>
+              );
+            })}
           </ArabicText>
-          <Text style={[styles.meaning, { color: colors.textSecondary }]}>
-            {state.content.ayahs.map((ayah) => ayah.translation).join(' ')}
+          <Text style={[styles.reading, styles.readingLong, { color: colors.textPrimary }]}>
+            {ayahs.map(reading).join(' ')}
           </Text>
-        </ScrollView>
+          <Text style={[styles.meaning, { color: colors.textSecondary }]}>
+            {ayahs.map((ayah) => ayah.translation).join(' ')}
+          </Text>
+        </>
       ) : state.status === 'error' ? (
         <Text onPress={retry} style={[styles.meaning, { color: colors.textSecondary }]}>
           {t('adhkar.loadError')} {t('adhkar.retry')}
         </Text>
       ) : (
-        <View style={styles.ayahScroll} />
+        <View style={styles.loading} />
       )}
-    </View>
+    </>
   );
 }
 
-function SourceLine({
-  entry,
-  onOpenHadith,
-  language,
-}: {
-  entry: DhikrEntry;
-  onOpenHadith: (
-    collection: 'bukhari' | 'muslim' | 'abudawud',
-    book: number,
-    number: number,
-  ) => void;
-  language: string;
-}) {
-  const { surahName } = useTranslation();
+/** Where the words come from: a hadith opens, an ayah is only named. */
+function Source({ entry, onOpenHadith }: { entry: DhikrEntry; onOpenHadith: OpenHadith }) {
+  const { language, surahName } = useTranslation();
   const colors = useColors();
   if (entry.kind === 'prophet') {
-    const summary = SURAH_INDEX[entry.dua.surah - 1];
-    const range = `${entry.dua.surah}:${entry.dua.from}${entry.dua.to > entry.dua.from ? `–${entry.dua.to}` : ''}`;
+    const { surah, from, to } = entry.dua;
     return (
-      <Text style={[styles.source, { color: colors.textSecondary }]}>
-        {summary ? surahName(summary) : ''} · {range}
+      <Text style={[type.small, styles.source, { color: colors.textSecondary }]}>
+        {surahName(SURAH_INDEX[surah - 1])}, {surah}:{from}
+        {to > from ? `–${to}` : ''}
       </Text>
     );
   }
   const { ref } = entry.dhikr;
   const collection = HADITH_COLLECTIONS.find((item) => item.id === ref.collection);
-  const name = language === 'en' ? collection?.nameEn : collection?.nameRu;
   return (
-    <Pressable
+    <Tap
       onPress={() => onOpenHadith(ref.collection, ref.book, ref.number)}
       accessibilityRole="link"
-      hitSlop={8}
+      radius={14}
+      style={styles.sourceTap}
     >
-      <Text style={[styles.source, { color: colors.textSecondary }]}>
-        {name}, № {ref.number}
+      <Text style={[type.small, { color: colors.textSecondary }]}>
+        {language === 'en' ? collection?.nameEn : collection?.nameRu}, № {ref.number}
       </Text>
-    </Pressable>
+      <Feather name="chevron-right" size={16} color={colors.textSecondary} />
+    </Tap>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  head: { alignItems: 'center', paddingHorizontal: spacing.lg, paddingTop: spacing.md },
-  headPress: { alignItems: 'center', width: '100%' },
-  headText: { alignItems: 'center', width: '100%', rowGap: 4 },
+  // Never more than half: the beads need the rest.
+  head: { maxHeight: '52%', alignItems: 'center', paddingTop: spacing.sm },
+  // A whole ayah with its reading: the words matter more than a large ring.
+  headLong: { maxHeight: '62%' },
+  words: { flexGrow: 0, flexShrink: 1, width: '100%' },
+  wordsInside: { alignItems: 'center', rowGap: 4, paddingHorizontal: screenPadding },
   arabic: {
     fontFamily: ARABIC_FONT,
     fontSize: 40,
     lineHeight: 80,
     textAlign: 'center',
     writingDirection: 'rtl',
+    width: '100%',
   },
   arabicLong: { fontSize: 26, lineHeight: 52 },
-  translit: { fontSize: 17, lineHeight: 23, fontStyle: 'italic', textAlign: 'center' },
-  meaning: { fontSize: 15, lineHeight: 21, textAlign: 'center' },
-  prophet: { fontSize: 14, fontWeight: '600', letterSpacing: 0.2 },
-  ayahScroll: { maxHeight: 190, minHeight: 80, width: '100%' },
-  ayahContent: { alignItems: 'center', rowGap: 6 },
-  ayah: {
-    fontFamily: ARABIC_FONT,
-    fontSize: 24,
-    lineHeight: 48,
-    textAlign: 'center',
-    writingDirection: 'rtl',
+  reading: { fontSize: 22, lineHeight: 30, fontWeight: '500', textAlign: 'center' },
+  readingLong: { fontSize: 18, lineHeight: 26 },
+  meaning: { fontSize: 17, lineHeight: 25, textAlign: 'center' },
+  loading: { height: 120 },
+  source: { marginTop: 6 },
+  sourceTap: { flexDirection: 'row', alignItems: 'center', columnGap: 4, minHeight: 44 },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: 8,
+    minHeight: 48,
+    borderRadius: 24,
+    paddingHorizontal: 20,
+    marginTop: 6,
   },
-  chooseRow: { flexDirection: 'row', alignItems: 'center', columnGap: 4, marginTop: spacing.sm },
-  choose: { fontSize: 15 },
-  source: { fontSize: 15, marginTop: 4, textAlign: 'center' },
-  counter: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  numberWrap: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+  strong: { fontWeight: '600' },
+  counter: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: RING_MIN },
+  inside: {
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   // 500, not 200: hairline digits vanish for weaker eyes.
-  number: { fontSize: 76, lineHeight: 86, fontWeight: '500', fontVariant: ['tabular-nums'] },
-  under: { fontSize: 14, lineHeight: 20, minHeight: 20 },
-  dots: { flexDirection: 'row', columnGap: 5, marginTop: spacing.lg, alignItems: 'center' },
-  pageDot: { height: 5, borderRadius: 2.5 },
-  hint: { fontSize: 15, marginTop: spacing.md, minHeight: 20 },
-  toast: {
-    position: 'absolute',
-    left: spacing.lg,
-    right: spacing.lg,
-    bottom: spacing.lg,
-    borderRadius: 14,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+  number: { fontWeight: '500', fontVariant: ['tabular-nums'] },
+  foot: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    minHeight: 60,
+    paddingHorizontal: screenPadding,
+    marginBottom: spacing.sm,
   },
-  toastText: { fontSize: 15 },
-  toastAction: { fontSize: 15, fontWeight: '700' },
+  grow: { flex: 1 },
+  hint: { flex: 1, textAlign: 'center' },
+  footButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: 8,
+    minHeight: 52,
+    paddingHorizontal: 12,
+    marginRight: -12,
+  },
 });

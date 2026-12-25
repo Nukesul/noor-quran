@@ -1,10 +1,13 @@
-import { StyleSheet, Text, View } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import { useState } from 'react';
+import { View } from 'react-native';
 
+import { NavRow } from '../../components/NavRow';
 import { useTranslation } from '../../locales';
-import { spacing, type, useColors } from '../../theme';
+import { useColors } from '../../theme';
 import { DailyHadithCard } from './DailyHadithCard';
 
-/** The hadith of the day at the foot of Today: its own words, to be read right there. */
+/** The hadith of the day: one quiet line among the hadiths; a tap opens its words right there. */
 export function HadithOfDay({
   onOpen,
   onStudy,
@@ -14,14 +17,22 @@ export function HadithOfDay({
 }) {
   const { t } = useTranslation();
   const colors = useColors();
+  const [open, setOpen] = useState(false);
   return (
     <View>
-      <Text style={[type.heading, styles.title, { color: colors.textPrimary }]}>
-        {t('home.hadithOfDay')}
-      </Text>
-      <DailyHadithCard alone onOpen={onOpen} onStudy={onStudy} />
+      <NavRow
+        icon="sun"
+        title={t('home.hadithOfDay')}
+        onPress={() => setOpen((value) => !value)}
+        right={
+          <Feather
+            name={open ? 'chevron-up' : 'chevron-down'}
+            size={22}
+            color={colors.textSecondary}
+          />
+        }
+      />
+      {open && <DailyHadithCard alone onOpen={onOpen} onStudy={onStudy} />}
     </View>
   );
 }
-
-const styles = StyleSheet.create({ title: { marginBottom: spacing.sm } });

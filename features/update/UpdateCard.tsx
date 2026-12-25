@@ -12,13 +12,10 @@ import {
 } from '../../services/update/updateStore';
 import { spacing, type, useColors } from '../../theme';
 
-/** Home is for the prayer times: the full list is in Settings. */
-const NOTES_ON_HOME = 2;
-
 /**
  * A new version: what is in it, and one button that downloads it here and
- * opens Android's installer. `quiet` — on Home, where «later» puts it away
- * until the next version; Settings always shows it.
+ * opens Android's installer. `quiet` — on Home: one line, with a cross that puts
+ * it away until the next version. What is new is told in Settings.
  */
 export function UpdateCard({ quiet = false }: { quiet?: boolean }) {
   const { t, language } = useTranslation();
@@ -26,8 +23,7 @@ export function UpdateCard({ quiet = false }: { quiet?: boolean }) {
   const { phase, release, percent, dismissed } = useUpdate();
   if (!release || (quiet && dismissed && phase !== 'downloading')) return null;
 
-  const all = release.notes[language] ?? release.notes.ru ?? [];
-  const notes = quiet ? all.slice(0, NOTES_ON_HOME) : all;
+  const notes = quiet ? [] : (release.notes[language] ?? release.notes.ru ?? []);
   const loading = phase === 'downloading';
   const main =
     phase === 'ready'
@@ -35,6 +31,39 @@ export function UpdateCard({ quiet = false }: { quiet?: boolean }) {
       : phase === 'failed'
         ? { label: t('update.retry'), icon: 'refresh-cw' as const, press: downloadUpdate }
         : { label: t('update.download'), icon: 'download' as const, press: downloadUpdate };
+
+  if (quiet && !loading && phase !== 'failed') {
+    return (
+      <View style={[styles.slim, { backgroundColor: colors.raised }]}>
+        <View style={styles.flex}>
+          <Text
+            style={[type.small, styles.strong, { color: colors.textPrimary }]}
+            accessibilityRole="header"
+          >
+            {t('update.title')}
+          </Text>
+          <Text style={[type.small, { color: colors.textSecondary }]}>{release.version}</Text>
+        </View>
+        <Tap
+          onPress={() => void main.press()}
+          accessibilityRole="button"
+          radius={22}
+          style={[styles.pill, { backgroundColor: colors.accentSoft }]}
+        >
+          <Text style={[type.small, styles.strong, { color: colors.accent }]}>{main.label}</Text>
+        </Tap>
+        <Tap
+          onPress={dismissUpdate}
+          accessibilityRole="button"
+          accessibilityLabel={t('update.later')}
+          radius={22}
+          style={styles.cross}
+        >
+          <Feather name="x" size={20} color={colors.textSecondary} />
+        </Tap>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.card, quiet && styles.quiet, { backgroundColor: colors.raised }]}>
@@ -104,7 +133,7 @@ export function UpdateCard({ quiet = false }: { quiet?: boolean }) {
                 {main.label}
               </Text>
             </Tap>
-            {phase === 'failed' ? (
+            {phase === 'failed' && (
               <Tap
                 onPress={() => void Linking.openURL(release.url)}
                 accessibilityRole="button"
@@ -112,14 +141,6 @@ export function UpdateCard({ quiet = false }: { quiet?: boolean }) {
               >
                 <Text style={[type.body, { color: colors.accent }]}>{t('update.browser')}</Text>
               </Tap>
-            ) : (
-              quiet && (
-                <Tap onPress={dismissUpdate} accessibilityRole="button" style={styles.plain}>
-                  <Text style={[type.body, { color: colors.textSecondary }]}>
-                    {t('update.later')}
-                  </Text>
-                </Tap>
-              )
             )}
           </View>
         </>
@@ -133,6 +154,17 @@ const styles = StyleSheet.create({
   strong: { fontWeight: '600' },
   card: { borderRadius: 20, padding: spacing.md, rowGap: spacing.sm },
   quiet: { marginBottom: spacing.md },
+  slim: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 20,
+    paddingLeft: 18,
+    paddingRight: 4,
+    paddingVertical: 8,
+    marginBottom: spacing.sm,
+  },
+  pill: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 22 },
+  cross: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   notes: { rowGap: spacing.xs },
   note: { flexDirection: 'row', columnGap: spacing.sm },
   dot: { width: 6, height: 6, borderRadius: 3, marginTop: 9 },

@@ -3,7 +3,7 @@ import type { AdhkarCategoryId } from '../constants/adhkar';
 import type { HadithCollection } from '../constants/hadithCollections';
 import type { SearchState } from '../features/search/SearchScreen';
 import type { HifzTab } from '../features/hifz/HifzScreen';
-import type { MemoText, MemoTextDraft } from '../services/memo/texts';
+import type { MemoText } from '../services/memo/texts';
 import type { StudyRequest } from '../services/study/queue';
 
 /**
@@ -61,7 +61,7 @@ export type Screen =
       back: Screen;
     }
   | { name: 'lesson'; lessonId: string; key: number; back: Screen }
-  | { name: 'addText'; draft?: MemoTextDraft; editing?: MemoText; back: Screen }
+  | { name: 'addText'; editing?: MemoText; back: Screen }
   | {
       name: 'hifz';
       /** Surah to open on; the first of the list when absent. */
@@ -77,8 +77,40 @@ export type Screen =
       surahNumber: number;
       /** Where to open. 1 unless a saved position is being restored. */
       initialAyahNumber: number;
+      /** When it was opened only to see one ayah: from a search, an answer, a bookmark. */
+      lookedAt?: number;
       back: Screen;
     };
+
+type ReaderScreen = Extract<Screen, { name: 'reader' }>;
+
+/** The reader opened at one ayah somebody asked to see. */
+export function lookAt(
+  surahNumber: number,
+  ayahNumber: number,
+  back: Screen,
+  now = Date.now(),
+): ReaderScreen {
+  return { name: 'reader', surahNumber, initialAyahNumber: ayahNumber, lookedAt: now, back };
+}
+
+const LOOK_MS = 60_000;
+const LOOK_AYAHS = 3;
+
+/**
+ * Whether "Continue reading" follows what the reader shows now.
+ *
+ * Reading through the Quran keeps one place, and looking up an ayah must not
+ * lose it. A look turns into reading when the person stays and reads on.
+ */
+export function movesPlace(
+  { lookedAt, initialAyahNumber }: ReaderScreen,
+  ayahNumber: number,
+  now = Date.now(),
+): boolean {
+  if (lookedAt === undefined) return true;
+  return now - lookedAt >= LOOK_MS && ayahNumber >= initialAyahNumber + LOOK_AYAHS;
+}
 
 export const HOME_TAB: Screen = { name: 'tab', tab: 'today' };
 

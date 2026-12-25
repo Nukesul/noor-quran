@@ -1,19 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { SEARCH_TOPICS } from '../constants/searchTopics.ts';
 import { SURAH_INDEX } from '../constants/surahIndex.ts';
-import { subjectOf, SUBJECTS } from '../services/ask/subjects.ts';
-import { understand } from '../services/ask/understand.ts';
-
-const names: Record<string, number> = { фатиха: 1, бакара: 2, 'аль фатиха': 1, ясин: 36, аср: 103 };
-const ask = (question: string) =>
-  understand(question, {
-    topics: SEARCH_TOPICS,
-    subjectOf: (words) => subjectOf(words)?.id,
-    surahByName: (name) => names[name] ?? null,
-    versesIn: (surah) => ({ 1: 7, 2: 286, 36: 83, 103: 3 })[surah] ?? 10,
-  });
+import { SUBJECTS } from '../services/ask/subjects.ts';
+import { understand as ask } from '../services/ask/understand.ts';
 
 test('prayer times, asked in three languages', () => {
   assert.deepEqual(ask('Шам саат канчада?'), { kind: 'time', prayer: 'maghrib' });
@@ -21,6 +11,20 @@ test('prayer times, asked in three languages', () => {
   assert.deepEqual(ask('When is Asr?'), { kind: 'time', prayer: 'asr' });
   assert.deepEqual(ask('Бешим'), { kind: 'time', prayer: 'dhuhr' });
   assert.deepEqual(ask('кийинки намаз качан'), { kind: 'time', prayer: null });
+  // "During the prayer", "when I hear the adhan": no time is asked for.
+  assert.equal(ask('во время намаза чихнул').kind, 'fact');
+  assert.equal(ask('What do I say when I hear the adhan?').kind, 'fact');
+});
+
+test('this very moment: which prayer it is, whether one may pray', () => {
+  for (const text of [
+    'можно ли сейчас молиться',
+    'какой сейчас намаз',
+    'азыр намаз окуса болобу',
+    'can I pray now',
+  ])
+    assert.deepEqual(ask(text), { kind: 'now' }, text);
+  assert.deepEqual(ask('почему сейчас нельзя молиться'), { kind: 'fact', id: 'forbiddenTimes' });
 });
 
 test('a surah or an ayah by number or name', () => {
@@ -51,8 +55,10 @@ test('topics and words', () => {
 
 test('what the app must not decide goes elsewhere', () => {
   assert.equal(ask('Бул печенье халалбы?').kind, 'halal');
-  assert.equal(ask('Пайызга карыз алса болобу?').kind, 'ruling');
-  assert.equal(ask('можно ли брать кредит').kind, 'ruling');
+  assert.equal(ask('can I use this shampoo').kind, 'ruling');
+  // Where the Quran itself is plain, the app may say what it says.
+  assert.deepEqual(ask('Пайызга карыз алса болобу?'), { kind: 'fact', id: 'usury' });
+  assert.deepEqual(ask('можно ли брать кредит'), { kind: 'fact', id: 'usury' });
 });
 
 test("life asked about in one's own words finds its subject", () => {
@@ -72,7 +78,7 @@ test("life asked about in one's own words finds its subject", () => {
     assert.equal(about(text), 'fear', text);
   assert.equal(about('ачууну кантип басса болот'), 'anger');
   // A question for a scholar stays one.
-  assert.equal(about('можно ли брать в долг'), 'ruling');
+  assert.equal(about('можно ли делать массаж'), 'ruling');
 });
 
 test('who is Allah, what is Islam, how to pray', () => {
@@ -86,8 +92,8 @@ test('who is Allah, what is Islam, how to pray', () => {
   });
   assert.deepEqual(ask('как молиться?'), { kind: 'guide', rakats: false });
   assert.deepEqual(ask('намазды кантип окуйм'), { kind: 'guide', rakats: false });
-  assert.deepEqual(ask('сколько ракатов в фаджре'), { kind: 'guide', rakats: true });
-  assert.equal(ask('как не бросать намаз').kind, 'topic');
+  assert.deepEqual(ask('сколько ракатов в намазе'), { kind: 'guide', rakats: true });
+  assert.deepEqual(ask('сколько ракатов в иша'), { kind: 'guide', rakats: true, prayer: 'isha' });
 });
 
 test('every ayah a subject names exists', () => {

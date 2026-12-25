@@ -9,11 +9,9 @@ import {
   type Span,
 } from '../../services/prayer/prayerTimes';
 import { spacing, tabular, type, useColors } from '../../theme';
-import { clock } from './format';
+import { clock, upper } from './format';
 
-const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-
-/** The three times not to pray, their hours, and the hadith they come from. */
+/** The three times not to pray, with their hours; why, and what of an Asr not yet prayed. */
 export function ForbiddenSheet({
   shown,
   spans,
@@ -30,46 +28,49 @@ export function ForbiddenSheet({
   const colors = useColors();
   return (
     <Sheet shown={shown} title={t('sky.forbiddenTitle')} onClose={onClose}>
-      <View style={styles.body}>
-        {spans.map((span) => (
-          <View key={span.kind} style={styles.row}>
-            <Text style={[type.body, styles.flex, { color: colors.textPrimary }]}>
-              {upper(t(`prayer.forbiddenName.${span.kind}`))}
-            </Text>
-            <Text style={[type.body, styles.strong, tabular, { color: colors.textPrimary }]}>
-              {`${clock(span.start)} – ${clock(span.end)}`}
-            </Text>
-          </View>
-        ))}
-        <Text style={[type.small, { color: colors.textSecondary }]}>
-          {t('sky.forbiddenNote', {
-            sunrise: FORBIDDEN_MINUTES.sunrise,
-            zenith: FORBIDDEN_MINUTES.zenith,
-            sunset: FORBIDDEN_MINUTES.sunset,
-          })}
-        </Text>
-        <Tap
-          onPress={() => {
-            onClose();
-            onOpenHadith();
-          }}
-          accessibilityRole="link"
-          radius={10}
-          style={styles.source}
-        >
-          <Text style={[type.small, styles.strong, { color: colors.accent }]}>
-            {t('sky.forbiddenSource')}
+      {spans.map((span) => (
+        <View key={span.kind} style={styles.row} accessible>
+          <Text style={[styles.name, styles.flex, { color: colors.textPrimary }]}>
+            {upper(t(`prayer.forbiddenName.${span.kind}`))}
           </Text>
-        </Tap>
-      </View>
+          <Text style={[styles.hours, tabular, { color: colors.danger }]}>
+            {`${clock(span.start)} – ${clock(span.end)}`}
+          </Text>
+        </View>
+      ))}
+      <Text style={[type.body, styles.asr, { color: colors.textPrimary }]}>
+        {t('sky.forbiddenAsr')}
+      </Text>
+      <Text style={[type.small, { color: colors.textSecondary }]}>
+        {t('sky.forbiddenNote', {
+          sunrise: FORBIDDEN_MINUTES.sunrise,
+          zenith: FORBIDDEN_MINUTES.zenith,
+          sunset: FORBIDDEN_MINUTES.sunset,
+        })}
+      </Text>
+      <Tap
+        onPress={() => {
+          onClose();
+          onOpenHadith();
+        }}
+        accessibilityRole="link"
+        radius={10}
+        style={styles.source}
+      >
+        <Text style={[type.small, styles.strong, { color: colors.accent }]}>
+          {t('sky.forbiddenSource')}
+        </Text>
+      </Tap>
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { rowGap: spacing.sm },
-  row: { flexDirection: 'row', columnGap: spacing.md },
+  row: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.md, minHeight: 48 },
+  name: { fontSize: 19, lineHeight: 26 },
+  hours: { fontSize: 20, lineHeight: 27, fontWeight: '600' },
+  asr: { marginTop: spacing.sm, marginBottom: spacing.md },
   flex: { flex: 1 },
   strong: { fontWeight: '600' },
-  source: { minHeight: 44, justifyContent: 'center' },
+  source: { minHeight: 48, justifyContent: 'center' },
 });

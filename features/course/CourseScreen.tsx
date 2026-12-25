@@ -1,26 +1,35 @@
 import Feather from '@expo/vector-icons/Feather';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Tap } from '../../components/motion';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
+import { SafeArea } from '../../components/SafeArea';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useTranslation } from '../../locales';
 import { LESSONS, LETTERS, UNITS } from '../../services/course/content';
 import { nextLesson } from '../../services/course/engine';
 import { letterMap, unitProgress } from '../../services/course/letterMap';
-import { centeredArabic, SERIF_FONT, screenPadding, spacing, useColors } from '../../theme';
+import { centeredArabic, screenPadding, spacing, type, useColors } from '../../theme';
+import { TaskCard, type HowLine } from '../learn/TaskCard';
 import { useCourseProgress } from './courseStore';
 import { lessonTitle } from './labels';
 import { LetterMap } from './LetterMap';
 
-/**
- * The course map: units top to bottom, the next lesson standing out. Any
- * finished lesson can be opened again.
- */
 const ARABIC = /[\u0600-\u06FF]/;
 
+/** What a lesson is like, told before the first one. */
+const HOW: readonly HowLine[] = [
+  { icon: 'volume-2', text: 'course.how1' },
+  { icon: 'edit-3', text: 'course.how2' },
+  { icon: 'search', text: 'course.how3' },
+];
+
+/**
+ * The course: the next lesson with one button, the letters one knows, and all
+ * the lessons folded by unit. Any lesson can be opened again.
+ */
 export function CourseScreen({
   onOpenLesson,
   onBack,
@@ -41,57 +50,58 @@ export function CourseScreen({
     LETTERS.map((letter) => letter.char),
   ).filter((cell) => cell.state === 'known').length;
   const units = unitProgress(progress ?? empty, LESSONS, UNITS.length);
+  const [open, setOpen] = useState<number | null>(null);
+  const title = next ? lessonTitle(next, language, name) : '';
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeArea style={[styles.container, { backgroundColor: colors.background }]}>
       <BackButton onPress={onBack} accessibilityLabel={t('course.back')} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>{t('course.title')}</Text>
-        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          {t('course.lettersKnown', { n: known, total: LETTERS.length })}
+        <Text style={[type.title, styles.title, { color: colors.textPrimary }]}>
+          {t('learn.letters')}
         </Text>
 
-        <LetterMap progress={progress} />
-
         {next && (
-          <Tap
+          <TaskCard
+            kicker={t(doneCount === 0 ? 'course.start' : 'course.next')}
+            title={
+              ARABIC.test(title) ? (
+                <Text style={[styles.nextArabic, { color: colors.textPrimary }]}>
+                  {title}
+                  {'\u00a0'}
+                </Text>
+              ) : (
+                title
+              )
+            }
+            sub={`${UNITS[next.unit].title[language]}, ${t('course.minutes')}`}
+            how={doneCount === 0 ? HOW : undefined}
+            button={t('course.startLesson')}
             onPress={() => onOpenLesson(next.id)}
-            accessibilityRole="button"
-            radius={20}
-            style={styles.nextCard}
-          >
-            {/* Its own line, so it never folds beside the letters. */}
-            <Text style={[styles.nextLabel, { color: colors.textSecondary }]}>
-              {doneCount === 0 ? t('course.start') : t('course.next')}
-            </Text>
-            <View style={styles.nextRow}>
-              <Text style={[styles.nextUnit, { color: colors.textPrimary }]}>
-                {UNITS[next.unit].title[language]}
-              </Text>
-              <Text
-                style={[
-                  styles.nextTitle,
-                  ARABIC.test(lessonTitle(next, language, name)) && styles.nextArabic,
-                  { color: colors.textPrimary },
-                ]}
-                numberOfLines={2}
-              >
-                {lessonTitle(next, language, name)}
-              </Text>
-            </View>
-            <View style={[styles.go, { backgroundColor: colors.accent }]}>
-              <Feather name="play" size={17} color={colors.onAccent} />
-              <Text style={[styles.goText, { color: colors.onAccent }]}>
-                {t('course.startLesson')}
-              </Text>
-            </View>
-          </Tap>
+          />
         )}
 
+        <Text style={[type.heading, styles.heading, { color: colors.textPrimary }]}>
+          {t('course.lettersKnown', { n: known, total: LETTERS.length })}
+        </Text>
+        <Text style={[type.small, styles.under, { color: colors.textSecondary }]}>
+          {t('course.tapLetter')}
+        </Text>
+        <LetterMap progress={progress} />
+
+        <Text style={[type.heading, styles.heading, { color: colors.textPrimary }]}>
+          {t('course.allLessons')}
+        </Text>
         {UNITS.map((unit, unitIndex) => (
-          <View key={unitIndex} style={styles.unit}>
-            <View style={styles.unitHead}>
-              <Text style={[styles.unitTitle, { color: colors.textSecondary }]}>
+          <View key={unitIndex}>
+            <Tap
+              onPress={() => setOpen(open === unitIndex ? null : unitIndex)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: open === unitIndex }}
+              radius={14}
+              style={styles.unitHead}
+            >
+              <Text style={[styles.unitTitle, { color: colors.textPrimary }]}>
                 {unitIndex + 1}. {unit.title[language]}
               </Text>
               <Text
@@ -107,90 +117,85 @@ export function CourseScreen({
               >
                 {units[unitIndex].done} / {units[unitIndex].total}
               </Text>
-            </View>
-            {LESSONS.filter((lesson) => lesson.unit === unitIndex).map((lesson) => {
-              const done = progress?.done.includes(lesson.id) ?? false;
-              const isNext = next?.id === lesson.id;
-              return (
-                <Tap
-                  key={lesson.id}
-                  onPress={() => onOpenLesson(lesson.id)}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [
-                    styles.row,
-                    { borderColor: colors.divider },
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <View
-                    style={[
-                      styles.dot,
-                      { borderColor: done || isNext ? colors.accent : colors.divider },
-                      done && { backgroundColor: colors.accent },
+              <Feather
+                name={open === unitIndex ? 'chevron-up' : 'chevron-down'}
+                size={20}
+                color={colors.textSecondary}
+              />
+            </Tap>
+            {LESSONS.filter((lesson) => open === unitIndex && lesson.unit === unitIndex).map(
+              (lesson) => {
+                const done = progress?.done.includes(lesson.id) ?? false;
+                const isNext = next?.id === lesson.id;
+                return (
+                  <Tap
+                    key={lesson.id}
+                    onPress={() => onOpenLesson(lesson.id)}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [
+                      styles.row,
+                      { borderColor: colors.divider },
+                      pressed && styles.pressed,
                     ]}
                   >
-                    {done && <Feather name="check" size={12} color={colors.onAccent} />}
-                  </View>
-                  <Text
-                    style={[
-                      styles.rowText,
-                      lesson.kind === 'letters' && styles.rowArabic,
-                      { color: isNext || done ? colors.textPrimary : colors.textSecondary },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {lessonTitle(lesson, language, name)}
-                  </Text>
-                </Tap>
-              );
-            })}
+                    <View
+                      style={[
+                        styles.dot,
+                        { borderColor: done || isNext ? colors.accent : colors.divider },
+                        done && { backgroundColor: colors.accent },
+                      ]}
+                    >
+                      {done && <Feather name="check" size={12} color={colors.onAccent} />}
+                    </View>
+                    <Text
+                      style={[
+                        styles.rowText,
+                        lesson.kind === 'letters' && styles.rowArabic,
+                        { color: isNext || done ? colors.textPrimary : colors.textSecondary },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {lessonTitle(lesson, language, name)}
+                    </Text>
+                  </Tap>
+                );
+              },
+            )}
           </View>
         ))}
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xl * 2 },
-  title: { fontFamily: SERIF_FONT, fontSize: 32, marginTop: spacing.sm },
-  subtitle: { fontSize: 15, marginTop: 4, marginBottom: spacing.lg },
-  nextCard: { marginVertical: spacing.xl, rowGap: spacing.sm },
-  nextRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    columnGap: spacing.md,
-    marginBottom: spacing.sm,
+  title: { marginTop: spacing.sm, marginBottom: spacing.md },
+  heading: { marginTop: spacing.lg },
+  under: { marginBottom: spacing.sm },
+  // Read from the right, but it stands at the left like every title of a card. The
+  // space after the last letter keeps the tail of و and ز inside the line.
+  nextArabic: {
+    ...centeredArabic(46),
+    textAlign: 'left',
+    writingDirection: 'rtl',
+    marginLeft: -13,
   },
-  nextLabel: { fontSize: 15 },
-  nextTitle: { fontFamily: SERIF_FONT, fontSize: 20, flexShrink: 1, textAlign: 'right' },
-  nextArabic: { ...centeredArabic(30), writingDirection: 'rtl' },
-  nextUnit: { fontSize: 20, lineHeight: 26, fontWeight: '600', flexShrink: 1 },
-  goText: { fontSize: 17, fontWeight: '600' },
-  go: {
-    flexDirection: 'row',
-    columnGap: spacing.sm,
-    minHeight: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  unit: { marginTop: spacing.lg },
   unitHead: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-    marginBottom: spacing.xs,
+    alignItems: 'center',
+    columnGap: spacing.sm,
+    minHeight: 56,
   },
-  unitTitle: { fontSize: 17, lineHeight: 24, fontWeight: '600', flex: 1 },
-  unitCount: { fontSize: 15, fontVariant: ['tabular-nums'] },
+  unitTitle: { fontSize: 18, lineHeight: 25, flex: 1 },
+  unitCount: { fontSize: 16, fontVariant: ['tabular-nums'] },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: spacing.md,
-    minHeight: 52,
+    minHeight: 56,
+    paddingLeft: spacing.md,
   },
   dot: {
     width: 22,

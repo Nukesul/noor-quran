@@ -12,7 +12,10 @@ import {
   finishLesson,
   isScored,
   nextLesson as next,
+  placeAt,
   rightAnswer,
+  soundOf,
+  toRepeat,
   type CourseData,
   type Exercise,
   type Lesson,
@@ -108,6 +111,56 @@ test('highlight marks every cluster of a letter, and the letter carrying a mark'
   assert.equal(word.slice(damma[0][0], damma[0][1]), word.slice(-2));
 });
 
+test('everything one lesson can miss opens the next one, as its end card says', () => {
+  LESSONS.forEach((item, index) => {
+    const missed =
+      item.kind === 'letters'
+        ? item.letters.map((letter) => `letter:${letter}`)
+        : item.kind === 'mark'
+          ? [`mark:${item.mark}`]
+          : item.kind === 'rule'
+            ? item.rules.map((rule) => `rule:${rule}`)
+            : [];
+    if (missed.length === 0) return;
+    const following = LESSONS[index + 1];
+    assert.deepEqual(toRepeat(missed, following, LESSONS), missed, item.id);
+    const exercises = buildLesson(following, data, seeded(1), missed);
+    assert.deepEqual(
+      exercises.slice(0, missed.length).map((exercise) => exercise.key),
+      missed,
+      item.id,
+    );
+  });
+});
+
+test('a rule is heard at the place tapped, not across the whole ayah', () => {
+  const ayah = data.ayahs.find((one) => one.surah === 96 && one.ayah === 15)!;
+  const at = ayah.words.findIndex((word) => baseLetters(word).join('') === 'لنسفعا');
+  // Iqlab joins two words: both are heard, whichever is tapped.
+  assert.deepEqual(placeAt(ayah, 'iqlab', at), [at, at + 1]);
+  assert.deepEqual(placeAt(ayah, 'iqlab', at + 1), [at, at + 1]);
+  for (const one of data.ayahs.filter((item) => item.timings)) {
+    for (const rule of new Set(one.spans.map((span) => span.rule))) {
+      one.words.forEach((_, index) => {
+        const [from, to] = placeAt(one, rule, index);
+        assert.ok(from <= index && index <= to);
+        const ms = one.timings![to][1] - one.timings![from][0];
+        assert.ok(ms < 7000, `${one.surah}:${one.ayah} ${rule}: ${ms}`);
+      });
+    }
+  }
+});
+
+test('nothing is asked that the course has not come to yet', () => {
+  const weak = ['rule:iqlab', 'letter:ق', 'letter:ج'];
+  // A rule and a letter tried far ahead wait for their time.
+  assert.deepEqual(toRepeat(weak, lesson('letters-3'), LESSONS), ['letter:ج']);
+  assert.deepEqual(toRepeat(weak, lesson('letters-7'), LESSONS), ['letter:ق', 'letter:ج']);
+  assert.deepEqual(toRepeat(weak, lesson('rule-shafawi'), LESSONS), weak);
+  // Taken again, a lesson shows its letters before it asks about them.
+  assert.deepEqual(toRepeat(['letter:ج'], lesson('letters-2'), LESSONS), []);
+});
+
 test('a warm-up never offers letters still ahead in the course', () => {
   for (let seed = 1; seed <= 20; seed++) {
     const [warm] = buildLesson(lesson('rule-ghunnah'), data, seeded(seed), ['letter:ب']);
@@ -128,4 +181,25 @@ test('a lesson full of mistakes is worth taking again, one slip is not', () => {
   assert.equal(worthRepeating(run(16, 5)), true);
   assert.equal(worthRepeating(run(1, 14)), false);
   assert.equal(worthRepeating(run(0, 0)), false);
+});
+
+test('examples to hear, and words to tell by ear, never sound alike', () => {
+  assert.equal(soundOf('بِهِۦ'), soundOf('بِهِۦٓ'));
+  assert.equal(soundOf('مِّنْ'), soundOf('مِنْ'));
+  assert.notEqual(soundOf('مَنْ'), soundOf('مِنْ'));
+  assert.notEqual(soundOf('ثُمَّ'), soundOf('ثُمَ'), 'doubled inside the word is heard');
+  for (const item of LESSONS)
+    for (let seed = 1; seed <= 25; seed++)
+      for (const exercise of buildLesson(item, data, seeded(seed), [])) {
+        // A rule is shown on the words of one ayah, as they stand in it.
+        const isRule = exercise.kind === 'intro' && exercise.target.type === 'rule';
+        const words =
+          exercise.kind === 'intro' && !isRule
+            ? exercise.examples
+            : exercise.kind === 'hearPickWord'
+              ? exercise.options
+              : [];
+        const sounds = words.map((ref) => soundOf(ref.word));
+        assert.equal(new Set(sounds).size, sounds.length, `${item.id}: ${sounds.join(' ')}`);
+      }
 });

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { barcodeOf, checkIngredients, RULES } from '../services/halal/check.ts';
+import { read } from '../services/halal/product.ts';
 
 const ids = (text: string) =>
   checkIngredients(text)
@@ -102,8 +103,119 @@ test('a barcode is told from ingredients, and a slip of the finger is seen', () 
   assert.equal(barcodeOf('E471'), null);
 });
 
-test('every rule says what it is and why, in three languages', () => {
-  for (const { id, title, why } of RULES) {
+test('an additive with no source named is told apart from a real doubt', () => {
+  assert.equal(verdict('мука, сахар, эмульгатор, ароматизатор'), 'minor');
+  assert.equal(verdict('小麦粉、砂糖、乳化剤、香料'), 'minor');
+  // One real doubt among them, and the whole is doubtful.
+  assert.equal(verdict('мука, эмульгатор, желатин'), 'doubtful');
+  assert.equal(checkIngredients('мука, эмульгатор, желатин').findings[0].id, 'gelatin');
+});
+
+test('the strength of a drink is read off its label', () => {
+  assert.equal(verdict('вода, солод, алк. 4,5% об.'), 'forbidden');
+  assert.equal(verdict('water, malt, alc. 5% vol'), 'forbidden');
+  assert.equal(verdict('水、麦芽、アルコール分5%'), 'forbidden');
+  assert.equal(verdict('вода, солод, алк. 0,5% об.'), 'doubtful');
+  assert.equal(verdict('какао 70 %, сахар, жир 3,2 %'), 'clear');
+  assert.deepEqual(ids('вода, солод, хмель'), ['hops']);
+});
+
+test('"сыра" is beer in Kyrgyz and "of cheese" in Russian', () => {
+  assert.equal(verdict('суу, сыра, туз, көк чөп'), 'forbidden');
+  assert.deepEqual(ids('мука, 20 г сыра, соль'), ['rennet']);
+});
+
+test('what was found is marked where it stands', () => {
+  const given = 'Мука, Свиной жир, соль';
+  const { text, marks } = checkIngredients(given);
+  assert.equal(text, given);
+  assert.deepEqual(
+    marks.map(({ start, end }) => text.slice(start, end)),
+    ['Свиной'],
+  );
+  // Half-width kana grows shorter when it is read, and the marks follow what is shown.
+  const kana = checkIngredients('砂糖､ｾﾞﾗﾁﾝ､水');
+  assert.deepEqual(
+    kana.marks.map(({ start, end }) => kana.text.slice(start, end)),
+    ['ゼラチン'],
+  );
+});
+
+test('an E-number asked about alone has an answer', () => {
+  assert.equal(verdict('E471'), 'minor');
+  assert.equal(verdict('Е120'), 'doubtful');
+  assert.equal(verdict('E330'), 'clear');
+});
+
+test('what the open base knows besides the ingredients counts too', () => {
+  // A vegan mark settles gelatine, not wine.
+  assert.equal(checkIngredients('вода, желатин, сахар', { vegan: true }).verdict, 'clear');
+  assert.equal(checkIngredients('вода, вино, сахар', { vegan: true }).verdict, 'forbidden');
+  assert.equal(checkIngredients('', { alcoholic: true }).verdict, 'forbidden');
+  assert.equal(checkIngredients('апельсиновый сок', { complete: true }).verdict, 'clear');
+  assert.equal(checkIngredients('вода, желатин, сахар', { marked: true }).verdict, 'marked');
+  // A mark does not whitewash what is named.
+  assert.equal(checkIngredients('вода, свинина, соль', { marked: true }).verdict, 'forbidden');
+});
+
+test('a product written in another language is read by its English names', () => {
+  const german = read(
+    {
+      product_name: 'Salami',
+      lang: 'de',
+      ingredients_lc: 'de',
+      ingredients_text: 'Schweinefleisch, Speisesalz',
+      ingredients_tags: ['en:pork-meat', 'en:meat', 'en:salt'],
+    },
+    'ru',
+  );
+  assert.ok(german.kind === 'found');
+  assert.equal(german.product.ingredients, 'pork meat, meat, salt');
+  assert.equal(german.product.known.foreign, false);
+  assert.equal(
+    checkIngredients(german.product.ingredients, german.product.known).verdict,
+    'forbidden',
+  );
+
+  // One name the base does not know, and nothing is promised.
+  const italian = read(
+    {
+      product_name: 'Orsetti',
+      ingredients_lc: 'it',
+      ingredients_text: 'zucchero, gelatine',
+      ingredients_tags: ['en:sugar', 'it:gelatine'],
+    },
+    'ky',
+  );
+  assert.ok(italian.kind === 'found');
+  assert.equal(
+    checkIngredients(italian.product.ingredients, italian.product.known).verdict,
+    'unread',
+  );
+});
+
+test('a product without ingredients is said to have none, unless enough is known', () => {
+  assert.equal(read({ product_name: 'Чай' }, 'ru').kind, 'noIngredients');
+  const beer = read({ product_name: 'Beer', categories_tags: ['en:alcoholic-beverages'] }, 'ru');
+  assert.ok(beer.kind === 'found' && beer.product.known.alcoholic);
+  const marked = read({ product_name: 'Sausage', labels_tags: ['en:halal'] }, 'ru');
+  assert.ok(marked.kind === 'found' && marked.product.known.marked);
+  // The name in the language of the app comes first.
+  const named = read(
+    { product_name: 'Milk', product_name_ru: 'Молоко', ingredients_text_ru: 'молоко' },
+    'ru',
+  );
+  assert.ok(named.kind === 'found' && named.product.name === 'Молоко');
+});
+
+test('every rule says what it is and why, in three languages, and how it stands on a package', () => {
+  for (const { id, title, why, look, status } of RULES) {
+    // The examples must be words the list itself finds.
+    for (const example of look) {
+      const found = checkIngredients(example).findings.find((item) => item.id === id);
+      assert.ok(found, `${id}: ${example}`);
+      assert.equal(found.status, status, `${id}: ${example}`);
+    }
     for (const language of ['ru', 'ky', 'en'] as const) {
       assert.ok(title[language] && why[language], id);
     }

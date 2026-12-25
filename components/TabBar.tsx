@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { createContext, Fragment, useContext, useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Dimensions, Pressable, StyleSheet, Text, View } from 'react-native';
 import Reanimated, {
   Easing,
   useAnimatedStyle,
@@ -54,7 +54,8 @@ export function TabBar({
   const { t } = useTranslation();
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const [width, setWidth] = useState(0);
+  // As wide as the window, known before the bar has been laid out.
+  const [width, setWidth] = useState(() => Dimensions.get('window').width);
 
   return (
     <View
@@ -65,7 +66,7 @@ export function TabBar({
       style={[styles.bar, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}
     >
       <View style={[styles.ground, { backgroundColor: colors.background }]} />
-      {width > 0 && <Drop index={placeOf(tab)} width={width} color={colors.accentSoft} />}
+      <Drop index={placeOf(tab)} width={width} color={colors.accentSoft} />
       {TABS.map((item) => {
         const active = item === tab;
         const color = active ? colors.accent : colors.textSecondary;
@@ -132,7 +133,7 @@ export function TabBar({
 const DROP_W = 60;
 const DROP_H = 32;
 /** How far the seal stands above the bar. */
-const RISE = 21;
+const RISE = 13;
 /** The seal takes the middle place, before this tab. */
 const AFTER_SEAL: Tab = 'dhikr';
 const PLACES = TABS.length + 1;

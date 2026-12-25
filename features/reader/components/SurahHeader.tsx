@@ -7,14 +7,16 @@ import type { Surah } from '../../../types/quran';
 
 interface SurahHeaderProps {
   surah: Surah;
+  /** The phone lies on its side: the name and the facts share one line. */
+  low?: boolean;
 }
 
-function SurahHeaderComponent({ surah }: SurahHeaderProps) {
+function SurahHeaderComponent({ surah, low = false }: SurahHeaderProps) {
   const { t, surahName, versesLabel, revelationLabel } = useTranslation();
   const colors = useColors();
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, low && styles.low]}>
       <Text
         style={[styles.name, { color: colors.textPrimary }]}
         accessibilityLabel={`${t('surah.numberLabel', { number: surah.number })}. ${surahName(surah)}`}
@@ -43,6 +45,13 @@ const styles = StyleSheet.create({
     // Trimmed by 4 to absorb the verse's new top padding, so the header keeps
     // the same optical separation it had before the verse rhythm changed.
     marginBottom: spacing.xl,
+  },
+  low: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    columnGap: spacing.md,
+    paddingTop: spacing.xs,
+    marginBottom: spacing.sm,
   },
   name: {
     ...typography.surahName,

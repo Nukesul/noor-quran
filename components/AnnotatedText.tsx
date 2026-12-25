@@ -20,7 +20,7 @@ interface AnnotatedTextProps {
  *
  * Words in brackets are the translator's, not the source's; they keep their
  * place but take the quieter colour, so the eye reads the meaning first.
- * Transliteration between slashes is set in italics. No word is dropped.
+ * So does transliteration between slashes. No word is dropped.
  */
 export const AnnotatedText = memo(function AnnotatedText({
   children,
@@ -40,11 +40,9 @@ export const AnnotatedText = memo(function AnnotatedText({
           <Text
             key={index}
             style={
-              segment.kind === 'note'
-                ? { color: colors.textSecondary }
-                : emphasizeTranslit
-                  ? { color: colors.accent, fontStyle: 'italic', fontWeight: '600' }
-                  : { color: colors.textSecondary, fontStyle: 'italic' }
+              emphasizeTranslit && segment.kind !== 'note'
+                ? { color: colors.accent, fontWeight: '600' }
+                : { color: colors.textSecondary }
             }
           >
             {segment.text}

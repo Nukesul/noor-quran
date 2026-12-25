@@ -14,7 +14,7 @@ import { useReduceMotion } from '../../components/motion';
 import { useColors } from '../../theme';
 import { ScanIcon } from './ScanIcon';
 
-export const SEAL = 62;
+export const SEAL = 54;
 
 /** Two squares, one turned: the eight-pointed star of the old seals. */
 function Star() {
@@ -45,7 +45,7 @@ export function HalalSeal() {
 
   const line = useAnimatedStyle(() => ({
     opacity: interpolate(sweep.value, [0, 0.2, 0.8, 1], [0, 1, 1, 0]),
-    transform: [{ translateY: interpolate(sweep.value, [0, 1], [-11, 11]) }],
+    transform: [{ translateY: interpolate(sweep.value, [0, 1], [-9, 9]) }],
   }));
 
   return (
@@ -65,7 +65,7 @@ export function HalalSeal() {
         </G>
       </Svg>
       <View style={styles.icon}>
-        <ScanIcon size={29} color={colors.onAccent} />
+        <ScanIcon size={25} color={colors.onAccent} />
       </View>
       <Reanimated.View
         pointerEvents="none"
@@ -81,8 +81,8 @@ const styles = StyleSheet.create({
   icon: { position: 'absolute' },
   line: {
     position: 'absolute',
-    left: 19,
-    right: 19,
+    left: 16.5,
+    right: 16.5,
     top: SEAL / 2 - 1,
     height: 2,
     borderRadius: 1,

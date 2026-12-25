@@ -1,40 +1,24 @@
 import { AmiriQuran_400Regular } from '@expo-google-fonts/amiri-quran';
 import { SourceSerif4_600SemiBold, SourceSerif4_700Bold } from '@expo-google-fonts/source-serif-4';
+import Feather from '@expo/vector-icons/Feather';
 import { useFonts } from 'expo-font';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Scene } from './components/motion';
 import { SwipeBack } from './components/SwipeBack';
 import { TabBar, TabRootContext } from './components/TabBar';
+import { ADHKAR_CATEGORIES } from './constants/adhkar';
 import type { HadithCollection } from './constants/hadithCollections';
-import { AskScreen } from './features/ask/AskScreen';
-import { BookmarksScreen } from './features/bookmarks/BookmarksScreen';
-import { DhikrScreen } from './features/dhikr/DhikrScreen';
-import { HadithScreen } from './features/hadith/HadithScreen';
-import { HifzScreen } from './features/hifz/HifzScreen';
-import { HalalScreen } from './features/halal/HalalScreen';
+import type { Inside } from './features/ask/rooms';
 import { HomeScreen } from './features/home/HomeScreen';
-import { QiblaScreen } from './features/qibla/QiblaScreen';
-import { QuranTabTop } from './features/home/QuranTabTop';
-import { AddTextScreen } from './features/memo/AddTextScreen';
-import { ReaderScreen } from './features/reader/ReaderScreen';
-import { SearchScreen } from './features/search/SearchScreen';
-import { SettingsScreen } from './features/settings/SettingsScreen';
-import { StudyScreen } from './features/study/StudyScreen';
-import { CourseScreen } from './features/course/CourseScreen';
-import { GuidedPrayerScreen } from './features/prayerGuide/GuidedPrayerScreen';
-import { PrayerGuideScreen } from './features/prayerGuide/PrayerGuideScreen';
 import { CrashBoundary, noteScreen } from './components/CrashScreen';
 import { OnboardingScreen } from './features/onboarding/OnboardingScreen';
 import { useOnboardingVisible } from './features/onboarding/onboardingStore';
-import { PrayerSetupScreen } from './features/prayer/PrayerSetupScreen';
-import { LessonScreen } from './features/course/LessonScreen';
-import { SurahListScreen } from './features/surahList/SurahListScreen';
 import { BookmarksProvider } from './hooks/BookmarksProvider';
 import { MemoTextsProvider } from './hooks/MemoTextsProvider';
 import { QuranTranslationProvider } from './hooks/QuranTranslationProvider';
@@ -43,9 +27,12 @@ import { useHifzProgress } from './hooks/useHifzProgress';
 import { useReadingProgress } from './hooks/useReadingProgress';
 import { useReminderRefresh } from './hooks/useReminders';
 import { LanguageProvider } from './locales';
+import { Screens, warmUp } from './navigation/lazyScreens';
 import {
   backFrom,
   HOME_TAB,
+  lookAt,
+  movesPlace,
   TABS,
   type DhikrRequest,
   type Screen,
@@ -65,15 +52,6 @@ import { ThemeProvider, useTheme } from './theme';
  * tabs keeps each one as it was — the tasbih count, the adhkar card, the
  * memorization list. Pushed screens carry where to return.
  */
-
-/**
- * Surahs offered for memorization: Al-Fatihah and the short surahs at the end of
- * the Quran, where people usually start. Progress is stored per ayah, so more
- * surahs can be added here without touching storage.
- */
-
-/** Opening a surah fresh always starts at its first ayah. */
-const FIRST_AYAH = 1;
 
 function AppContent() {
   const { isDark, colors } = useTheme();
@@ -95,7 +73,7 @@ function AppContent() {
   const hifzDue = Object.values(hifz.progress).some((entry) => isDue(entry, today));
 
   /** Each move gets its own id, so the arriving screen plays its entrance; and whether it was a step back. */
-  const [move, setMove] = useState({ id: 0, back: false, dir: 0, still: false });
+  const [move, setMove] = useState({ id: 0, back: false, dir: 0, still: true });
   /** The tab shown under a screen being swiped away. */
   const [peek, setPeek] = useState<Tab | null>(null);
 
@@ -141,6 +119,18 @@ function AppContent() {
     [go],
   );
 
+  /** Where an answer of the helper leads: a tab as it is, or a screen on top of the answer. */
+  const openRoom = useCallback(
+    (room: Inside, from: Screen) => {
+      const category = ADHKAR_CATEGORIES.find(({ id }) => room === `adhkar.${id}`)?.id;
+      if (category) openDhikr({ mode: 'adhkar', category });
+      else if (room === 'tasbih') openDhikr({ mode: 'tasbih' });
+      else if (room === 'quran' || room === 'learn') goTab(room);
+      else go({ name: room, back: from } as Screen);
+    },
+    [go, goTab, openDhikr],
+  );
+
   // A tapped reminder opens what it was about.
   useReminderTaps((target: ReminderTarget) => {
     if (target.screen === 'adhkar') openDhikr({ mode: 'adhkar', category: target.category });
@@ -182,7 +172,7 @@ function AppContent() {
     (from: Screen, surahNumber: number, ayahNumber: number) => {
       const back: Screen =
         from.name === 'hifz' ? { ...from, surahNumber, fromAyah: undefined } : from;
-      go({ name: 'reader', surahNumber, initialAyahNumber: ayahNumber, back });
+      go(lookAt(surahNumber, ayahNumber, back));
     },
     [go],
   );
@@ -205,12 +195,23 @@ function AppContent() {
     if (swipeTarget) go(swipeTarget, true, { still: true });
   }, [swipeTarget, go]);
 
+  // Listened to once, from the start, so it is asked last: a screen that has
+  // something of its own to put away (an answer, a search) gets "back" first.
+  const latestGoBack = useRef(goBack);
   useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', goBack);
-    return () => subscription.remove();
+    latestGoBack.current = goBack;
   }, [goBack]);
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () =>
+      latestGoBack.current(),
+    );
+    return () => subscription.remove();
+  }, []);
 
   useUpdateChecks();
+
+  // The other screens' code, while the person looks at Home.
+  useEffect(warmUp, []);
 
   useEffect(() => {
     void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
@@ -229,36 +230,36 @@ function AppContent() {
         onOpenHadithAt={(collection, book, number) =>
           openHadithAt(tabScreen, collection, book, number)
         }
-        onStudyItem={(id) => study({ kind: 'item', id }, tabScreen)}
         position={position}
         onContinue={continueReading}
-        progress={hifz.progress}
-        actions={{
-          openAdhkar: (category) => openDhikr({ mode: 'adhkar', category }),
-          study: (request) => study(request, tabScreen),
-          openLesson: (lessonId) =>
-            go({ name: 'lesson', lessonId, key: Date.now(), back: tabScreen }),
-          openCourse: () => go({ name: 'course', back: tabScreen }),
-        }}
+        onOpenCourse={() => go({ name: 'course', back: tabScreen })}
       />
     ),
     quran: () => (
-      <SurahListScreen
-        onSelectSurah={(surahNumber) =>
-          go({ name: 'reader', surahNumber, initialAyahNumber: FIRST_AYAH, back: tabScreen })
+      <Screens.SurahListScreen
+        isShown={onTab && tab === 'quran'}
+        // A surah is opened to be read; one ayah, typed as 2:255, to be seen.
+        onOpen={(surahNumber, ayahNumber) =>
+          go(
+            ayahNumber > 1
+              ? lookAt(surahNumber, ayahNumber, tabScreen)
+              : { name: 'reader', surahNumber, initialAyahNumber: 1, back: tabScreen },
+          )
+        }
+        onSearch={(query) =>
+          go({ name: 'search', state: { query, scope: 'all' }, back: tabScreen })
         }
         top={
-          <QuranTabTop
+          <Screens.QuranTabTop
             position={position}
             onContinue={continueReading}
             onOpenBookmarks={() => go({ name: 'bookmarks', back: tabScreen })}
-            onOpenSearch={() => go({ name: 'search', back: tabScreen })}
           />
         }
       />
     ),
     dhikr: () => (
-      <DhikrScreen
+      <Screens.DhikrScreen
         request={dhikrRequest}
         onStudy={(id) => study({ kind: 'item', id }, tabScreen)}
         onOpenHadith={(collection, book, number) =>
@@ -268,13 +269,11 @@ function AppContent() {
     ),
     learn: () =>
       hifz.isReady ? (
-        <HifzScreen
+        <Screens.LearnScreen
           progress={hifz.progress}
           onStudy={(request) => study(request, tabScreen)}
-          onOpenReader={(surahNumber, ayahNumber) => readFrom(tabScreen, surahNumber, ayahNumber)}
-          onAddText={() => go({ name: 'addText', back: tabScreen })}
-          onEditText={(text) => go({ name: 'addText', editing: text, back: tabScreen })}
           onOpenCourse={() => go({ name: 'course', back: tabScreen })}
+          onOpenSection={(section) => go({ name: 'hifz', tab: section, back: tabScreen })}
           onOpenPrayerGuide={() => go({ name: 'prayerGuide', back: tabScreen })}
           onOpenHadith={() => go({ name: 'hadith', back: tabScreen })}
         />
@@ -292,7 +291,9 @@ function AppContent() {
               <MemoTextsProvider>
                 <ReminderRefresh />
                 {isReady && (
-                  <View style={styles.fill}>
+                  // The page colour is under every screen: they fade in from it, not from
+                  // the window of the system, which is white even at night.
+                  <View style={[styles.fill, { backgroundColor: colors.background }]}>
                     <TabRootContext.Provider value>
                       {TABS.filter((item) => visited.has(item)).map((item) => (
                         <View
@@ -308,7 +309,6 @@ function AppContent() {
                             back={move.back}
                             dir={move.dir}
                             still={move.still}
-                            veil={colors.background}
                           >
                             {roots[item]()}
                           </Scene>
@@ -327,12 +327,7 @@ function AppContent() {
                         onCancel={swipeCancel}
                         onBack={swipeBack}
                       >
-                        <Scene
-                          id={`${screen.name}:${move.id}`}
-                          back={move.back}
-                          still={move.still}
-                          veil={colors.background}
-                        >
+                        <Scene id={`${screen.name}:${move.id}`} back={move.back} still={move.still}>
                           {renderPushed()}
                         </Scene>
                       </SwipeBack>
@@ -371,80 +366,66 @@ function AppContent() {
     switch (screen.name) {
       case 'settings':
         return (
-          <SettingsScreen
+          <Screens.SettingsScreen
             onBack={back}
             onOpenPrayerSetup={() => go({ name: 'prayerSetup', back: screen })}
           />
         );
       case 'qibla':
         return (
-          <QiblaScreen
+          <Screens.QiblaScreen
             onBack={back}
             onChoosePlace={() => go({ name: 'prayerSetup', back: screen })}
           />
         );
       case 'halal':
-        return <HalalScreen onBack={back} />;
+        return <Screens.HalalScreen onBack={back} />;
       case 'bookmarks':
         return (
-          <BookmarksScreen
-            onOpen={(surahNumber, ayahNumber) =>
-              go({ name: 'reader', surahNumber, initialAyahNumber: ayahNumber, back: screen })
-            }
+          <Screens.BookmarksScreen
+            onOpen={(surahNumber, ayahNumber) => go(lookAt(surahNumber, ayahNumber, screen))}
             onBack={back}
           />
         );
       case 'hadith':
         return (
-          <HadithScreen
+          <Screens.HadithScreen
             collectionId={screen.collectionId}
             book={screen.book}
             focus={screen.focus}
             onOpenCollection={(id) => go({ ...screen, collectionId: id })}
             onOpenBook={(book) => go({ ...screen, book })}
             onStudy={(id) => study({ kind: 'item', id }, screen)}
-            onOpenTopic={(topicId) =>
-              go({ name: 'search', state: { query: '', topicId, scope: 'all' }, back: screen })
+            onOpenHadithAt={(collection, book, number) =>
+              openHadithAt(screen, collection, book, number)
             }
+            onAsk={(question) => go({ name: 'ask', question, back: screen })}
             onBack={back}
           />
         );
       case 'ask': {
         const asked = (question: string): Screen => ({ name: 'ask', question, back: screen.back });
         return (
-          <AskScreen
+          <Screens.AskScreen
             question={screen.question}
             from={screen.from}
             onBack={back}
             onOpenAyah={(surahNumber, ayahNumber, question) =>
-              go({
-                name: 'reader',
-                surahNumber,
-                initialAyahNumber: ayahNumber,
-                back: asked(question),
-              })
+              go(lookAt(surahNumber, ayahNumber, asked(question)))
             }
             onOpenHadith={(collection, book, number, question) =>
               openHadithAt(asked(question), collection, book, number)
             }
-            onOpenQibla={() => go({ name: 'qibla', back: screen })}
-            onOpenHalal={() => go({ name: 'halal', back: screen })}
-            onOpenSetup={() => go({ name: 'prayerSetup', back: screen })}
-            onOpenGuide={() => go({ name: 'prayerGuide', back: screen })}
+            onOpen={(room, question) => openRoom(room, asked(question))}
           />
         );
       }
       case 'search':
         return (
-          <SearchScreen
+          <Screens.SearchScreen
             initial={screen.state}
             onOpenAyah={(surahNumber, ayahNumber, state) =>
-              go({
-                name: 'reader',
-                surahNumber,
-                initialAyahNumber: ayahNumber,
-                back: { name: 'search', state, back: screen.back },
-              })
+              go(lookAt(surahNumber, ayahNumber, { name: 'search', state, back: screen.back }))
             }
             onOpenHadith={(collectionId, book, focus, state) =>
               go({
@@ -456,13 +437,15 @@ function AppContent() {
                 back: { name: 'search', state, back: screen.back },
               })
             }
+            onAsk={(question, state) =>
+              go({ name: 'ask', question, back: { name: 'search', state, back: screen.back } })
+            }
             onBack={back}
           />
         );
       case 'addText':
         return (
-          <AddTextScreen
-            draft={screen.draft}
+          <Screens.AddTextScreen
             editing={screen.editing}
             // Saved texts are found under "My texts" in memorization.
             onDone={() => go({ name: 'hifz', tab: 'texts', back: { name: 'tab', tab: 'learn' } })}
@@ -471,46 +454,46 @@ function AppContent() {
         );
       case 'hifz':
         return hifz.isReady ? (
-          <HifzScreen
+          <Screens.HifzScreen
             key={`${screen.surahNumber ?? ''}:${screen.fromAyah ?? ''}`}
             initialSurahNumber={screen.surahNumber}
             fromAyah={screen.fromAyah}
             progress={hifz.progress}
             onStudy={(request) => study(request, screen)}
             onOpenReader={(surahNumber, ayahNumber) => readFrom(screen, surahNumber, ayahNumber)}
-            initialTab={screen.tab}
+            section={screen.tab}
             onAddText={() => go({ name: 'addText', back: screen })}
             onEditText={(text) => go({ name: 'addText', editing: text, back: screen })}
-            onOpenCourse={() => go({ name: 'course', back: screen })}
             onBack={back}
           />
         ) : null;
       case 'reader':
         return (
-          <ReaderScreen
+          <Screens.ReaderScreen
             // Remount on surah change so scroll position and selection do not carry over.
             key={screen.surahNumber}
             surahNumber={screen.surahNumber}
             initialAyahNumber={screen.initialAyahNumber}
-            onAyahChange={(ayahNumber) =>
-              updatePosition({ surahNumber: screen.surahNumber, ayahNumber })
-            }
+            onAyahChange={(ayahNumber) => {
+              if (movesPlace(screen, ayahNumber))
+                updatePosition({ surahNumber: screen.surahNumber, ayahNumber });
+            }}
             onMemorize={(ayahNumber) => memorizeFromReader(screen.surahNumber, ayahNumber)}
             onBack={back}
           />
         );
       case 'prayerSetup':
-        return <PrayerSetupScreen onBack={back} />;
+        return <Screens.PrayerSetupScreen onBack={back} />;
       case 'prayerGuide':
         return (
-          <PrayerGuideScreen
+          <Screens.PrayerGuideScreen
             onBack={back}
             onPray={(request) => go({ name: 'guidedPrayer', ...request, back: screen })}
           />
         );
       case 'guidedPrayer':
         return (
-          <GuidedPrayerScreen
+          <Screens.GuidedPrayerScreen
             key={`${screen.kind}${screen.rakats}${screen.title}`}
             title={screen.title}
             kind={screen.kind}
@@ -525,7 +508,7 @@ function AppContent() {
         );
       case 'course':
         return (
-          <CourseScreen
+          <Screens.CourseScreen
             onOpenLesson={(lessonId) =>
               go({ name: 'lesson', lessonId, key: Date.now(), back: screen })
             }
@@ -534,7 +517,7 @@ function AppContent() {
         );
       case 'lesson':
         return (
-          <LessonScreen
+          <Screens.LessonScreen
             key={screen.key}
             lessonId={screen.lessonId}
             onNext={(lessonId) =>
@@ -545,7 +528,7 @@ function AppContent() {
         );
       case 'study':
         return (
-          <StudyScreen
+          <Screens.StudyScreen
             key={screen.key}
             request={screen.request}
             progress={hifz.progress}
@@ -574,6 +557,8 @@ export default function App() {
     AmiriQuran_400Regular,
     SourceSerif4_600SemiBold,
     SourceSerif4_700Bold,
+    // The icons too: loaded by themselves, they came in after the first frame.
+    ...Feather.font,
   });
   const [waited, setWaited] = useState(false);
   useEffect(() => {
@@ -584,7 +569,7 @@ export default function App() {
 
   return (
     <GestureHandlerRootView style={styles.fill}>
-      <SafeAreaProvider>
+      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         <CrashBoundary>
           <ThemeProvider>
             <AppContent />

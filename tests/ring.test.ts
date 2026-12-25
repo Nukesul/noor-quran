@@ -16,12 +16,12 @@ test('a short surah gets one arc per ayah with its state', () => {
   assert.equal(arcs.length, 7);
   assert.deepEqual(
     arcs.slice(0, 4).map((arc) => arc.state),
-    ['learned', 'learning', 'due', 'new'],
+    ['known', 'known', 'due', 'new'],
   );
   assert.deepEqual(arcs[6], { from: 7, to: 7, state: 'new' });
 });
 
-test('due wins over learned', () => {
+test('due wins over known', () => {
   const arcs = ringArcs(1, 1, { '1:1': entry(4, today - 2) }, today);
   assert.equal(arcs[0].state, 'due');
 });
@@ -39,18 +39,12 @@ test('a group takes the most urgent state inside it', () => {
     Array.from({ length: 286 }, (_, i) => [`2:${i + 1}`, entry(4, today + 30)]),
   );
   const first = ringArcs(2, 286, learned, today)[0];
-  assert.equal(first.state, 'learned');
+  assert.equal(first.state, 'known');
 
   const mixed = { ...learned, [`2:${first.from}`]: undefined } as Record<string, never>;
   delete (mixed as Record<string, unknown>)[`2:${first.from}`];
-  assert.equal(ringArcs(2, 286, mixed, today)[0].state, 'learning');
+  assert.equal(ringArcs(2, 286, mixed, today)[0].state, 'part');
 
   const due = { ...learned, [`2:${first.to}`]: entry(3, today) };
   assert.equal(ringArcs(2, 286, due, today)[0].state, 'due');
-});
-
-test("the ring's learned rung is the schedule's mastered rung", async () => {
-  const { MASTERED_STAGE } = await import('../services/hifz/schedule.ts');
-  const { LEARNED_STAGE } = await import('../services/hifz/ring.ts');
-  assert.equal(LEARNED_STAGE, MASTERED_STAGE);
 });

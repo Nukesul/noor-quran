@@ -16,7 +16,7 @@ export function noteScreen(name: string) {
 /** Russian unless the phone says otherwise: this screen cannot rely on the app's own settings. */
 const TEXT = {
   title: 'Что-то пошло не так',
-  body: 'Приложение споткнулось. Твой прогресс сохранён. Перезапусти — обычно этого хватает. Если повторится, отправь описание разработчику.',
+  body: 'Ваш прогресс сохранён. Перезапустите приложение, обычно этого хватает. Если повторится, отправьте описание разработчику.',
   restart: 'Перезапустить',
   send: 'Отправить описание',
 };

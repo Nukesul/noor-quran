@@ -15,6 +15,7 @@ export {
   bookArabicSize,
   BOOK_CHUNK_SIZE,
   clampSizeStep,
+  MAX_PROSE_WIDTH,
   MAX_READING_WIDTH,
   DEFAULT_READING_MODE,
   DEFAULT_SIZE_STEP,

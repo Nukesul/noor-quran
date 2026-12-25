@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import { useTranslation } from '../locales';
+import { useTranslation, type AppLanguage } from '../locales';
 import {
   defaultTranslationFor,
   loadTranslationId,
@@ -85,6 +85,30 @@ export function QuranTranslationProvider({ children }: { children: ReactNode }) 
   // then swaps to the saved translation a frame later.
   if (!isReady) return null;
 
+  return (
+    <QuranTranslationContext.Provider value={value}>{children}</QuranTranslationContext.Provider>
+  );
+}
+
+/**
+ * What is inside quotes the Quran in `language`: an answer in Kyrgyz does not
+ * quote in Russian. Null, or English, which is not on every phone, leaves the
+ * reader's own choice.
+ */
+export function ReadingIn({
+  language,
+  children,
+}: {
+  language: AppLanguage | null;
+  children: ReactNode;
+}) {
+  const own = useQuranTranslation();
+  const value = useMemo(() => {
+    if (!language || language === 'en') return own;
+    if (language === own.selected.editions.translation.language) return own;
+    const selected = translationOption(defaultTranslationFor(language));
+    return { ...own, selected, editions: selected.editions };
+  }, [language, own]);
   return (
     <QuranTranslationContext.Provider value={value}>{children}</QuranTranslationContext.Provider>
   );

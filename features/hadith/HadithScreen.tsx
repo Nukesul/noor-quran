@@ -6,12 +6,13 @@ import { ActivityIndicator, FlatList, Share, StyleSheet, Text, View } from 'reac
 
 import { ArabicText } from '../../components/ArabicText';
 import { Tap } from '../../components/motion';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnnotatedText } from '../../components/AnnotatedText';
 import { BackButton } from '../../components/BackButton';
+import { SafeArea } from '../../components/SafeArea';
+import { TopicTiles } from '../../components/TopicTiles';
 import { topicTitle, SEARCH_TOPICS } from '../../constants/searchTopics';
-import { DailyHadithCard } from './DailyHadithCard';
+import { HadithOfDay } from './HadithOfDay';
+import { HadithText } from './HadithText';
 import { hadithStudyId } from '../../services/study/queue';
 import { isShortHadith } from '../../services/study/shortHadith';
 import { useScreenEdges } from '../../components/TabBar';
@@ -22,8 +23,7 @@ import {
   type HadithCollection,
 } from '../../constants/hadithCollections';
 import { useTranslation } from '../../locales';
-import { hadithMatn, loadHadithBook, type Hadith } from '../../services/hadith/hadithService';
-import { LONG_CHAIN, splitNarration } from '../../services/text/presentation';
+import { loadHadithBook, type Hadith } from '../../services/hadith/hadithService';
 import {
   ARABIC_FONT,
   SERIF_SEMI,
@@ -44,11 +44,14 @@ interface HadithScreenProps {
   onStudy: (id: string) => void;
   /** Absent at the root of the Hadith tab. */
   onBack?: () => void;
-  /** The hadith of the day, opened in its book. Root of the tab only. */
+  /** The hadith of the day, opened in its book. */
   onOpenHadithAt?: (collection: 'bukhari', book: number, number: number) => void;
-  /** A topic, opened as a search. Root of the tab only. */
-  onOpenTopic?: (topicId: string) => void;
+  /** A question for the helper: it answers what the hadiths and the Quran say on a topic. */
+  onAsk?: (question: string) => void;
 }
+
+/** How many topics are offered before the rest is asked for: the ones looked for most. */
+const FIRST_TOPICS = 6;
 
 /** Collections → books → hadiths, one screen with three depths. */
 export function HadithScreen(props: HadithScreenProps) {
@@ -82,16 +85,17 @@ function CollectionsView({
   onOpenCollection,
   onBack,
   onOpenHadithAt,
-  onOpenTopic,
+  onAsk,
   onStudy,
 }: HadithScreenProps) {
   const { t, language } = useTranslation();
   const colors = useColors();
   const edges = useScreenEdges();
   const nameOf = useCollectionName();
+  const [all, setAll] = useState(false);
 
   return (
-    <SafeAreaView edges={edges} style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeArea edges={edges} style={[styles.container, { backgroundColor: colors.background }]}>
       {onBack && <BackButton onPress={onBack} accessibilityLabel={t('common.back')} />}
       <FlatList
         data={HADITH_COLLECTIONS}
@@ -100,32 +104,29 @@ function CollectionsView({
         ListHeaderComponent={
           <>
             <Text style={[styles.heading, { color: colors.textPrimary }]}>{t('hadith.title')}</Text>
-            {onOpenHadithAt && <DailyHadithCard onOpen={onOpenHadithAt} onStudy={onStudy} />}
+            {onOpenHadithAt && <HadithOfDay onOpen={onOpenHadithAt} onStudy={onStudy} />}
             {/* Topics first: most people look for "patience" or "prayer", not for a book. */}
-            {onOpenTopic && (
+            {onAsk && (
               <>
                 <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
                   {t('hadith.topics')}
                 </Text>
-                <View style={styles.topics}>
-                  {SEARCH_TOPICS.map((topic) => (
-                    <Tap
-                      key={topic.id}
-                      onPress={() => onOpenTopic(topic.id)}
-                      accessibilityRole="button"
-                      style={({ pressed }) => [
-                        styles.topic,
-                        { backgroundColor: colors.surface },
-                        pressed && styles.pressed,
-                      ]}
-                    >
-                      <Feather name={topic.icon} size={14} color={colors.accent} />
-                      <Text style={[styles.topicText, { color: colors.textPrimary }]}>
-                        {topicTitle(topic, language)}
-                      </Text>
-                    </Tap>
-                  ))}
-                </View>
+                <TopicTiles
+                  topics={all ? SEARCH_TOPICS : SEARCH_TOPICS.slice(0, FIRST_TOPICS)}
+                  onOpen={(topic) => onAsk(t('hadith.ask', { topic: topicTitle(topic, language) }))}
+                />
+                {!all && (
+                  <Tap
+                    onPress={() => setAll(true)}
+                    accessibilityRole="button"
+                    radius={14}
+                    style={styles.allTopics}
+                  >
+                    <Text style={[styles.allText, { color: colors.accent }]}>
+                      {t('hadith.allTopics', { n: SEARCH_TOPICS.length })}
+                    </Text>
+                  </Tap>
+                )}
               </>
             )}
             <Text
@@ -165,7 +166,7 @@ function CollectionsView({
           </>
         }
       />
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -181,7 +182,7 @@ function CollectionView({
   const titleOf = useBookTitle();
 
   return (
-    <SafeAreaView edges={edges} style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeArea edges={edges} style={[styles.container, { backgroundColor: colors.background }]}>
       {onBack && <BackButton onPress={onBack} accessibilityLabel={t('common.back')} />}
       <FlatList
         data={collection.books}
@@ -217,7 +218,7 @@ function CollectionView({
           </Tap>
         )}
       />
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -286,7 +287,7 @@ function BookView(props: HadithScreenProps & { collection: HadithCollection; boo
   );
 
   return (
-    <SafeAreaView edges={edges} style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeArea edges={edges} style={[styles.container, { backgroundColor: colors.background }]}>
       {onBack && <BackButton onPress={onBack} accessibilityLabel={t('common.back')} />}
       {hadiths ? (
         <FlatList
@@ -333,7 +334,7 @@ function BookView(props: HadithScreenProps & { collection: HadithCollection; boo
           )}
         </View>
       )}
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -354,18 +355,6 @@ const HadithCard = memo(function HadithCard({
 }) {
   const { t } = useTranslation();
   const colors = useColors();
-  const [showArabic, setShowArabic] = useState(false);
-  const [showChain, setShowChain] = useState(false);
-
-  // The report first; the chain of narrators before it is kept, but a long
-  // one is folded so the words of the hadith are not lost under ten names.
-  const { chain, body } = splitNarration(hadith.translation);
-  const longChain = chain.length > LONG_CHAIN;
-  const arabicMatn = hadith.arabic ? hadithMatn(hadith.arabic) : '';
-  const arabicChain =
-    arabicMatn && arabicMatn !== hadith.arabic
-      ? hadith.arabic.slice(0, hadith.arabic.length - arabicMatn.length).trim()
-      : '';
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -396,64 +385,7 @@ const HadithCard = memo(function HadithCard({
         ))}
       </View>
 
-      {!!chain &&
-        (longChain ? (
-          <Tap
-            onPress={() => setShowChain((value) => !value)}
-            accessibilityRole="button"
-            style={styles.chainToggle}
-          >
-            <Feather name="git-commit" size={14} color={colors.textSecondary} />
-            <Text style={[styles.chainLabel, { color: colors.textSecondary }]}>
-              {showChain ? t('hadith.hideChain') : t('hadith.showChain')}
-            </Text>
-            <Feather
-              name={showChain ? 'chevron-up' : 'chevron-down'}
-              size={14}
-              color={colors.textSecondary}
-            />
-          </Tap>
-        ) : (
-          <Text style={[styles.chain, { color: colors.textSecondary }]}>{chain}</Text>
-        ))}
-      {longChain && showChain && (
-        <Text selectable style={[styles.chain, { color: colors.textSecondary }]}>
-          {chain}
-        </Text>
-      )}
-
-      <AnnotatedText selectable style={[styles.translation, { color: colors.textPrimary }]}>
-        {body}
-      </AnnotatedText>
-
-      {!!hadith.arabic && (
-        <Tap
-          onPress={() => setShowArabic((value) => !value)}
-          accessibilityRole="button"
-          style={styles.arabicToggle}
-        >
-          <Text style={[styles.arabicToggleText, { color: colors.accent }]}>
-            {showArabic ? t('hadith.hideArabic') : t('hadith.showArabic')}
-          </Text>
-          <Feather
-            name={showArabic ? 'chevron-up' : 'chevron-down'}
-            size={16}
-            color={colors.accent}
-          />
-        </Tap>
-      )}
-      {showArabic && (
-        <>
-          {!!arabicChain && (
-            <ArabicText selectable style={[styles.arabicChain, { color: colors.textSecondary }]}>
-              {arabicChain}
-            </ArabicText>
-          )}
-          <ArabicText selectable style={[styles.arabic, { color: colors.textPrimary }]}>
-            {arabicMatn || hadith.arabic}
-          </ArabicText>
-        </>
-      )}
+      <HadithText selectable hadith={hadith} />
 
       <View style={styles.actions}>
         <Action
@@ -504,8 +436,14 @@ function Action({
       accessibilityLabel={label}
       style={({ pressed }) => [styles.action, pressed && { backgroundColor: colors.verseSelected }]}
     >
-      <Feather name={icon} size={17} color={colors.textSecondary} />
-      <Text style={[styles.actionText, { color: colors.textSecondary }]}>{label}</Text>
+      <Feather name={icon} size={19} color={colors.textSecondary} />
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        style={[styles.actionText, { color: colors.textSecondary }]}
+      >
+        {label}
+      </Text>
     </Tap>
   );
 }
@@ -525,7 +463,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     marginBottom: spacing.xs,
   },
-  topicsLabel: { marginTop: spacing.xl },
+  topicsLabel: { marginTop: spacing.lg },
   collectionRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -534,18 +472,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   collectionText: { flex: 1, rowGap: 2 },
-  topics: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  topic: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    columnGap: 6,
-    minHeight: 38,
-    paddingHorizontal: spacing.md,
-    borderRadius: 19,
-  },
-  topicText: { fontSize: 15 },
-  collection: { borderRadius: 20, padding: spacing.lg, marginBottom: spacing.md, rowGap: 6 },
-  collectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  allTopics: { minHeight: 48, justifyContent: 'center' },
+  allText: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
   collectionName: { fontFamily: SERIF_SEMI, fontSize: 20, lineHeight: 26, flexShrink: 1 },
   collectionArabic: { fontFamily: ARABIC_FONT, fontSize: 24, lineHeight: 46 },
   meta: { fontSize: 15, lineHeight: 20 },
@@ -568,47 +496,16 @@ const styles = StyleSheet.create({
   numberChip: { borderRadius: 10, paddingHorizontal: spacing.sm, paddingVertical: 3 },
   numberText: { fontSize: 14, fontWeight: '600' },
   grade: { fontSize: 15 },
-  translation: { fontSize: 17, lineHeight: 27, marginTop: spacing.xs },
-  chain: { fontSize: 15, lineHeight: 21, marginTop: spacing.sm },
-  chainToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    columnGap: 6,
-    minHeight: 36,
-    marginTop: spacing.xs,
-  },
-  chainLabel: { fontSize: 15 },
-  arabicChain: {
-    ...typography.arabic,
-    fontSize: 16,
-    lineHeight: 30,
-    textAlign: 'right',
-    writingDirection: 'rtl',
-  },
-  arabicToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    columnGap: 4,
-    minHeight: 40,
-    marginTop: spacing.xs,
-  },
-  arabicToggleText: { fontSize: 15, fontWeight: '600' },
-  arabic: {
-    ...typography.arabic,
-    fontSize: 22,
-    lineHeight: 42,
-    textAlign: 'right',
-    writingDirection: 'rtl',
-  },
   actions: { flexDirection: 'row', marginTop: spacing.sm, marginHorizontal: -spacing.xs },
+  // The icon over its word, as under an ayah: side by side the three ran into each other.
   action: {
     flex: 1,
-    minHeight: 48,
-    borderRadius: 10,
-    flexDirection: 'row',
+    minHeight: 56,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    columnGap: 6,
+    rowGap: 4,
+    paddingHorizontal: 4,
   },
-  actionText: { fontSize: 15 },
+  actionText: { fontSize: 15, lineHeight: 20 },
 });

@@ -8,8 +8,10 @@ import { Tap } from '../../components/motion';
 import { HADITH_COLLECTIONS, type HadithCollection } from '../../constants/hadithCollections';
 import { WITR } from '../../constants/prayerGuide/content';
 import { PRAYER_WORDS, type PrayerWordId } from '../../constants/prayerGuide/words';
+import { meaningOf, readingOf } from '../../constants/spokenWords';
 import { useTranslation } from '../../locales';
 import type { Say } from '../../services/prayerGuide/steps';
+import { cyrillicReading } from '../../services/quran/cyrillic';
 import { loadTransliteration } from '../../services/quran/transliteration';
 import { displayTranslit } from '../../services/quran/translitDisplay';
 import { ARABIC_FONT, SERIF_SEMI, spacing, useColors } from '../../theme';
@@ -63,13 +65,15 @@ export function SayBlock({
   const { t, language } = useTranslation();
   const colors = useColors();
   const quran = QURAN[say];
-  const translit = useTranslit(quran?.surah);
+  const latin = useTranslit(language === 'en' ? quran?.surah : undefined);
 
   const head = (
     <View style={styles.head}>
       <Text style={[styles.label, { color: colors.accent }]}>{sayLabel(say, t)}</Text>
       {times && times > 1 && (
-        <Text style={[styles.times, { color: colors.textSecondary }]}>×{times}</Text>
+        <Text style={[styles.times, { color: colors.textPrimary }]}>
+          {t('guide.times', { n: times })}
+        </Text>
       )}
     </View>
   );
@@ -77,13 +81,17 @@ export function SayBlock({
   if (say in PRAYER_WORDS) {
     const words = PRAYER_WORDS[say as PrayerWordId];
     return (
-      <View style={[styles.block, { borderColor: colors.divider }]}>
+      <View style={[styles.block, { backgroundColor: colors.surface }]}>
         {head}
         <ArabicText style={[styles.arabic, { color: colors.textPrimary }]}>
           {words.arabic}
         </ArabicText>
-        <Text style={[styles.translit, { color: colors.textPrimary }]}>{words.translitRu}</Text>
-        <Text style={[styles.meaning, { color: colors.textSecondary }]}>{words.meaningRu}</Text>
+        <Text style={[styles.translit, { color: colors.textPrimary }]}>
+          {readingOf(words, language)}
+        </Text>
+        <Text style={[styles.meaning, { color: colors.textSecondary }]}>
+          {meaningOf(words, language)}
+        </Text>
         <Tap
           onPress={() =>
             onOpenHadith(words.source.collection, words.source.book, words.source.number)
@@ -106,7 +114,7 @@ export function SayBlock({
       if (ayah) ayahs.push(ayah);
     }
     return (
-      <View style={[styles.block, { borderColor: colors.divider }]}>
+      <View style={[styles.block, { backgroundColor: colors.surface }]}>
         {head}
         {say === 'surah' && (
           <Text style={[styles.meaning, { color: colors.textSecondary }]}>
@@ -115,7 +123,10 @@ export function SayBlock({
         )}
         {ayahs.map((ayah) => {
           const playing = clip.clip?.surah === ayah.surah && clip.clip.ayah === ayah.ayah;
-          const line = translit[ayah.ayah - 1];
+          const line =
+            language === 'en'
+              ? displayTranslit(latin[ayah.ayah - 1] ?? '')
+              : cyrillicReading(ayah.words, language);
           return (
             <Tap
               key={ayah.ayah}
@@ -127,19 +138,15 @@ export function SayBlock({
               style={({ pressed }) => [styles.ayah, pressed && styles.pressed]}
             >
               <View style={styles.ayahRow}>
-                <Feather
-                  name={playing ? 'pause' : 'play'}
-                  size={16}
-                  color={playing ? colors.accent : colors.textSecondary}
-                />
+                <View style={[styles.play, { backgroundColor: colors.accentSoft }]}>
+                  <Feather name={playing ? 'square' : 'volume-2'} size={20} color={colors.accent} />
+                </View>
                 <ArabicText style={[styles.arabic, styles.ayahText, { color: colors.textPrimary }]}>
                   {ayah.words.join(' ')}
                 </ArabicText>
               </View>
-              {line && (
-                <Text style={[styles.translit, { color: colors.textSecondary }]}>
-                  {displayTranslit(line)}
-                </Text>
+              {!!line && (
+                <Text style={[styles.translit, { color: colors.textPrimary }]}>{line}</Text>
               )}
             </Tap>
           );
@@ -164,7 +171,7 @@ export function SayBlock({
 
   if (say === 'qunut') {
     return (
-      <View style={[styles.block, { borderColor: colors.divider }]}>
+      <View style={[styles.block, { backgroundColor: colors.surface }]}>
         {head}
         <Text style={[styles.meaning, { color: colors.textPrimary }]}>{WITR.qunut[language]}</Text>
         <Tap onPress={() => onOpenReader(2, 201)} accessibilityRole="link" hitSlop={8}>
@@ -178,7 +185,7 @@ export function SayBlock({
 
   // Amin: said silently after the Fatiha.
   return (
-    <View style={[styles.block, { borderColor: colors.divider }]}>
+    <View style={[styles.block, { backgroundColor: colors.surface }]}>
       {head}
       <Text style={[styles.meaning, { color: colors.textPrimary }]}>{t('guide.sayHint.amin')}</Text>
     </View>
@@ -186,20 +193,27 @@ export function SayBlock({
 }
 
 const styles = StyleSheet.create({
-  block: { paddingTop: spacing.sm, rowGap: 6 },
+  block: { borderRadius: 22, padding: spacing.lg, rowGap: spacing.sm },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  label: { fontFamily: SERIF_SEMI, fontSize: 15 },
-  times: { fontSize: 15, fontWeight: '600' },
+  label: { fontFamily: SERIF_SEMI, fontSize: 18 },
+  times: { fontSize: 17, fontWeight: '600' },
   arabic: {
     fontFamily: ARABIC_FONT,
-    fontSize: 26,
-    lineHeight: 50,
+    fontSize: 30,
+    lineHeight: 58,
     textAlign: 'right',
     writingDirection: 'rtl',
   },
-  translit: { fontSize: 17, lineHeight: 24, fontStyle: 'italic' },
-  meaning: { fontSize: 15, lineHeight: 21 },
-  source: { fontSize: 15, marginTop: 2 },
+  translit: { fontSize: 18, lineHeight: 27 },
+  meaning: { fontSize: 17, lineHeight: 25 },
+  source: { fontSize: 15 },
+  play: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   ayah: { rowGap: 2 },
   ayahRow: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.sm },
   ayahText: { flex: 1 },

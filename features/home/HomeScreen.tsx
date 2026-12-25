@@ -2,21 +2,17 @@ import Feather from '@expo/vector-icons/Feather';
 import { StyleSheet, Text, View } from 'react-native';
 // Gesture Handler's scroll view: it yields to a finger running along the graph.
 import { ScrollView } from 'react-native-gesture-handler';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Tap } from '../../components/motion';
 import { NavRow } from '../../components/NavRow';
+import { SafeArea } from '../../components/SafeArea';
 import { useScreenEdges } from '../../components/TabBar';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useTranslation } from '../../locales';
-import type { HifzProgressMap } from '../../services/hifz/hifzStorage';
 import { useNow, usePrayerState } from '../../services/prayer/prayerStore';
 import { useSkyNow } from '../../services/prayer/useSkyNow';
 import type { ReadingPosition } from '../../services/quran/readingProgress';
 import { screenPadding, skyColors, spacing, type, useTheme } from '../../theme';
-import { SlotTasks, type DayActions } from '../day/DayPlanView';
-import { useDayPlan } from '../day/useDayPlan';
-import { HadithOfDay } from '../hadith/HadithOfDay';
 import { CityNeeded } from '../prayer/CityNeeded';
 import { TodayPrayer } from '../prayer/TodayPrayer';
 import { UpdateCard } from '../update/UpdateCard';
@@ -32,24 +28,20 @@ interface HomeScreenProps {
   onOpenGuide: () => void;
   /** The one field on Home, and where on the screen it stood. */
   onOpenSearch: (top?: number) => void;
-  /** Opens the hadith of the day in its book. */
-  onOpenHadithAt: (collection: 'bukhari' | 'muslim', book: number, number: number) => void;
-  /** Learns the hadith of the day by heart. */
-  onStudyItem: (id: string) => void;
+  /** The hadith behind the times not to pray. */
+  onOpenHadithAt: (collection: 'muslim', book: number, number: number) => void;
   /** Where reading the Quran stopped. */
   position: ReadingPosition;
   onContinue: () => void;
-  progress: HifzProgressMap;
-  /** Where each task of the day plan leads. */
-  actions: DayActions;
+  onOpenCourse: () => void;
 }
 
 /**
- * Today. The head lies on the sky of the hour: the prayer of now and the next
- * one, and the day's graph with its hand. Under it, on the page: the five
- * times, the one field to ask in, where reading stopped, and the hadith of the
- * day in its own words. The city's name opens the way the times are counted;
- * "Is it halal?" is the seal in the middle of the tab bar.
+ * Today. The sky of the hour says one thing: which prayer, and how long. Under
+ * it the sun goes over the day, and the five times stand in large figures. Below
+ * them only two things: the field to ask in, and where reading stopped. The
+ * city's name opens the way the times are counted; "Is it halal?" is the seal in
+ * the middle of the tab bar.
  */
 export function HomeScreen({
   onOpenSettings,
@@ -58,18 +50,15 @@ export function HomeScreen({
   onOpenGuide,
   onOpenSearch,
   onOpenHadithAt,
-  onStudyItem,
   position,
   onContinue,
-  progress,
-  actions,
+  onOpenCourse,
 }: HomeScreenProps) {
   const { t, surahName } = useTranslation();
   const { colors, isDark } = useTheme();
   const edges = useScreenEdges();
   const now = useNow();
   const prayer = usePrayerState();
-  const plan = useDayPlan(progress);
 
   const sky = skyColors(useSkyNow().sky.phase, isDark);
   const place = prayer?.place ?? null;
@@ -84,9 +73,9 @@ export function HomeScreen({
         radius={14}
         style={styles.city}
       >
-        <Feather name="map-pin" size={18} color={colors.textPrimary} />
+        <Feather name="map-pin" size={16} color={sky.quiet} />
         <Text
-          style={[styles.cityName, { color: colors.textPrimary }]}
+          style={[styles.cityName, { color: sky.quiet }]}
           numberOfLines={1}
           maxFontSizeMultiplier={1.3}
         >
@@ -98,10 +87,10 @@ export function HomeScreen({
         accessibilityRole="button"
         radius={20}
         hitSlop={4}
-        style={[styles.qibla, { backgroundColor: sky.glass }]}
+        style={styles.qibla}
       >
-        <Feather name="navigation" size={16} color={colors.textPrimary} />
-        <Text style={[type.small, styles.strong, { color: colors.textPrimary }]}>
+        <Feather name="navigation" size={16} color={sky.quiet} />
+        <Text style={[styles.cityName, { color: sky.quiet }]} maxFontSizeMultiplier={1.3}>
           {t('qibla.title')}
         </Text>
       </Tap>
@@ -112,14 +101,14 @@ export function HomeScreen({
         radius={24}
         style={styles.gear}
       >
-        <Feather name="settings" size={22} color={colors.textPrimary} />
+        <Feather name="settings" size={20} color={sky.quiet} />
       </Tap>
     </View>
   );
 
   return (
     // The strip behind the phone's own clock is the top of the sky.
-    <SafeAreaView edges={edges} style={[styles.container, { backgroundColor: sky.top }]}>
+    <SafeArea edges={edges} style={[styles.container, { backgroundColor: sky.top }]}>
       <ScrollView
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={styles.content}
@@ -134,10 +123,6 @@ export function HomeScreen({
             top={top}
             onOpenGuide={onOpenGuide}
             onOpenForbiddenHadith={() => onOpenHadithAt('muslim', 6, 1929)}
-            tasks={(name) => {
-              const slot = plan.plan.slots.find((item) => item.prayer === name);
-              return slot ? <SlotTasks slot={slot} data={plan} actions={actions} /> : null;
-            }}
           />
         ) : (
           <View style={styles.wide}>
@@ -186,13 +171,9 @@ export function HomeScreen({
           }
         />
 
-        <View style={styles.hadith}>
-          <HadithOfDay onOpen={onOpenHadithAt} onStudy={onStudyItem} />
-        </View>
-
-        <WelcomeCard onStartCourse={actions.openCourse} />
+        <WelcomeCard onStartCourse={onOpenCourse} />
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -208,7 +189,7 @@ const styles = StyleSheet.create({
     columnGap: 6,
     minHeight: 48,
   },
-  cityName: { flexShrink: 1, fontSize: 16, lineHeight: 22, fontWeight: '500' },
+  cityName: { flexShrink: 1, fontSize: 16, lineHeight: 22 },
   top: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -217,14 +198,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: screenPadding,
   },
   wide: { marginHorizontal: -screenPadding },
-  noCity: { paddingHorizontal: screenPadding, paddingBottom: spacing.xxl },
+  noCity: { paddingHorizontal: screenPadding, paddingBottom: 110 },
   qibla: {
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: 6,
-    minHeight: 40,
-    paddingHorizontal: 14,
-    borderRadius: 20,
+    minHeight: 48,
+    paddingHorizontal: 8,
   },
   gear: {
     width: 48,
@@ -244,5 +224,4 @@ const styles = StyleSheet.create({
   },
   banner: { marginTop: 8 },
   read: { paddingHorizontal: 16, minHeight: 36, borderRadius: 18, justifyContent: 'center' },
-  hadith: { marginTop: spacing.lg },
 });

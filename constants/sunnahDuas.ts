@@ -11,6 +11,7 @@ export interface SunnahDua {
   book: number;
   number: number;
   themeRu: string;
+  themeKy: string;
   themeEn: string;
 }
 
@@ -21,6 +22,7 @@ export const SUNNAH_DUAS: readonly SunnahDua[] = [
     book: 8,
     number: 1425,
     themeRu: 'Дуа кунут в витре',
+    themeKy: 'Витр намазындагы кунут дубасы',
     themeEn: 'Qunut in witr',
   },
 ];

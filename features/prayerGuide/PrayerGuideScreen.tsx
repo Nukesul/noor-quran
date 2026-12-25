@@ -4,9 +4,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Tap } from '../../components/motion';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
+import { SafeArea } from '../../components/SafeArea';
 import {
   BREAKS_PRAYER,
   GUIDE_NOTE,
@@ -41,7 +41,8 @@ export function PrayerGuideScreen({
 }) {
   const { t, language } = useTranslation();
   const colors = useColors();
-  const partLabel = (part: PrayerPart) => `${part.rakats} ${t(`guide.part.${part.kind}`)}`;
+  const partLabel = (part: Pick<PrayerPart, 'kind' | 'rakats'>) =>
+    `${part.rakats} ${t(`guide.part.${part.kind}`)}`;
   const [women, setWomen] = useState(false);
   useEffect(() => {
     AsyncStorage.getItem(WHO_KEY)
@@ -54,12 +55,12 @@ export function PrayerGuideScreen({
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeArea style={[styles.container, { backgroundColor: colors.background }]}>
       <BackButton onPress={onBack} accessibilityLabel={t('guide.back')} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={[styles.title, { color: colors.textPrimary }]}>{t('guide.title')}</Text>
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          {women ? t('guide.subtitleWomen') : t('guide.subtitle')}
+          {t('guide.subtitle')}
         </Text>
         <View style={[styles.switch, { backgroundColor: colors.surface }]}>
           {[false, true].map((value) => (
@@ -89,7 +90,7 @@ export function PrayerGuideScreen({
               women,
               kind: 'fard',
               rakats: 2,
-              title: `${t('prayer.fajr')} · ${t('guide.example')}`,
+              title: `${t('prayer.fajr')} · ${partLabel({ kind: 'fard', rakats: 2 })}`,
             })
           }
           accessibilityRole="button"
@@ -112,6 +113,25 @@ export function PrayerGuideScreen({
             <Feather name="arrow-right" size={18} color={colors.onAccent} />
           </View>
         </Tap>
+
+        {/* It comes before the prayer, so it stands before the rest. */}
+        <Fold title={WUDU.title[language]}>
+          {WUDU.steps.map((step, index) => (
+            <View key={index} style={styles.numbered}>
+              <Text style={[styles.number, { color: colors.accent }]}>{index + 1}</Text>
+              <Text style={[styles.body, { color: colors.textPrimary }]}>{step[language]}</Text>
+            </View>
+          ))}
+          <Text
+            style={[styles.callout, { backgroundColor: colors.surface, color: colors.textPrimary }]}
+          >
+            {WUDU.fard[language]}
+          </Text>
+          <Text style={[styles.sub, { color: colors.textPrimary }]}>{t('guide.wuduBreaks')}</Text>
+          {WUDU.breaks.map((item, index) => (
+            <Bullet key={index}>{item[language]}</Bullet>
+          ))}
+        </Fold>
 
         <Text style={[styles.section, { color: colors.textPrimary }]}>
           {t('guide.rakatsTitle')}
@@ -182,24 +202,6 @@ export function PrayerGuideScreen({
           </Fold>
         )}
 
-        <Fold title={WUDU.title[language]} defaultOpen>
-          {WUDU.steps.map((step, index) => (
-            <View key={index} style={styles.numbered}>
-              <Text style={[styles.number, { color: colors.accent }]}>{index + 1}</Text>
-              <Text style={[styles.body, { color: colors.textPrimary }]}>{step[language]}</Text>
-            </View>
-          ))}
-          <Text
-            style={[styles.callout, { backgroundColor: colors.surface, color: colors.textPrimary }]}
-          >
-            {WUDU.fard[language]}
-          </Text>
-          <Text style={[styles.sub, { color: colors.textPrimary }]}>{t('guide.wuduBreaks')}</Text>
-          {WUDU.breaks.map((item, index) => (
-            <Bullet key={index}>{item[language]}</Bullet>
-          ))}
-        </Fold>
-
         <Fold title={WITR.title[language]}>
           <Text style={[styles.body, { color: colors.textPrimary }]}>{WITR.text[language]}</Text>
           <Text style={[styles.body, { color: colors.textSecondary }]}>{WITR.qunut[language]}</Text>
@@ -245,7 +247,7 @@ export function PrayerGuideScreen({
           {GUIDE_NOTE[language]}
         </Text>
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -294,32 +296,32 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xl * 2 },
   title: { fontFamily: SERIF_FONT, fontSize: 32, marginTop: spacing.sm },
-  subtitle: { fontSize: 15, marginTop: 4, marginBottom: spacing.md },
+  subtitle: { fontSize: 17, lineHeight: 24, marginTop: 4, marginBottom: spacing.md },
   switch: { flexDirection: 'row', borderRadius: 14, padding: 4, marginBottom: spacing.lg },
   switchItem: {
     flex: 1,
-    minHeight: 40,
+    minHeight: 48,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  switchText: { fontSize: 15, fontWeight: '600' },
-  hero: { rowGap: spacing.sm, marginTop: spacing.sm },
+  switchText: { fontSize: 17, fontWeight: '600' },
+  hero: { rowGap: spacing.sm, marginTop: spacing.sm, marginBottom: spacing.md },
   strip: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
   heroTitle: { fontSize: 20, lineHeight: 26, fontWeight: '600', marginTop: spacing.sm },
-  heroText: { fontSize: 15, lineHeight: 21 },
+  heroText: { fontSize: 17, lineHeight: 24 },
   go: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     columnGap: spacing.sm,
-    minHeight: 56,
-    borderRadius: 28,
+    minHeight: 64,
+    borderRadius: 22,
     marginTop: spacing.sm,
   },
-  goText: { fontSize: 17, fontWeight: '600' },
-  section: { fontFamily: SERIF_FONT, fontSize: 20, marginTop: spacing.xl },
-  note: { fontSize: 15, lineHeight: 21, marginTop: 4, marginBottom: spacing.sm },
+  goText: { fontSize: 19, fontWeight: '600' },
+  section: { fontFamily: SERIF_SEMI, fontSize: 20, marginTop: spacing.md },
+  note: { fontSize: 16, lineHeight: 23, marginTop: 4, marginBottom: spacing.sm },
   planRow: {
     paddingVertical: spacing.sm,
     rowGap: spacing.xs,
@@ -328,14 +330,14 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   // Buttons, not pills: a square-ish corner and a play mark (pills are for choosing).
   chip: {
-    minHeight: 44,
-    paddingHorizontal: 12,
-    borderRadius: 12,
+    minHeight: 48,
+    paddingHorizontal: 14,
+    borderRadius: 14,
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: 6,
   },
-  chipText: { fontSize: 15, fontWeight: '600' },
+  chipText: { fontSize: 16, fontWeight: '600' },
   fold: { marginTop: spacing.sm },
   foldHead: {
     flexDirection: 'row',
@@ -346,13 +348,13 @@ const styles = StyleSheet.create({
   foldTitle: { fontFamily: SERIF_SEMI, fontSize: 20, flex: 1 },
   foldBody: { rowGap: spacing.sm, paddingBottom: spacing.md },
   numbered: { flexDirection: 'row', columnGap: spacing.sm, alignItems: 'flex-start' },
-  number: { width: 20, fontSize: 17, lineHeight: 23, fontWeight: '600' },
+  number: { width: 20, fontSize: 17, lineHeight: 25, fontWeight: '600' },
   bullet: { width: 6, height: 6, borderRadius: 3, marginTop: 8, marginHorizontal: 7 },
-  body: { flex: 1, fontSize: 17, lineHeight: 23 },
+  body: { flex: 1, fontSize: 17, lineHeight: 25 },
   sub: { fontSize: 17, fontWeight: '600', marginTop: spacing.xs },
   callout: {
-    fontSize: 15,
-    lineHeight: 21,
+    fontSize: 17,
+    lineHeight: 25,
     borderRadius: 14,
     padding: spacing.md,
     overflow: 'hidden',

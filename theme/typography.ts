@@ -123,6 +123,21 @@ export function arabicRoom(
   };
 }
 
+/**
+ * How far to the right of the middle of its line a letter's shape stands, em:
+ * these reach past their own width, to the right or, below zero, to the left.
+ */
+const LETTER_ASIDE: Record<string, number> = {
+  ج: 0.13,
+  ح: 0.13,
+  خ: 0.13,
+  ع: 0.13,
+  غ: 0.13,
+  ر: -0.07,
+  ز: -0.07,
+  و: -0.07,
+};
+
 export function centeredArabic(
   fontSize: number,
   kind: 'letter' | 'word' = 'letter',
@@ -134,6 +149,7 @@ export function centeredArabic(
   const box = kind === 'letter' ? 1.4 : 1.9;
   const own = char === undefined ? undefined : LETTER_MIDDLE[char];
   const middle = own ?? (kind === 'letter' ? 0.16 : 0.25);
+  const aside = char === undefined ? 0 : (LETTER_ASIDE[char] ?? 0);
   const lineHeight = Math.round(fontSize * AMIRI_LINE);
   const height = Math.round(fontSize * box);
   return {
@@ -142,8 +158,13 @@ export function centeredArabic(
     lineHeight,
     marginVertical: (height - lineHeight) / 2,
     includeFontPadding: false,
+    // ع ج ح خ ر ز و reach past their own width, up to a fifth of the size, and
+    // Android cuts whatever lies outside the line, padding or not. So a letter
+    // gets a line as wide as the place it stands in, and stands in its middle.
+    ...(kind === 'letter' && { alignSelf: 'stretch' as const, textAlign: 'center' as const }),
     transform: [
       { translateY: Math.round((middle + lineHeight / 2 / fontSize - AMIRI_ASCENT) * fontSize) },
+      { translateX: Math.round(-aside * fontSize) },
     ],
   } satisfies TextStyle;
 }

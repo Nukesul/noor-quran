@@ -9,7 +9,7 @@ import { LESSONS, LETTERS } from '../../services/course/content';
 import type { Progress } from '../../services/course/engine';
 import { wordsWithLetter } from '../../services/course/engine';
 import { letterMap, type LetterCell } from '../../services/course/letterMap';
-import { centeredArabic, spacing, useColors, SERIF_SEMI } from '../../theme';
+import { centeredArabic, spacing, type, useColors, SERIF_SEMI } from '../../theme';
 import { COURSE_DATA, courseAyah } from './courseData';
 import { useClip, wordsClip } from './useClip';
 
@@ -23,7 +23,7 @@ const PER_ROW = 7;
  * names it and plays a word of the Quran that starts with it.
  */
 export function LetterMap({ progress }: { progress: Progress | null }) {
-  const { language } = useTranslation();
+  const { t, language } = useTranslation();
   const colors = useColors();
   const clip = useClip();
   const [picked, setPicked] = useState<string | null>(null);
@@ -67,7 +67,12 @@ export function LetterMap({ progress }: { progress: Progress | null }) {
                 key={cell.char}
                 onPress={() => pick(cell.char)}
                 accessibilityRole="button"
-                accessibilityLabel={LETTERS.find((l) => l.char === cell.char)?.name[language]}
+                accessibilityLabel={[
+                  LETTERS.find((l) => l.char === cell.char)?.name[language],
+                  cell.weak && t('course.dotMeans'),
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
                 style={({ pressed }) => [
                   styles.cell,
                   cell.state === 'next' && { backgroundColor: colors.accentSoft },
@@ -97,6 +102,13 @@ export function LetterMap({ progress }: { progress: Progress | null }) {
           })}
         </View>
       ))}
+
+      {cells.some((cell) => cell.weak) && (
+        <View style={styles.legend} importantForAccessibility="no-hide-descendants">
+          <View style={[styles.legendDot, { backgroundColor: WEAK }]} />
+          <Text style={[type.small, { color: colors.textSecondary }]}>{t('course.dotMeans')}</Text>
+        </View>
+      )}
 
       {info && (
         <View style={[styles.caption, { borderColor: colors.divider }]}>
@@ -139,6 +151,8 @@ const styles = StyleSheet.create({
   // not the line, in the middle of the cell.
   faint: { opacity: 0.6 },
   weak: { position: 'absolute', top: 6, right: 6, width: 7, height: 7, borderRadius: 4 },
+  legend: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.sm, marginTop: 4 },
+  legendDot: { width: 9, height: 9, borderRadius: 5 },
   caption: {
     flexDirection: 'row',
     alignItems: 'center',

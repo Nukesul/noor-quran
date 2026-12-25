@@ -38,6 +38,31 @@ export function foldName(text: string): string {
 }
 
 /**
+ * A name as it sounds: everyone writes the Arabic ones their own way — "Ясин"
+ * and "Йа Син", "Ихлас" and "Ихляс", "Каусар" and "Кавсар", "Yaseen".
+ */
+function soundOf(folded: string): string {
+  return folded
+    .replace(/^я/, 'йа')
+    .replace(/([аеиоуыэ])я/g, '$1йа')
+    .replace(/я/g, 'а')
+    .replace(/ю/g, 'у')
+    .replace(/ы/g, 'и')
+    .replace(/э/g, 'е')
+    .replace(/о/g, 'а')
+    .replace(/ү/g, 'у')
+    .replace(/ө/g, 'а')
+    .replace(/ау/g, 'ав')
+    .replace(/дж/g, 'ж')
+    .replace(/кх|къ/g, 'к')
+    .replace(/ee/g, 'i')
+    .replace(/oo/g, 'u')
+    .replace(/q/g, 'k')
+    .replace(/h$/, '')
+    .replace(/(.)\1+/g, '$1');
+}
+
+/**
  * Surahs matching the query, best first: the number itself, then names that
  * start with what was typed, then names that contain it (3+ letters).
  */
@@ -58,5 +83,17 @@ export function findSurahs(query: string, surahs: readonly SurahNames[], limit =
     else if (folded.length >= 3 && names.some((name) => name.includes(folded)))
       contains.push(surah.number);
   }
-  return [...starts, ...contains].slice(0, limit);
+  const exact = [...starts, ...contains];
+  if (exact.length > 0 || folded.length < 3) return exact.slice(0, limit);
+
+  const sound = soundOf(folded);
+  const sounds = surahs.map(({ number, names }) => ({
+    number,
+    names: names.map((name) => soundOf(foldName(name))),
+  }));
+  const alike = (test: (name: string) => boolean) =>
+    sounds.filter(({ names }) => names.some(test)).map(({ number }) => number);
+  const same = alike((name) => name === sound);
+  if (same.length > 0) return same.slice(0, limit);
+  return alike((name) => name.length > 0 && name.startsWith(sound)).slice(0, limit);
 }

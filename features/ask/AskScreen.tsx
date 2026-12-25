@@ -1,5 +1,4 @@
 import Feather from '@expo/vector-icons/Feather';
-import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Keyboard,
@@ -12,8 +11,6 @@ import {
 } from 'react-native';
 import Reanimated, {
   Easing,
-  FadeIn,
-  FadeInDown,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -21,61 +18,40 @@ import Reanimated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { ArabicText } from '../../components/ArabicText';
 import { Tap, tick, useReduceMotion } from '../../components/motion';
-import { AnnotatedText } from '../../components/AnnotatedText';
-import { HADITH_COLLECTIONS, type HadithCollection } from '../../constants/hadithCollections';
+import type { HadithCollection } from '../../constants/hadithCollections';
 import { SEARCH_TOPICS, topicTitle } from '../../constants/searchTopics';
 import { SURAH_INDEX } from '../../constants/surahIndex';
-import { useQuranTranslation } from '../../hooks/QuranTranslationProvider';
-import { useTranslation, type TranslationKey } from '../../locales';
-import { prepareQuran, worth, type Found } from '../../services/ask/quranIndex';
-import type { Act } from '../../services/ask/talk';
-import { quranService } from '../../services/quran';
-import type { HadithEntry } from '../../services/search/corpus';
+import { ReadingIn, useQuranTranslation } from '../../hooks/QuranTranslationProvider';
+import { useKeyboardTop } from '../../hooks/useKeyboardTop';
+import { Speaking, useTranslation } from '../../locales';
+import { AT, factsLike } from '../../services/ask/facts';
+import { prepareQuran } from '../../services/ask/quranIndex';
+import { languageOf } from '../../services/ask/spoken';
 import { SURAH_NAMES } from '../../services/search/surahNames';
 import { findSurahs } from '../../services/search/surahs';
-import { splitNarration } from '../../services/text/presentation';
-import {
-  ARABIC_FONT,
-  screenPadding,
-  SERIF_FONT,
-  spacing,
-  tabular,
-  type,
-  useColors,
-} from '../../theme';
-import { clock, countdown } from '../prayer/format';
-import { ScanIcon } from '../halal/ScanIcon';
-import { useSearchCorpus } from '../search/useSearchCorpus';
+import { screenPadding, SERIF_FONT, spacing, useColors } from '../../theme';
 import { AskField, FIELD } from './AskField';
+import { Chip, rise, Thinking, type FeatherName } from './pieces';
+import { Reply, type Doors, type Example } from './Reply';
+import { openMosques, type Inside } from './rooms';
 import { Star } from './Star';
-import { useAnswer, type Answer } from './useAnswer';
+import { useAnswer } from './useAnswer';
 
-type FeatherName = React.ComponentProps<typeof Feather>['name'];
-
-const FIRST = 3;
-const STEP = 5;
-/** Bukhari and Muslim first; the other collections need their grades beside them. */
-const TRUSTED: HadithCollection['id'][] = ['bukhari', 'muslim'];
-const BUKHARI_MB = { ru: 8, en: 5 };
-
-const rise = (index: number) =>
-  FadeInDown.duration(340)
-    .delay(index * 70)
-    .easing(Easing.out(Easing.cubic));
+/** More choices than this at once are read, not seen. */
+const HINTS = 4;
 
 /**
- * One place to ask: an ayah, a hadith, a prayer's time. The field comes down
- * from Today to the thumb, the star opens; while the books are searched light
- * runs round the field, and the answer arrives word by word. After that
+ * One place to ask anything: how to pray, what one may do in a fast, an ayah, a
+ * prayer's time, what to do with sorrow. The field comes down from Today to the
+ * thumb, the star opens; the answer arrives word by word, and after that
  * nothing moves.
  *
- * It is a talk: a greeting is greeted back, and a question is answered in
- * words first, with one ayah under them; more ayahs and the hadiths wait
- * behind a tap. Every answer is the app's own: ayahs from the bundled Quran,
- * hadiths from the stored books, times from the phone's own reckoning. There
- * is no AI behind it, and the screen says so.
+ * It is a talk: a greeting is greeted back, a question is answered in two or
+ * three sentences with one source under them, and the rest waits behind a tap.
+ * Every answer is the app's own: its words were written beforehand, ayahs come
+ * from the bundled Quran, hadiths from the stored books, times from the phone's
+ * own reckoning. There is no AI behind it, and the screen says so.
  */
 export function AskScreen({
   question: first,
@@ -83,10 +59,7 @@ export function AskScreen({
   onBack,
   onOpenAyah,
   onOpenHadith,
-  onOpenQibla,
-  onOpenHalal,
-  onOpenSetup,
-  onOpenGuide,
+  onOpen,
 }: {
   /** Asked before leaving for an ayah: shown again on the way back. */
   question?: string;
@@ -100,10 +73,8 @@ export function AskScreen({
     number: number,
     question: string,
   ) => void;
-  onOpenQibla: () => void;
-  onOpenHalal: () => void;
-  onOpenSetup: () => void;
-  onOpenGuide: () => void;
+  /** Another part of the app, where the answer leads. */
+  onOpen: (room: Inside, question: string) => void;
 }) {
   const { t, language, surahName } = useTranslation();
   const colors = useColors();
@@ -111,7 +82,7 @@ export function AskScreen({
   const reduce = useReduceMotion();
   const screen = useWindowDimensions().height;
   const { selected } = useQuranTranslation();
-  const { question, answer, greeted, busy, ask, clear } = useAnswer(
+  const { question, reply, busy, ask, clear } = useAnswer(
     selected.editions.translation.language === 'ky',
     first,
   );
@@ -122,17 +93,7 @@ export function AskScreen({
   // The keyboard's top edge, and how much of this screen it covers. Where the
   // system already shrinks the window, that is nothing.
   const [height, setHeight] = useState(screen);
-  const [keyboard, setKeyboard] = useState<number | null>(null);
-  useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', (event) =>
-      setKeyboard(event.endCoordinates.screenY),
-    );
-    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboard(null));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
+  const keyboard = useKeyboardTop();
   const covered = keyboard === null ? 0 : Math.max(0, height - keyboard);
   const foot = keyboard === null ? Math.max(insets.bottom, 12) + 8 : covered + 10;
 
@@ -151,7 +112,7 @@ export function AskScreen({
   }, [fall, first]);
   const fallen = useAnimatedStyle(() => ({ transform: [{ translateY: fall.value }] }));
 
-  // The books are made ready once the screen has arrived.
+  // The words of the Quran are made ready once the screen has arrived.
   useEffect(() => {
     const timer = setTimeout(() => void prepareQuran(), 700);
     return () => clearTimeout(timer);
@@ -174,40 +135,52 @@ export function AskScreen({
   const typed = text.trim();
   const hints = useMemo(() => {
     if (typed.length < 2) return [];
-    const surahs = findSurahs(typed, SURAH_NAMES, 3).map((number) => ({
+    // Offered in the language it is typed in, as it will be answered.
+    const spoken = languageOf(typed, language);
+    const at = AT[spoken];
+    const surahs = findSurahs(typed, SURAH_NAMES, 2).map((number) => ({
       key: `s${number}`,
       icon: 'book-open' as FeatherName,
       title: `${number}. ${surahName(SURAH_INDEX[number - 1])}`,
       open: () => onOpenAyah(number, 1, question),
     }));
+    const questions = factsLike(typed, at, HINTS).map((fact) => ({
+      key: fact.id,
+      icon: 'help-circle' as FeatherName,
+      title: fact.q[at],
+      open: () => send(fact.q[at]),
+    }));
     const low = typed.toLowerCase();
     const topics = SEARCH_TOPICS.filter((topic) =>
-      topicTitle(topic, language)
+      topicTitle(topic, spoken)
         .toLowerCase()
         .split(/[\s()-]+/)
         .some((word) => word.startsWith(low)),
     )
-      .slice(0, 2)
+      .slice(0, 1)
       .map((topic) => ({
         key: topic.id,
         icon: topic.icon as FeatherName,
-        title: topicTitle(topic, language),
+        title: topicTitle(topic, spoken),
         // The topic's first word is enough for it to be understood.
-        open: () => send(topicTitle(topic, language).split(/\s/)[0]),
+        open: () => send(topicTitle(topic, spoken).split(/\s/)[0]),
       }));
-    return [...surahs, ...topics].slice(0, 4);
+    return [...surahs, ...topics, ...questions].slice(0, HINTS);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typed, language]);
 
-  const examples: { icon: FeatherName; title: string }[] = [
-    { icon: 'book-open', title: t('ask.ex1') },
+  const examples: Example[] = [
+    { icon: 'help-circle', title: t('ask.ex1') },
     { icon: 'sun', title: t('ask.ex2') },
-    { icon: 'bookmark', title: t('ask.ex3') },
-    { icon: 'help-circle', title: t('ask.ex4') },
+    { icon: 'help-circle', title: t('ask.ex3') },
+    { icon: 'heart', title: t('ask.ex4') },
   ];
-  const chip = (item: { icon: FeatherName; title: string }, index: number, onPress: () => void) => (
-    <Chip key={item.title} {...item} index={index} onPress={onPress} />
-  );
+  const doors: Doors = {
+    onAyah: (surah, ayah) => onOpenAyah(surah, ayah, question),
+    onHadith: (collection, book, number) => onOpenHadith(collection, book, number, question),
+    onRoom: (room) => (room === 'map' ? openMosques(language) : onOpen(room, question)),
+    onAsk: send,
+  };
 
   const writing = keyboard !== null;
   return (
@@ -261,8 +234,17 @@ export function AskScreen({
             )}
             <View style={styles.chips}>
               {typed.length < 2
-                ? examples.map((item, index) => chip(item, index + 4, () => send(item.title)))
-                : hints.map((item) => chip(item, 0, item.open))}
+                ? examples.map((item, index) => (
+                    <Chip
+                      key={item.title}
+                      {...item}
+                      index={index + 4}
+                      onPress={() => send(item.title)}
+                    />
+                  ))
+                : hints.map(({ key, icon, title, open }) => (
+                    <Chip key={key} icon={icon} title={title} index={0} onPress={open} />
+                  ))}
             </View>
           </View>
         ) : (
@@ -275,22 +257,12 @@ export function AskScreen({
               <Text style={[styles.asked, { color: colors.textPrimary }]}>{question}</Text>
             </Reanimated.View>
             {busy && <Thinking />}
-            {answer && greeted.length > 0 && <Say>{wordsBack(greeted, t)}</Say>}
-            {answer && (
-              <Reply
-                key={question}
-                answer={answer}
-                onAyah={(surah, ayah) => onOpenAyah(surah, ayah, question)}
-                onHadith={(entry) =>
-                  onOpenHadith(entry.collection, entry.book, entry.number, question)
-                }
-                onOpenQibla={onOpenQibla}
-                onOpenHalal={onOpenHalal}
-                onOpenSetup={onOpenSetup}
-                onOpenGuide={onOpenGuide}
-                examples={examples}
-                onAsk={send}
-              />
+            {reply && (
+              <Speaking language={reply.language}>
+                <ReadingIn language={reply.language === language ? null : reply.language}>
+                  <Reply key={question} reply={reply} examples={examples} doors={doors} />
+                </ReadingIn>
+              </Speaking>
             )}
           </>
         )}
@@ -321,497 +293,6 @@ export function AskScreen({
   );
 }
 
-/** Something to ask or open, in one tap. */
-function Chip({
-  icon,
-  title,
-  index,
-  onPress,
-}: {
-  icon: FeatherName;
-  title: string;
-  index: number;
-  onPress: () => void;
-}) {
-  const colors = useColors();
-  return (
-    <Reanimated.View entering={rise(index)}>
-      <Tap
-        onPress={onPress}
-        accessibilityRole="button"
-        radius={26}
-        style={[styles.chip, { backgroundColor: colors.raised }]}
-      >
-        <Feather name={icon} size={19} color={colors.accent} />
-        <Text style={[type.body, styles.shrink, { color: colors.textPrimary }]}>{title}</Text>
-      </Tap>
-    </Reanimated.View>
-  );
-}
-
-/** The star turning, and three bars where the answer will stand. */
-function Thinking() {
-  const { t } = useTranslation();
-  const colors = useColors();
-  return (
-    <Reanimated.View entering={FadeIn.duration(200)} style={styles.thinking}>
-      <View style={styles.lead}>
-        <Star size={34} mode="think" />
-        <Text style={[type.body, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
-          {t('ask.busy')}
-        </Text>
-      </View>
-      {[100, 86, 58].map((share) => (
-        <View
-          key={share}
-          style={[styles.bar, { width: `${share}%`, backgroundColor: colors.surface }]}
-        />
-      ))}
-    </Reanimated.View>
-  );
-}
-
-/** A line said word by word; a screen reader hears it whole. */
-function Say({ children }: { children: string }) {
-  const colors = useColors();
-  const reduce = useReduceMotion();
-  return (
-    <View style={styles.lead}>
-      <Star size={34} mode="still" />
-      <View style={styles.words} accessible accessibilityLabel={children}>
-        {reduce ? (
-          <Text style={[styles.said, { color: colors.textPrimary }]}>{children}</Text>
-        ) : (
-          children.split(' ').map((word, index) => (
-            <Reanimated.Text
-              key={index}
-              entering={FadeIn.duration(260).delay(Math.min(index, 24) * 40)}
-              style={[styles.said, { color: colors.textPrimary }]}
-            >
-              {`${word} `}
-            </Reanimated.Text>
-          ))
-        )}
-      </View>
-    </View>
-  );
-}
-
-/** What is said back to a greeting, to thanks, to "who are you". */
-function wordsBack(acts: Act[], t: (key: TranslationKey) => string): string {
-  return acts.map((act) => t(`ask.talk.${act}`)).join(' ');
-}
-
-function Reply({
-  answer,
-  onAyah,
-  onHadith,
-  onOpenQibla,
-  onOpenHalal,
-  onOpenSetup,
-  onOpenGuide,
-  examples,
-  onAsk,
-}: {
-  answer: Answer;
-  onAyah: (surah: number, ayah: number) => void;
-  onHadith: (entry: HadithEntry) => void;
-  onOpenQibla: () => void;
-  onOpenHalal: () => void;
-  onOpenSetup: () => void;
-  onOpenGuide: () => void;
-  examples: { icon: FeatherName; title: string }[];
-  onAsk: (question: string) => void;
-}) {
-  const { t } = useTranslation();
-  const colors = useColors();
-  const button = (title: string, icon: React.ReactNode, onPress: () => void) => (
-    <Reanimated.View entering={rise(3)}>
-      <Tap
-        onPress={onPress}
-        accessibilityRole="button"
-        radius={26}
-        style={[styles.button, { backgroundColor: colors.accent }]}
-      >
-        {icon}
-        <Text style={[type.body, styles.strong, { color: colors.onAccent }]}>{title}</Text>
-      </Tap>
-    </Reanimated.View>
-  );
-  const picture = (name: FeatherName) => <Feather name={name} size={20} color={colors.onAccent} />;
-
-  switch (answer.kind) {
-    case 'talk': {
-      // After a greeting alone: what may one ask here?
-      const open = answer.acts.every((act) => act === 'salam' || act === 'hello');
-      const more = answer.acts.some((act) => act !== 'bye' && act !== 'thanks');
-      // "And how are you?" — two ways to answer that the books speak to.
-      const next = answer.acts.includes('how')
-        ? (['ask.feel1', 'ask.feel2'] as const).map((key) => ({
-            icon: 'heart' as FeatherName,
-            title: t(key),
-          }))
-        : examples;
-      return (
-        <>
-          <Say>{`${wordsBack(answer.acts, t)}${open ? ` ${t('ask.talk.open')}` : ''}`}</Say>
-          {more && (
-            <View style={[styles.chips, styles.after]}>
-              {next.map((item, index) => (
-                <Chip
-                  key={item.title}
-                  index={index + 3}
-                  {...item}
-                  onPress={() => onAsk(item.title)}
-                />
-              ))}
-            </View>
-          )}
-        </>
-      );
-    }
-    case 'guide':
-      return (
-        <>
-          <Say>{t(answer.rakats ? 'ask.rakats' : 'ask.guide')}</Say>
-          {button(t('guide.title'), picture('compass'), onOpenGuide)}
-        </>
-      );
-    case 'time': {
-      const name = t(`prayer.${answer.name}`);
-      return (
-        <>
-          <Say>{t(answer.tomorrow ? 'ask.timeTomorrow' : 'ask.time', { name })}</Say>
-          <Reanimated.View entering={rise(2)}>
-            <Text style={[styles.clock, tabular, { color: colors.textPrimary }]}>
-              {clock(answer.at)}
-            </Text>
-            <Text style={[styles.said, tabular, { color: colors.textPrimary }]}>
-              {countdown(new Date(), answer.at, t)}
-            </Text>
-          </Reanimated.View>
-          <Note index={4}>{t('ask.counted', { place: answer.place })}</Note>
-        </>
-      );
-    }
-    case 'noCity':
-      return (
-        <>
-          <Say>{t('ask.noCity')}</Say>
-          {button(t('ask.pickCity'), picture('map-pin'), onOpenSetup)}
-        </>
-      );
-    case 'qibla':
-      return (
-        <>
-          <Say>{t('ask.qibla')}</Say>
-          {button(t('ask.openQibla'), picture('navigation'), onOpenQibla)}
-        </>
-      );
-    case 'halal':
-      return (
-        <>
-          <Say>{t('ask.halal')}</Say>
-          {button(t('ask.openHalal'), <ScanIcon size={22} color={colors.onAccent} />, onOpenHalal)}
-        </>
-      );
-    case 'ruling':
-      return (
-        <>
-          <Say>{t(answer.ayahs.length > 0 ? 'ask.rulingAyahs' : 'ask.ruling')}</Say>
-          {answer.ayahs.map((found, index) => (
-            <AyahCard
-              key={`${found.surah}:${found.ayah}`}
-              found={found}
-              index={index + 2}
-              onOpen={onAyah}
-            />
-          ))}
-          {answer.ayahs.length === 0 &&
-            answer.words !== '' &&
-            button(t('ask.searchWords', { words: answer.words }), picture('search'), () =>
-              onAsk(answer.words),
-            )}
-        </>
-      );
-    case 'verse':
-      return <VerseReply surah={answer.surah} ayah={answer.ayah} onOpen={onAyah} />;
-    case 'found':
-      return <FoundReply answer={answer} onAyah={onAyah} onHadith={onHadith} />;
-    case 'nothing':
-      return <Say>{t('ask.nothing')}</Say>;
-  }
-}
-
-function Note({ children, index }: { children: string; index: number }) {
-  const colors = useColors();
-  return (
-    <Reanimated.View entering={rise(index)}>
-      <Text style={[type.small, { color: colors.textSecondary }]}>{children}</Text>
-    </Reanimated.View>
-  );
-}
-
-/** An ayah as the books have it: its place, the Arabic, the translation chosen for reading. */
-function AyahCard({
-  found,
-  index,
-  onOpen,
-}: {
-  found: Found;
-  index: number;
-  onOpen: (surah: number, ayah: number) => void;
-}) {
-  const { surahName } = useTranslation();
-  const colors = useColors();
-  const { selected } = useQuranTranslation();
-  const verse = useMemo(() => {
-    const own = quranService.getSurahSync(found.surah, selected.editions);
-    if (own) return own.verses[found.ayah - 1];
-    // This translation is not on the phone: the Arabic alone rather than another translation.
-    const arabic = quranService.getSurahSync(found.surah)?.verses[found.ayah - 1];
-    return arabic ? { ...arabic, translation: '' } : undefined;
-  }, [found.surah, found.ayah, selected.editions]);
-  if (!verse) return null;
-  return (
-    <Reanimated.View entering={rise(index)}>
-      <Tap
-        onPress={() => onOpen(found.surah, found.ayah)}
-        accessibilityRole="button"
-        sink={0.99}
-        radius={16}
-        style={styles.card}
-      >
-        <View style={styles.place}>
-          <Text style={[styles.ref, styles.flex, { color: colors.highlight }]}>
-            {`${surahName(SURAH_INDEX[found.surah - 1])}, ${found.surah}:${found.ayah}`}
-          </Text>
-          <Feather name="chevron-right" size={20} color={colors.highlight} />
-        </View>
-        <ArabicText style={[styles.arabic, { color: colors.textPrimary }]}>
-          {verse.arabic}
-        </ArabicText>
-        {verse.translation !== '' && (
-          <AnnotatedText style={[styles.translation, { color: colors.textPrimary }]}>
-            {verse.translation}
-          </AnnotatedText>
-        )}
-      </Tap>
-    </Reanimated.View>
-  );
-}
-
-function VerseReply({
-  surah,
-  ayah,
-  onOpen,
-}: {
-  surah: number;
-  ayah?: number;
-  onOpen: (surah: number, ayah: number) => void;
-}) {
-  const { t, surahName, versesLabel } = useTranslation();
-  const colors = useColors();
-  const summary = SURAH_INDEX[surah - 1];
-  const name = surahName(summary);
-  return (
-    <>
-      <Say>
-        {ayah
-          ? t('ask.ayah', { surah: name, n: ayah })
-          : `${name} — ${t('ask.surah', { n: surah })}, ${versesLabel(summary.versesCount)}`}
-      </Say>
-      <AyahCard found={{ surah, ayah: ayah ?? 1 }} index={2} onOpen={onOpen} />
-      <Reanimated.View entering={rise(4)}>
-        <Tap
-          onPress={() => onOpen(surah, ayah ?? 1)}
-          accessibilityRole="button"
-          radius={26}
-          style={[styles.button, { backgroundColor: colors.accent }]}
-        >
-          <Feather name="book-open" size={20} color={colors.onAccent} />
-          <Text style={[type.body, styles.strong, { color: colors.onAccent }]}>
-            {t('ask.open')}
-          </Text>
-        </Tap>
-      </Reanimated.View>
-    </>
-  );
-}
-
-function FoundReply({
-  answer,
-  onAyah,
-  onHadith,
-}: {
-  answer: Extract<Answer, { kind: 'found' }>;
-  onAyah: (surah: number, ayah: number) => void;
-  onHadith: (entry: HadithEntry) => void;
-}) {
-  const { t, language } = useTranslation();
-  const colors = useColors();
-  // Answered in words, one ayah is enough to begin with; the nearest ones only when asked for.
-  const first = answer.near || answer.hadithFirst ? 0 : answer.summary ? 1 : FIRST;
-  const [ayahs, setAyahs] = useState(first);
-  const [hadiths, setHadiths] = useState(answer.hadithFirst ? FIRST : 0);
-  const books = language === 'en' ? 'en' : 'ru';
-  const corpus = useSearchCorpus('ru', books);
-
-  const found = useMemo(() => {
-    // Ranked like the ayahs, and all of them: the number said is the real one.
-    return TRUSTED.flatMap((id) => corpus.hadith[id] ?? [])
-      .map((entry) => ({
-        entry,
-        score:
-          entry.collection === answer.known?.collection && entry.number === answer.known.number
-            ? Infinity
-            : worth(entry.search, answer.terms[books], !answer.byTopic),
-      }))
-      .filter((item) => item.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .map((item) => item.entry);
-  }, [answer, books, corpus.hadith]);
-
-  const more = (onPress: () => void) => (
-    <Tap onPress={onPress} accessibilityRole="button" radius={20} style={styles.more}>
-      <Text style={[type.body, styles.strong, { color: colors.accent }]}>{t('ask.more')}</Text>
-    </Tap>
-  );
-  const heading = (title: string) => (
-    <Text style={[type.heading, styles.heading, { color: colors.textPrimary }]}>{title}</Text>
-  );
-
-  const state = corpus.hadithState.bukhari;
-  const hadithPart = (
-    <View key="hadith" style={styles.part}>
-      {hadiths > 0 && found.length > 0 && heading(t('ask.hadith'))}
-      {found.slice(0, hadiths).map((entry, index) => (
-        <Reanimated.View key={`${entry.collection}${entry.number}`} entering={rise(index % STEP)}>
-          <Tap
-            onPress={() => onHadith(entry)}
-            accessibilityRole="button"
-            sink={0.99}
-            radius={16}
-            style={styles.card}
-          >
-            <View style={styles.place}>
-              <Text style={[styles.ref, styles.flex, { color: colors.highlight }]}>
-                {`${bookName(entry.collection, language)}, № ${entry.number}`}
-              </Text>
-              <Feather name="chevron-right" size={20} color={colors.highlight} />
-            </View>
-            {/* The report, not the chain of narrators before it. */}
-            <AnnotatedText style={[styles.translation, { color: colors.textPrimary }]}>
-              {short(splitNarration(entry.text).body)}
-            </AnnotatedText>
-          </Tap>
-        </Reanimated.View>
-      ))}
-      {hadiths > 0 && found.length > hadiths && more(() => setHadiths((n) => n + STEP))}
-      {hadiths === 0 && found.length > 0 && (
-        <Chip
-          icon="book"
-          title={t('ask.hadithOn', { n: found.length })}
-          index={4}
-          onPress={() => setHadiths(FIRST)}
-        />
-      )}
-      {state === 'loading' ? (
-        <Text style={[type.small, { color: colors.textSecondary }]}>{t('ask.gettingHadith')}</Text>
-      ) : (
-        state !== 'ready' && (
-          <Tap
-            onPress={() => corpus.downloadHadith('bukhari')}
-            accessibilityRole="button"
-            radius={26}
-            style={[styles.chip, { backgroundColor: colors.raised }]}
-          >
-            <Feather name="download" size={19} color={colors.accent} />
-            <Text style={[type.body, styles.shrink, { color: colors.textPrimary }]}>
-              {t('ask.getHadith', { n: BUKHARI_MB[books] })}
-            </Text>
-          </Tap>
-        )
-      )}
-    </View>
-  );
-  const ayahPart = answer.ayahs.length > 0 && (
-    <View key="ayahs" style={styles.part}>
-      {answer.hadithFirst && ayahs > 0 && heading(t('ask.ayahs'))}
-      {answer.ayahs.slice(0, ayahs).map((item, index) => (
-        <AyahCard
-          key={`${item.surah}:${item.ayah}`}
-          found={item}
-          index={ayahs === first ? index + 2 : index % STEP}
-          onOpen={onAyah}
-        />
-      ))}
-      {answer.ayahs.length > ayahs &&
-        (ayahs > 1 ? (
-          more(() => setAyahs((n) => n + STEP))
-        ) : (
-          <Chip
-            icon="book-open"
-            title={
-              answer.near
-                ? t('ask.showNear')
-                : t('ask.moreAyahs', { n: answer.ayahs.length - ayahs })
-            }
-            index={3}
-            onPress={() => setAyahs(FIRST)}
-          />
-        ))}
-    </View>
-  );
-
-  const nothing = answer.ayahs.length === 0 && found.length === 0 && state === 'ready';
-  return (
-    <>
-      <Say>
-        {nothing
-          ? t('ask.nothing')
-          : answer.summary && !answer.hadithFirst
-            ? answer.summary
-            : answer.ayahs.length === 0
-              ? t('ask.onlyHadith', { words: answer.about })
-              : answer.hadithFirst
-                ? found.length > 0
-                  ? t('ask.foundBoth', {
-                      about: answer.about,
-                      h: found.length,
-                      n: answer.ayahs.length,
-                    })
-                  : state === 'missing' || state === 'error'
-                    ? t('ask.hadithNeeded', { n: answer.ayahs.length })
-                    : t('ask.foundWords', { words: answer.about, n: answer.ayahs.length })
-                : answer.byTopic
-                  ? t('ask.foundTopic', { topic: answer.about, n: answer.ayahs.length })
-                  : t(answer.near ? 'ask.foundNear' : 'ask.foundWords', {
-                      words: answer.about,
-                      n: answer.ayahs.length,
-                    })}
-      </Say>
-      {answer.hadithFirst ? [hadithPart, ayahPart] : [ayahPart, hadithPart]}
-      {answer.summary && !answer.hadithFirst ? (
-        <Note index={5}>{t('ask.inShort')}</Note>
-      ) : (
-        ayahs + hadiths > 0 && <Note index={5}>{t('ask.byWords')}</Note>
-      )}
-    </>
-  );
-}
-
-function bookName(id: HadithCollection['id'], language: string): string {
-  const book = HADITH_COLLECTIONS.find((item) => item.id === id);
-  return book ? (language === 'en' ? book.nameEn : book.nameRu) : id;
-}
-
-/** A long report is cut at a word, with a mark: the whole of it is one tap away. */
-function short(text: string): string {
-  if (text.length <= 420) return text;
-  return `${text.slice(0, text.lastIndexOf(' ', 400))} …`;
-}
-
 const styles = StyleSheet.create({
   container: { flex: 1 },
   head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
@@ -822,20 +303,8 @@ const styles = StyleSheet.create({
   greeting: { flex: 1, justifyContent: 'flex-end' },
   welcome: { flex: 1, justifyContent: 'center', rowGap: 14, paddingBottom: spacing.lg },
   title: { fontFamily: SERIF_FONT, fontSize: 38, lineHeight: 46 },
-  about: { fontSize: 16, lineHeight: 24 },
+  about: { fontSize: 17, lineHeight: 25 },
   chips: { rowGap: 8, alignItems: 'flex-start' },
-  after: { marginTop: 10 },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    columnGap: 12,
-    minHeight: 52,
-    paddingHorizontal: 18,
-    paddingVertical: 8,
-    borderRadius: 26,
-  },
-  shrink: { flexShrink: 1 },
   bubble: {
     alignSelf: 'flex-end',
     maxWidth: '82%',
@@ -846,40 +315,6 @@ const styles = StyleSheet.create({
     marginBottom: 26,
   },
   asked: { fontSize: 18, lineHeight: 25 },
-  thinking: { rowGap: 14 },
-  bar: { height: 14, borderRadius: 7 },
-  lead: { flexDirection: 'row', columnGap: 12, alignItems: 'flex-start', marginBottom: 12 },
-  words: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', paddingTop: 4 },
-  said: { fontSize: 18, lineHeight: 27 },
-  clock: { fontFamily: SERIF_FONT, fontSize: 76, lineHeight: 88 },
-  card: { paddingVertical: 10, marginBottom: 6 },
-  place: { flexDirection: 'row', alignItems: 'center', minHeight: 36 },
-  ref: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
-  flex: { flex: 1 },
-  arabic: {
-    fontFamily: ARABIC_FONT,
-    fontSize: 27,
-    lineHeight: 58,
-    textAlign: 'right',
-    writingDirection: 'rtl',
-    marginBottom: 6,
-  },
-  translation: { fontSize: 17, lineHeight: 27 },
-  strong: { fontWeight: '600' },
-  button: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    columnGap: 10,
-    minHeight: 54,
-    borderRadius: 27,
-    paddingHorizontal: 20,
-    marginTop: 14,
-    marginBottom: 12,
-  },
-  more: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start', paddingRight: 16 },
-  part: { marginBottom: 14, rowGap: 2 },
-  heading: { marginTop: 10, marginBottom: 6 },
   veil: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   dock: { position: 'absolute', left: screenPadding, right: screenPadding },
 });

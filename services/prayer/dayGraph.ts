@@ -4,28 +4,35 @@
  * sunrise and Maghrib.
  *
  * Time does not run evenly along it: the five prayers (and sunrise) stand at
- * fixed places, each with room for its name and clock time, and time runs
- * evenly between two neighbours. So the short winter stretch from Asr to
- * Maghrib is as easy to read as a long one.
+ * fixed places, each with room for its name, and so do the three times not to
+ * pray: ten minutes to scale would be a pixel or two under the point of the
+ * noon. Between two neighbours time runs evenly, so whatever stands on the
+ * line — the sun, a red stretch, a prayer — is before or after the others
+ * exactly as it is in the day.
  */
-import type { DayTime } from './prayerTimes';
+import type { DayTime, ForbiddenKind, Span } from './prayerTimes';
 
 /** Where each time stands, as a share of the width. */
 export const PLACE: Record<DayTime, number> = {
   fajr: 0.1,
-  sunrise: 0.255,
-  dhuhr: 0.415,
-  asr: 0.573,
-  maghrib: 0.728,
-  isha: 0.883,
+  sunrise: 0.205,
+  dhuhr: 0.39,
+  asr: 0.56,
+  maghrib: 0.73,
+  isha: 0.9,
 };
+/** How much of the width each time not to pray takes. */
+export const RED = 0.056;
+const RISE = PLACE.sunrise;
+const NOON = PLACE.dhuhr;
+const SET = PLACE.maghrib;
 const ORDER: readonly DayTime[] = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
-/** Over the noon stands the hand's label: it never lies on the line. */
-export const TOP = 50;
-export const HORIZON = 116;
+/** Over the noon there is room for the sun and the time above it. */
+export const TOP = 54;
+export const HORIZON = 118;
 /** How deep the night runs under the horizon. */
-const DEPTH = 16;
+const DEPTH = 9;
 
 export interface Graph {
   width: number;
@@ -38,15 +45,27 @@ export interface Graph {
 export function graphOf(
   width: number,
   times: Record<DayTime, Date>,
+  forbidden: readonly (Span & { kind: ForbiddenKind })[],
   nightBefore: number,
   nightAfter: number,
 ): Graph {
-  const at = ORDER.map((name) => times[name].getTime());
-  return {
-    width,
-    at: [at[0] - nightBefore / 2, ...at, at[5] + nightAfter / 2],
-    x: [0.03, ...ORDER.map((name) => PLACE[name]), 0.97].map((share) => share * width),
-  };
+  const red = (kind: ForbiddenKind) => forbidden.find((span) => span.kind === kind)!;
+  const knots: [number, number][] = [
+    [times.fajr.getTime() - nightBefore / 2, 0.03],
+    [times.fajr.getTime(), PLACE.fajr],
+    [times.sunrise.getTime(), RISE],
+    [red('sunrise').end.getTime(), RISE + RED],
+    [red('zenith').start.getTime(), NOON - RED],
+    [times.dhuhr.getTime(), NOON],
+    [times.asr.getTime(), PLACE.asr],
+    [red('sunset').start.getTime(), SET - RED],
+    [times.maghrib.getTime(), SET],
+    [times.isha.getTime(), PLACE.isha],
+    [times.isha.getTime() + nightAfter / 2, 0.97],
+  ];
+  // Far north in winter one may run into the next: the line never goes back.
+  for (let i = 1; i < knots.length; i++) knots[i][0] = Math.max(knots[i][0], knots[i - 1][0]);
+  return { width, at: knots.map(([at]) => at), x: knots.map(([, share]) => share * width) };
 }
 
 /** Where an instant of this day stands. */
@@ -76,9 +95,9 @@ export function instantAt(graph: Graph, px: number): number {
 /** The height of the line at a place. Also runs on the UI thread, under the sun and the finger. */
 export function yOf(width: number, px: number): number {
   'worklet';
-  const rise = 0.255 * width;
-  const noon = 0.415 * width;
-  const set = 0.728 * width;
+  const rise = RISE * width;
+  const noon = NOON * width;
+  const set = SET * width;
   const high = HORIZON - TOP;
   if (px >= rise && px <= set) {
     const share = px < noon ? (noon - px) / (noon - rise) : (px - noon) / (set - noon);
@@ -88,6 +107,18 @@ export function yOf(width: number, px: number): number {
   const slope = (high * Math.PI) / 2 / (px < rise ? noon - rise : set - noon);
   const away = px < rise ? rise - px : px - set;
   return HORIZON + DEPTH * (1 - Math.exp((-slope * away) / DEPTH));
+}
+
+/**
+ * How far to the side the label of the sun stands: away from the line where it
+ * climbs or falls, so that the time over the sun never lies on it; straight
+ * above it at noon and at night. `reach` is the furthest it goes.
+ */
+export function asideOf(width: number, px: number, reach: number): number {
+  'worklet';
+  // The slope over the label's own breadth, not at one point: near a crest the line turns fast.
+  const steep = (yOf(width, px - 14) - yOf(width, px + 14)) / 14;
+  return Math.max(-reach, Math.min(reach, -steep * reach * 0.8));
 }
 
 /** The line from one place to another, as an SVG path. */

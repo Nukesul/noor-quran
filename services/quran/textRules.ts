@@ -88,3 +88,9 @@ export function separateBismillah(text: string, expectsBismillahHeader: boolean)
 
   return text.slice(boundary + 1);
 }
+
+/** An ayah's own words, from the text as it is bundled. */
+export function ayahText(raw: string, numberInSurah: number, opensWithBismillah: boolean): string {
+  const text = stripByteOrderMark(raw);
+  return numberInSurah === 1 ? separateBismillah(text, opensWithBismillah) : text;
+}

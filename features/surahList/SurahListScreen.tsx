@@ -1,238 +1,156 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { FlatList, StyleSheet, Text, TextInput, View, type ListRenderItem } from 'react-native';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { BackHandler, FlatList, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
 
-import { Tap } from '../../components/motion';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
-import { BackButton } from '../../components/BackButton';
+import { NavRow } from '../../components/NavRow';
+import { SafeArea } from '../../components/SafeArea';
+import { SearchField } from '../../components/SearchField';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useTranslation } from '../../locales';
-import { screenPadding, spacing, typography, useColors } from '../../theme';
+import { prepareQuran } from '../../services/ask/quranIndex';
+import { SURAH_NAMES } from '../../services/search/surahNames';
+import { findSurahs } from '../../services/search/surahs';
+import { screenPadding, spacing, useColors } from '../../theme';
 import type { SurahSummary } from '../../types/quran';
 import { SurahListItem } from './components/SurahListItem';
 
-interface SurahListScreenProps {
-  onSelectSurah: (surahNumber: number) => void;
-  /**
-   * Omitted when the list is a root screen with nowhere to go back to; the
-   * control is then not rendered at all rather than shown as a dead end.
-   */
-  onBack?: () => void;
-  /** As the Quran tab: where reading stopped and the bookmarks, above the list. */
-  top?: ReactNode;
+/** Surahs by the beginning of a number, or by a name however it is written. */
+function surahsFor(query: string): readonly SurahSummary[] {
+  if (query === '') return SURAH_INDEX;
+  if (/^\d+$/.test(query))
+    return SURAH_INDEX.filter(({ number }) => String(number).startsWith(query));
+  return findSurahs(query, SURAH_NAMES, SURAH_INDEX.length).map(
+    (number) => SURAH_INDEX[number - 1],
+  );
+}
+
+/** "2:255", "2 255": an ayah that exists. */
+function placeIn(query: string): { surah: SurahSummary; ayah: number } | null {
+  const match = /^(\d{1,3})\s*[:.,\s]\s*(\d{1,3})$/.exec(query);
+  const surah = match ? SURAH_INDEX[Number(match[1]) - 1] : undefined;
+  const ayah = Number(match?.[2]);
+  return surah && ayah >= 1 && ayah <= surah.versesCount ? { surah, ayah } : null;
 }
 
 /**
- * All 114 surahs, straight from the bundled SURAH_INDEX — no network, no
- * loading state, instant on open.
+ * The Quran tab: where reading stopped, one field, and the 114 surahs, straight
+ * from the bundled index — no network, nothing to wait for.
  *
- * SURAH_INDEX is the single source of truth for surah metadata; this screen
- * only renders it.
- *
- * Search filters by number, transliteration, Arabic name, and the Russian
- * translated name — so typing "2", "Al-Baqarah", "البقرة", or "Корова" all
- * find surah 2.
+ * The one field finds a surah by its name or number and an ayah by its place;
+ * any other word it hands on to the search in the texts, so nobody has to
+ * choose between two searches before typing.
  */
-type Filter = 'all' | 'meccan' | 'medinan';
-
-const FILTERS: readonly Filter[] = ['all', 'meccan', 'medinan'];
-
-export function SurahListScreen({ onSelectSurah, onBack, top }: SurahListScreenProps) {
-  const { t } = useTranslation();
+export function SurahListScreen({
+  isShown,
+  top,
+  onOpen,
+  onSearch,
+}: {
+  /** False while another tab or screen covers it: "back" is not for it then. */
+  isShown: boolean;
+  /** The title, where reading stopped, the bookmarks. */
+  top: ReactNode;
+  onOpen: (surah: number, ayah: number) => void;
+  /** Looking for words in the ayahs and hadiths. */
+  onSearch: (words: string) => void;
+}) {
+  const { t, surahName } = useTranslation();
   const colors = useColors();
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<Filter>('all');
+  const [text, setText] = useState('');
+  const query = text.trim();
+  const isSearching = text !== '';
+  const surahs = useMemo(() => surahsFor(query), [query]);
+  const place = useMemo(() => placeIn(query), [query]);
 
-  const filtered = useMemo(() => {
-    const trimmed = query.trim().toLowerCase();
-    const pool =
-      filter === 'all'
-        ? SURAH_INDEX
-        : SURAH_INDEX.filter((surah) => surah.revelationPlace === filter);
-    if (!trimmed) return pool;
-
-    return pool.filter((surah) => {
-      // By number — exact or prefix match.
-      if (String(surah.number).startsWith(trimmed)) return true;
-      // By transliteration (Latin).
-      if (surah.transliteration.toLowerCase().includes(trimmed)) return true;
-      // By Arabic name.
-      if (surah.arabicName.includes(trimmed)) return true;
-      // By translated name (Russian meaning).
-      if (surah.translatedName.toLowerCase().includes(trimmed)) return true;
-      return false;
+  // Back leaves the search first, and only then the tab.
+  useEffect(() => {
+    if (!isSearching || !isShown) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setText('');
+      return true;
     });
-  }, [query, filter]);
+    return () => subscription.remove();
+  }, [isSearching, isShown]);
 
+  const openSurah = useCallback((surah: number) => onOpen(surah, 1), [onOpen]);
   const renderItem: ListRenderItem<SurahSummary> = useCallback(
-    ({ item }) => <SurahListItem surah={item} onSelect={onSelectSurah} />,
-    [onSelectSurah],
+    ({ item }) => <SurahListItem surah={item} onSelect={openSurah} />,
+    [openSurah],
   );
+  const submit = () => {
+    if (query === '') return;
+    if (place) onOpen(place.surah.number, place.ayah);
+    else if (surahs.length === 1) openSurah(surahs[0].number);
+    else onSearch(query);
+  };
 
   return (
-    <SafeAreaView
+    <SafeArea
       style={[styles.container, { backgroundColor: colors.background }]}
       edges={['top', 'bottom']}
     >
-      {/*
-        Deliberately outside the list, matching the Reader: inside it, getting
-        back from surah 114 would mean scrolling up past 113 rows first. iOS has
-        no hardware back, so this is the only way out of the list there.
-      */}
-      {onBack && <BackButton onPress={onBack} accessibilityLabel={t('common.back')} />}
-
       <FlatList
-        data={filtered}
+        data={surahs}
         renderItem={renderItem}
         keyExtractor={(surah) => String(surah.number)}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.textPrimary }]}>
-              {top ? t('tabs.quran') : t('surahList.title')}
-            </Text>
-            {top}
-
-            <View style={[styles.searchContainer, { backgroundColor: colors.verseSelected }]}>
-              <TextInput
-                value={query}
-                onChangeText={setQuery}
-                placeholder={t('surahList.searchPlaceholder')}
-                placeholderTextColor={colors.textSecondary}
-                style={[styles.searchInput, { color: colors.textPrimary }]}
-                autoCorrect={false}
-                autoCapitalize="none"
-                returnKeyType="search"
-                accessibilityLabel={t('surahList.searchPlaceholder')}
+            {/* While looking for something, only what was found is on the screen. */}
+            {query === '' && top}
+            <SearchField
+              value={text}
+              onChange={setText}
+              onSubmit={submit}
+              // While a word is being written, the ayahs are made ready to be looked in.
+              onFocus={() => void prepareQuran()}
+              placeholder={t('surahList.searchPlaceholder')}
+            />
+            {place && (
+              <NavRow
+                icon="book-open"
+                accent
+                title={`${surahName(place.surah)}, ${place.surah.number}:${place.ayah}`}
+                onPress={submit}
               />
-              {query.length > 0 && (
-                <Tap
-                  onPress={() => setQuery('')}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('reader.close')}
-                  style={styles.searchClear}
-                >
-                  <Text style={[styles.searchClearText, { color: colors.textSecondary }]}>✕</Text>
-                </Tap>
-              )}
-            </View>
-
-            <View style={styles.filters}>
-              {FILTERS.map((option) => {
-                const active = option === filter;
-                const label =
-                  option === 'all'
-                    ? t('surahList.filterAll')
-                    : option === 'meccan'
-                      ? t('surahList.filterMeccan')
-                      : t('surahList.filterMedinan');
-
-                return (
-                  <Tap
-                    key={option}
-                    onPress={() => setFilter(option)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    style={({ pressed }) => [
-                      styles.filter,
-                      {
-                        borderColor: active ? colors.accent : 'transparent',
-                        backgroundColor: active ? colors.accent : colors.surface,
-                      },
-                      pressed && { opacity: 0.6 },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.filterText,
-                        { color: active ? colors.onAccent : colors.textPrimary },
-                      ]}
-                    >
-                      {label}
-                    </Text>
-                  </Tap>
-                );
-              })}
-            </View>
+            )}
           </View>
         }
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        ListFooterComponent={
+          // A number is a surah or a place, not a word to look for.
+          query.length >= 2 && !/^[\d\s:.,]+$/.test(query) ? (
+            <View style={styles.footer}>
+              <NavRow
+                icon="search"
+                accent
+                title={t('surahList.inTexts', { words: query })}
+                onPress={() => onSearch(query)}
+              />
+            </View>
+          ) : null
+        }
+        ItemSeparatorComponent={Separator}
         ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              {query.trim() ? '—' : t('surahList.title')}
+          query === '' || place ? null : (
+            <Text style={[styles.empty, { color: colors.textSecondary }]}>
+              {t('surahList.noSuch')}
             </Text>
-          </View>
+          )
         }
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        initialNumToRender={8}
       />
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
+const Separator = () => <View style={styles.separator} />;
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    paddingBottom: spacing.xxl,
-  },
-  header: {
-    paddingHorizontal: screenPadding,
-    paddingTop: spacing.lg,
-    marginBottom: spacing.lg,
-  },
-  title: {
-    ...typography.surahName,
-    marginBottom: spacing.md,
-  },
-  searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 12,
-    paddingHorizontal: spacing.md,
-    height: 44,
-  },
-  filters: {
-    flexDirection: 'row',
-    columnGap: spacing.sm,
-    marginTop: spacing.md,
-  },
-  filter: {
-    minHeight: 40,
-    borderRadius: 20,
-    borderWidth: 1,
-    paddingHorizontal: spacing.md,
-    justifyContent: 'center',
-  },
-  filterText: {
-    fontSize: 15,
-    lineHeight: 20,
-  },
-  searchInput: {
-    flex: 1,
-    ...typography.translation,
-    paddingVertical: 0,
-  },
-  searchClear: {
-    width: 28,
-    height: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  searchClearText: {
-    fontSize: 17,
-  },
-  separator: {
-    height: StyleSheet.hairlineWidth,
-    marginHorizontal: screenPadding,
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    paddingVertical: spacing.xxl,
-  },
-  emptyText: {
-    ...typography.surahMeta,
-  },
+  container: { flex: 1 },
+  content: { paddingBottom: spacing.xxl },
+  header: { paddingHorizontal: screenPadding, paddingTop: spacing.md, marginBottom: spacing.sm },
+  footer: { paddingHorizontal: screenPadding, paddingTop: spacing.sm },
+  separator: { height: StyleSheet.hairlineWidth, marginHorizontal: screenPadding },
+  empty: { fontSize: 17, lineHeight: 25, paddingHorizontal: screenPadding, paddingVertical: 12 },
 });

@@ -3,9 +3,9 @@ import { FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { ArabicText } from '../../components/ArabicText';
 import { Tap } from '../../components/motion';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../../components/BackButton';
+import { SafeArea } from '../../components/SafeArea';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useBookmarks } from '../../hooks/BookmarksProvider';
 import { useTranslation } from '../../locales';
@@ -30,7 +30,7 @@ export function BookmarksScreen({ onOpen, onBack }: BookmarksScreenProps) {
   const { bookmarks, remove } = useBookmarks();
 
   return (
-    <SafeAreaView
+    <SafeArea
       style={[styles.container, { backgroundColor: colors.background }]}
       edges={['top', 'bottom']}
     >
@@ -87,7 +87,7 @@ export function BookmarksScreen({ onOpen, onBack }: BookmarksScreenProps) {
         }}
         contentContainerStyle={styles.content}
       />
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { SafeArea } from '../../components/SafeArea';
 import { useScreenEdges } from '../../components/TabBar';
 import type { AdhkarCategoryId } from '../../constants/adhkar';
 import type { HadithCollection } from '../../constants/hadithCollections';
@@ -34,7 +34,7 @@ export function DhikrScreen({ request, onOpenHadith, onStudy }: DhikrScreenProps
   }, [request]);
 
   return (
-    <SafeAreaView edges={edges} style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeArea edges={edges} style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.switch} accessibilityRole="tablist">
         {(['adhkar', 'tasbih'] as const).map((item) => {
           const active = item === mode;
@@ -78,7 +78,7 @@ export function DhikrScreen({ request, onOpenHadith, onStudy }: DhikrScreenProps
           embedded
         />
       </View>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

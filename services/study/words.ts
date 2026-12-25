@@ -6,6 +6,8 @@
  * before them, so word N on screen is word N in the recitation timings.
  */
 
+import { joinedSlice } from '../quran/joining';
+
 /** Only marks and Quranic annotation signs: nothing to read aloud. */
 function isMarkOnly(token: string): boolean {
   return /^[\p{M}ۖ-ۭ۞۩࣓-ࣿ]+$/u.test(token);
@@ -45,14 +47,24 @@ export function alignedTimings(
   return result as [number, number][];
 }
 
-/** The first letter of a word with its own marks: the cue for reciting from memory. */
+/**
+ * The first letter of a word with its own marks, in the form it has there: the
+ * cue for reciting from memory.
+ */
 export function firstLetterCue(word: string): string {
   // With the article (ٱل / ال) the first letter would be the same alif for
   // half the words; the cue goes on to the first letter of the word itself.
-  const article = /^[ٱا]\p{M}*ل\p{M}*\P{M}\p{M}*/u.exec(word);
-  if (article) return article[0];
-  const match = /^\P{M}\p{M}*/u.exec(word);
-  return match ? match[0] : word.slice(0, 1);
+  const cue = /^[ٱا]\p{M}*ل\p{M}*\P{M}\p{M}*/u.exec(word) ?? /^\P{M}\p{M}*/u.exec(word);
+  return joinedSlice(word, 0, cue ? cue[0].length : 1);
+}
+
+/**
+ * As much help in Cyrillic or Latin: past the article, to the first vowel.
+ * "л-ааламиин" → "л-а", " лиллаахи" → " ли".
+ */
+export function firstSyllableCue(piece: string): string {
+  const cue = /^\P{L}*(?:\p{L}{1,3}-)?[^\s\-аоуыэяюиеaeiou]*[аоуыэяюиеaeiou]?/iu.exec(piece);
+  return cue ? cue[0] : piece;
 }
 
 /** Tanzil's line split into words, only when it has as many words as the Arabic. */

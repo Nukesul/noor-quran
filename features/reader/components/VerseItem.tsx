@@ -8,6 +8,7 @@ import { Tap } from '../../../components/motion';
 import { useTranslation } from '../../../locales';
 import {
   arabicSize,
+  MAX_PROSE_WIDTH,
   MAX_READING_WIDTH,
   screenPadding,
   spacing,
@@ -30,6 +31,8 @@ interface VerseItemProps extends VerseActions {
   onSelect: (verseId: string) => void;
   arabicStep: number;
   translationStep: number;
+  /** The phone lies on its side: the number stands beside the Arabic, not on a line of its own. */
+  low?: boolean;
 }
 
 /**
@@ -51,6 +54,7 @@ function VerseItemComponent({
   onOpenMenu,
   arabicStep,
   translationStep,
+  low = false,
 }: VerseItemProps) {
   const { t } = useTranslation();
   const colors = useColors();
@@ -104,40 +108,44 @@ function VerseItemComponent({
             the one mark on the row small enough to carry the accent at full
             strength without the colour competing with the Quran.
           */}
-          <View style={styles.badgeRow}>
-            {isBookmarked && (
-              <Feather
-                name="bookmark"
-                size={15}
-                color={colors.accent}
-                style={styles.bookmarkMark}
-              />
-            )}
-            <View
-              style={[
-                styles.numberBadge,
-                { backgroundColor: colors.accentSoft },
-                // A ring, not a fill, for the ayah being recited: present, quiet.
-                isReciting && { borderWidth: 1.5, borderColor: colors.accent },
-                isSelected && { backgroundColor: colors.accent },
-              ]}
-            >
-              <Text
+          <View style={low && styles.lowRow}>
+            <View style={[styles.badgeRow, low && styles.lowBadge]}>
+              {isBookmarked && (
+                <Feather
+                  name="bookmark"
+                  size={15}
+                  color={colors.accent}
+                  style={styles.bookmarkMark}
+                />
+              )}
+              <View
                 style={[
-                  styles.numberText,
-                  { color: colors.accent },
-                  isSelected && { color: colors.background },
+                  styles.numberBadge,
+                  { backgroundColor: colors.accentSoft },
+                  // A ring, not a fill, for the ayah being recited: present, quiet.
+                  isReciting && { borderWidth: 1.5, borderColor: colors.accent },
+                  isSelected && { backgroundColor: colors.accent },
                 ]}
               >
-                {/* Plain digits: many readers do not know ٤ as 4. The mushaf view keeps ۝٤. */}
-                {verse.numberInSurah}
-              </Text>
+                <Text
+                  style={[
+                    styles.numberText,
+                    { color: colors.accent },
+                    isSelected && { color: colors.background },
+                  ]}
+                >
+                  {/* Plain digits: many readers do not know ٤ as 4. The mushaf view keeps ۝٤. */}
+                  {verse.numberInSurah}
+                </Text>
+              </View>
+            </View>
+
+            <View style={low && styles.lowArabic}>
+              <ArabicText style={[styles.arabic, arabic, { color: colors.textPrimary }]}>
+                {verse.arabic}
+              </ArabicText>
             </View>
           </View>
-
-          <ArabicText style={[styles.arabic, arabic, { color: colors.textPrimary }]}>
-            {verse.arabic}
-          </ArabicText>
 
           <AnnotatedText
             style={[
@@ -200,8 +208,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',
-    marginBottom: spacing.xs,
+    // A pause mark over the first word reaches this high.
+    marginBottom: spacing.sm + 2,
   },
+  lowRow: { flexDirection: 'row-reverse', columnGap: spacing.md },
+  // On the first line of the Arabic, whatever its size.
+  lowBadge: { marginTop: spacing.md, marginBottom: 0, alignItems: 'flex-start' },
+  lowArabic: { flex: 1 },
   bookmarkMark: {
     marginRight: spacing.sm,
   },
@@ -233,6 +246,7 @@ const styles = StyleSheet.create({
   },
   translation: {
     ...typography.translation,
+    maxWidth: MAX_PROSE_WIDTH,
     marginTop: spacing.sm,
   },
 });

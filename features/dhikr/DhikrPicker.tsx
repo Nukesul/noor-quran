@@ -1,58 +1,43 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { ArabicText } from '../../components/ArabicText';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
+import { Tap } from '../../components/motion';
+import { Sheet } from '../../components/Sheet';
+import { meaningOf, readingOf } from '../../constants/spokenWords';
 import { SURAH_INDEX } from '../../constants/surahIndex';
 import { useTranslation } from '../../locales';
-import { ARABIC_FONT, spacing, useColors } from '../../theme';
-import { ALL_DHIKR, type DhikrEntry } from './dhikrList';
+import { ARABIC_FONT, spacing, type, useColors } from '../../theme';
+import { ALL_DHIKR, prophetName, type DhikrEntry } from './dhikrList';
 
-/** The list of known dhikr and the prophets' supplications, as a sheet from the bottom. */
+const PHRASES = ALL_DHIKR.filter((entry) => entry.kind === 'tasbih');
+const PROPHETS = ALL_DHIKR.filter((entry) => entry.kind === 'prophet');
+
+/** What can be counted: the known phrases with their meaning, then the prophets' supplications. */
 export function DhikrPicker({
-  visible,
+  shown,
   selected,
   onSelect,
   onClose,
 }: {
-  visible: boolean;
+  shown: boolean;
   selected: string;
   onSelect: (key: string) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const colors = useColors();
-  const insets = useSafeAreaInsets();
-  const phrases = ALL_DHIKR.filter((entry) => entry.kind === 'tasbih');
-  const prophets = ALL_DHIKR.filter((entry) => entry.kind === 'prophet');
-
+  const row = (entry: DhikrEntry) => (
+    <Row key={entry.key} entry={entry} active={entry.key === selected} onPress={onSelect} />
+  );
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel={t('common.back')} />
-      <View
-        style={[
-          styles.sheet,
-          { backgroundColor: colors.background, paddingBottom: insets.bottom + spacing.md },
-        ]}
-      >
-        <View style={[styles.grabber, { backgroundColor: colors.divider }]} />
-        <ScrollView contentContainerStyle={styles.content}>
-          <Text style={[styles.section, { color: colors.textSecondary }]}>
-            {t('dhikr.listTitle')}
-          </Text>
-          {phrases.map((entry) => (
-            <Row key={entry.key} entry={entry} active={entry.key === selected} onPress={onSelect} />
-          ))}
-          <Text style={[styles.section, styles.sectionGap, { color: colors.textSecondary }]}>
-            {t('dhikr.prophets')}
-          </Text>
-          {prophets.map((entry) => (
-            <Row key={entry.key} entry={entry} active={entry.key === selected} onPress={onSelect} />
-          ))}
-        </ScrollView>
-      </View>
-    </Modal>
+    <Sheet shown={shown} title={t('dhikr.choose')} onClose={onClose}>
+      {PHRASES.map(row)}
+      <Text style={[type.small, styles.section, { color: colors.textSecondary }]}>
+        {t('dhikr.prophets')}
+      </Text>
+      {PROPHETS.map(row)}
+    </Sheet>
   );
 }
 
@@ -67,74 +52,56 @@ function Row({
 }) {
   const { language, surahName } = useTranslation();
   const colors = useColors();
-
-  let title: string;
-  let meta: string;
-  let arabic = '';
-  if (entry.kind === 'tasbih') {
-    title = entry.dhikr.translitRu;
-    meta = entry.dhikr.target ? `×${entry.dhikr.target}` : '';
-    arabic = entry.dhikr.arabic.length <= 60 ? entry.dhikr.arabic : '';
-  } else {
-    const summary = SURAH_INDEX[entry.dua.surah - 1];
-    title = language === 'en' ? entry.dua.prophetEn : entry.dua.prophetRu;
-    meta = `${summary ? surahName(summary) : ''} · ${entry.dua.surah}:${entry.dua.from}${
-      entry.dua.to > entry.dua.from ? `–${entry.dua.to}` : ''
-    }`;
-  }
+  const phrase = entry.kind === 'tasbih' ? entry.dhikr : null;
+  const [title, sub] =
+    entry.kind === 'tasbih'
+      ? [readingOf(entry.dhikr, language), meaningOf(entry.dhikr, language)]
+      : [
+          prophetName(entry, language),
+          `${surahName(SURAH_INDEX[entry.dua.surah - 1])}, ${entry.dua.surah}:${entry.dua.from}`,
+        ];
 
   return (
-    <Pressable
+    <Tap
       onPress={() => onPress(entry.key)}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      style={({ pressed }) => [
-        styles.row,
-        { borderColor: colors.divider },
-        pressed && { backgroundColor: colors.surface },
-      ]}
+      radius={18}
+      sink={0.985}
+      style={[styles.row, active && { backgroundColor: colors.accentSoft }]}
     >
-      <View style={styles.rowText}>
-        <Text
-          style={[styles.title, { color: active ? colors.accent : colors.textPrimary }]}
-          numberOfLines={2}
-        >
+      <View style={styles.text}>
+        <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={2}>
           {title}
         </Text>
-        {!!meta && <Text style={[styles.meta, { color: colors.textSecondary }]}>{meta}</Text>}
+        <Text style={[type.small, { color: colors.textSecondary }]} numberOfLines={2}>
+          {phrase?.target ? `${phrase.target}×  ` : ''}
+          {sub}
+        </Text>
       </View>
-      {!!arabic && (
+      {phrase && phrase.arabic.length <= 40 && (
         <ArabicText inline style={[styles.arabic, { color: colors.textPrimary }]}>
-          {arabic}
+          {phrase.arabic}
         </ArabicText>
       )}
-      {active && <Feather name="check" size={18} color={colors.accent} />}
-    </Pressable>
+      {active && <Feather name="check" size={22} color={colors.accent} />}
+    </Tap>
   );
 }
 
 const styles = StyleSheet.create({
-  scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.25)' },
-  sheet: {
-    maxHeight: '78%',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingTop: spacing.sm,
-  },
-  grabber: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, marginBottom: spacing.sm },
-  content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
-  section: { fontSize: 15, letterSpacing: 0.3, marginTop: spacing.sm, marginBottom: spacing.xs },
-  sectionGap: { marginTop: spacing.lg },
+  section: { marginTop: spacing.lg, marginBottom: spacing.xs },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: spacing.md,
-    minHeight: 56,
+    minHeight: 68,
+    borderRadius: 18,
     paddingVertical: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    marginHorizontal: -12,
+    paddingHorizontal: 12,
   },
-  rowText: { flex: 1, rowGap: 2 },
-  title: { fontSize: 17, lineHeight: 23 },
-  meta: { fontSize: 15, lineHeight: 20 },
-  arabic: { fontFamily: ARABIC_FONT, fontSize: 22, lineHeight: 44 },
+  text: { flex: 1, rowGap: 2 },
+  title: { fontSize: 18, lineHeight: 25, fontWeight: '500' },
+  arabic: { fontFamily: ARABIC_FONT, fontSize: 21, lineHeight: 42 },
 });

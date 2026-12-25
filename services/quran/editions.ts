@@ -23,7 +23,7 @@ export const ARABIC_UTHMANI: Edition = {
   name: 'Uthmani',
   // Tanzil publishes no version identifier through AlQuran.cloud.
   distribution: 'redistributable',
-  attribution: 'Текст Корана: Tanzil Project (tanzil.net)',
+  attribution: 'Tanzil Project (tanzil.net)',
   // Tanzil's terms require a *link*, not merely a mention, so that readers can
   // find text corrections.
   sourceUrl: 'https://tanzil.net',

@@ -38,6 +38,16 @@ test('a line tall enough by itself gets room only at the sides', () => {
   assert.deepEqual(arabicRoom(20, 80), { top: 0, bottom: 0, side: 5, rare: 0 });
 });
 
+test('no Arabic text is held to two lines or more: its last marks would be cut', () => {
+  for (const name of readdirSync('features', { recursive: true, encoding: 'utf8' })) {
+    if (!name.endsWith('.tsx')) continue;
+    const source = readFileSync(join('features', name), 'utf8');
+    for (const [tag] of source.matchAll(/<ArabicText\b[^<]*?>\s/g)) {
+      assert.doesNotMatch(tag, /numberOfLines=\{(?!1\})(?!long \? undefined : 1\})/, name);
+    }
+  }
+});
+
 test('Arabic is drawn only through ArabicText', () => {
   const files = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>

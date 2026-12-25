@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { HADITH_COLLECTIONS, type HadithCollection } from '../../constants/hadithCollections';
+import { prepareQuran } from '../../services/ask/quranIndex';
 import {
   loadHadithCorpus,
   loadQuranCorpus,
@@ -24,8 +25,9 @@ export interface SearchCorpus {
   quranState: CorpusState;
   hadith: Partial<Record<CollectionId, HadithEntry[]>>;
   hadithState: Record<CollectionId, CorpusState>;
-  downloadQuran: () => void;
-  downloadHadith: (id: CollectionId) => void;
+  /** Both end when the text is on the phone or could not be had. */
+  downloadQuran: () => Promise<void>;
+  downloadHadith: (id: CollectionId) => Promise<void>;
 }
 
 /**
@@ -33,10 +35,15 @@ export interface SearchCorpus {
  * rest waits for a tap, since each is a download of a few megabytes.
  */
 export function useSearchCorpus(
-  quranLanguage: CorpusLanguage,
+  /** Null where the ayahs are not looked for here. */
+  quranLanguage: CorpusLanguage | null,
   hadithLanguage: CorpusLanguage,
+  /** The collections to open; all of them unless told. */
+  only?: readonly CollectionId[],
 ): SearchCorpus {
-  const [quran, setQuran] = useState<QuranEntry[] | null>(cache.quran.get(quranLanguage) ?? null);
+  const [quran, setQuran] = useState<QuranEntry[] | null>(
+    (quranLanguage && cache.quran.get(quranLanguage)) || null,
+  );
   const [quranState, setQuranState] = useState<CorpusState>(quran ? 'ready' : 'loading');
 
   const initialHadith: Partial<Record<CollectionId, HadithEntry[]>> = {};
@@ -51,6 +58,7 @@ export function useSearchCorpus(
 
   const loadQuran = useCallback(
     async (allowDownload: boolean) => {
+      if (!quranLanguage) return;
       setQuranState('loading');
       try {
         const entries = await loadQuranCorpus(quranLanguage, allowDownload);
@@ -85,20 +93,30 @@ export function useSearchCorpus(
     [hadithLanguage],
   );
 
-  // Open what is already stored, without downloading anything.
+  // Open what is already stored, without downloading anything. One after another, the
+  // ayahs before all: the first are there soon, and none come in above what is being read.
   useEffect(() => {
-    if (!cache.quran.get(quranLanguage)) void loadQuran(false);
-    for (const { id } of HADITH_COLLECTIONS) {
-      if (!cache.hadith.get(`${hadithLanguage}:${id}`)) void loadHadith(id, false);
-    }
-  }, [quranLanguage, hadithLanguage, loadQuran, loadHadith]);
+    let left = false;
+    void (async () => {
+      if (!quranLanguage) await prepareQuran();
+      else if (!cache.quran.get(quranLanguage)) await loadQuran(false);
+      for (const { id } of HADITH_COLLECTIONS) {
+        if (left) return;
+        if (only && !only.includes(id)) continue;
+        if (!cache.hadith.get(`${hadithLanguage}:${id}`)) await loadHadith(id, false);
+      }
+    })();
+    return () => {
+      left = true;
+    };
+  }, [quranLanguage, hadithLanguage, only, loadQuran, loadHadith]);
 
   return {
     quran,
     quranState,
     hadith,
     hadithState,
-    downloadQuran: () => void loadQuran(true),
-    downloadHadith: (id) => void loadHadith(id, true),
+    downloadQuran: () => loadQuran(true),
+    downloadHadith: (id) => loadHadith(id, true),
   };
 }
